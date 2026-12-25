@@ -28,16 +28,25 @@ class Package(unittest.TestCase):
 
     def test_entry_point_and_core_has_no_dependencies(self):
         project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+        self.assertEqual(project["name"], "portalscope")
+        self.assertIn("AI Agent Observatory", project["description"])
+        self.assertEqual(project["scripts"]["portalscope"], "opendata_agent_check.cli:main")
         self.assertEqual(project["scripts"]["opendata-agent-check"], "opendata_agent_check.cli:main")
         self.assertEqual(project["dependencies"], [])
         self.assertEqual(project["requires-python"], ">=3.11")
+
+    def test_portalscope_help(self):
+        help_text = cli.build_parser().format_help()
+        self.assertIn("usage: portalscope", help_text)
+        self.assertIn("PortalScope", help_text)
+        self.assertIn("AI Agent Observatory", help_text)
 
     def test_version_flag(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
             cli.main(["--version"])
         self.assertEqual(ctx.exception.code, 0)
-        self.assertTrue(re.fullmatch(r"opendata-agent-check \d+\.\d+\.\d+\n", out.getvalue()))
+        self.assertTrue(re.fullmatch(r"PortalScope \d+\.\d+\.\d+\n", out.getvalue()))
 
     def test_core_imports_only_standard_library(self):
         import sys
@@ -72,6 +81,19 @@ class Package(unittest.TestCase):
             if path.name in ("fetcher.py", "netpolicy.py") and path.parent == package:
                 continue
             allowed = {"ssl"} if path.name == "cli.py" else set()  # cli names ssl.SSLError for a bad --ca-file
+            if path == package / "workspace" / "server.py":
+                allowed = {"http.server", "http.server.BaseHTTPRequestHandler", "http.server.ThreadingHTTPServer"}
+            if path == package / "workspace" / "owner.py":
+                # The local controller may only open an AF_UNIX stream to the same user.
+                allowed = {"socket", "socketserver"}
+                permitted = {"AF_UNIX", "SOCK_STREAM", "SOL_SOCKET", "SO_PEERCRED", "socket",
+                             "StreamRequestHandler", "ThreadingUnixStreamServer"}
+                attributes = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
+                              and isinstance(n.value, ast.Name) and n.value.id in allowed}
+                self.assertFalse(attributes - permitted)
+                for n in ast.walk(tree):
+                    if isinstance(n, ast.Call) and ast.unparse(n.func) == "socket.socket":
+                        self.assertEqual(ast.unparse(n.args[0]), "socket.AF_UNIX")
             if path.name == "mcpstdio.py" and path.parent == package:
                 allowed = {"subprocess"}  # the one module that starts the operator's MCP program; it opens no connection
             self.assertEqual(used - allowed, set(), path.name)

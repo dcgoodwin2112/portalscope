@@ -24,6 +24,10 @@ def count(log_lines, trials, path) -> dict:
     """{condition: {"trials": made, "asked": trials with a request for the path that was sent, "requests": sent,
     "ok": answered 200, "unsent": requests for it that this client did not send}}.
     Both inputs are files a run wrote, read as untrusted: a line or a field that is not what it should be is skipped."""
+    return _count(_fetches(log_lines), trials, path)
+
+
+def _count(entries, trials, path):
     table = {condition: {"trials": 0, "asked": set(), "requests": 0, "ok": 0, "unsent": 0} for condition in CONDITIONS}
 
     def row_of(record):
@@ -34,7 +38,7 @@ def count(log_lines, trials, path) -> dict:
     for trial in trials:
         if row_of(trial) is not None:
             row_of(trial)["trials"] += 1
-    for entry in _fetches(log_lines):
+    for entry in entries:
         row = row_of(entry)
         if row is None:
             continue
@@ -68,6 +72,29 @@ def _fetches(log_lines):
             entry = jsonio.loads(line, limit=1024 * 1024)
             if isinstance(entry, dict) and entry.get("purpose") == "task-fetch":
                 yield entry
+
+
+def verified(entries, trials, path, origin):
+    """Count the complete digest-checked log, including entries beyond a trace cut.
+    A legacy or ambiguous attribution cannot establish that no trial asked."""
+    for entry in entries:
+        if entry is None:
+            return None
+        ordinal = entry.get("trial")
+        if (type(ordinal) is not int or not 1 <= ordinal <= len(trials)
+                or entry.get("condition") != trials[ordinal - 1]["condition"]
+                or type(entry.get("sent")) is not bool or not isinstance(entry.get("url"), str)):
+            return None
+        try:
+            url = entry["url"]
+            parts = urlsplit(url)
+            if (not url.startswith(origin + "/") or not parts.netloc or parts.scheme not in ("http", "https")
+                    or parts.scheme + "://" + parts.netloc != origin or "REDACTED" in parts.path
+                    or entry.get("method") != "GET" or not url.isprintable()):
+                return None
+        except ValueError:
+            return None
+    return _count(entries, trials, path)
 
 
 def main(argv, say=print) -> int:

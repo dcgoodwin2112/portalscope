@@ -14,6 +14,14 @@ Which model or tool reviews what. Per role, candidates in order; the first avail
 
 Caps: two adversarial rounds; a second round only if the first produced a reproduced defect. Three confirmation rounds.
 
+## Observatory roles
+
+For the offline Observatory use the [focused workflow](AGENTS.md#observatory-workflow).
+Choose the available driver by session and record it in the phase file. Use fresh
+reviewer agents independent of the author, assigned by role without a model
+requirement. Combine the three routine phase-end reads into one acceptance
+walkthrough. Keep plan review, security review and second audit separate on Full work.
+
 ## Driver
 
 | Work | Default driver |

@@ -19,7 +19,7 @@ class WheelCheck(unittest.TestCase):
     def launchers(self, directory):
         """Stand-ins for an installed copy's `bin`: the tool and its interpreter, on the source tree."""
         source = ROOT / "src"
-        for name, arguments in (("opendata-agent-check", "-m opendata_agent_check"), ("python", "")):
+        for name, arguments in (("portalscope", "-m opendata_agent_check"), ("python", "")):
             path = Path(directory) / name
             path.write_text(f'#!/bin/sh\nPYTHONPATH={shlex.quote(str(source))} exec {shlex.quote(sys.executable)} {arguments} "$@"\n')
             path.chmod(path.stat().st_mode | stat.S_IXUSR)

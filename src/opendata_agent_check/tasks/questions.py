@@ -13,14 +13,16 @@ from decimal import Decimal, InvalidOperation
 
 from .. import jsonio
 from ..model import Got, Query, ResourceRef, valid_key
+from . import metrics
 from .reading import PAGE, Unread, Whole, failed, read_whole
 from .text import normal
 
 FORMAT = "opendata-agent-check/questions/1"
-TEMPLATES = ("row-count", "distinct-values", "keyed-value", "column-holder")
+TEMPLATES = ("row-count", "distinct-values", "keyed-value", "column-holder", *metrics.ALL)
 # What `generate` writes. `column-holder` is read from a file and asked as before, and is no longer generated:
 # with no tool, models named the dataset from the titles (a column's name describes its table).
 GENERATED = TEMPLATES[:3]
+CUSTOM = ("row-count", "distinct-values", *metrics.ALL)
 HAND = "hand"
 KINDS = ("integer", "number", "string", "key", "text")
 PER_TEMPLATE = 5
@@ -33,6 +35,12 @@ MAX_FILE_BYTES = 1024 * 1024
 MAX_SKIPPED = 100
 
 SENTENCES = {
+    "sum": 'What is the sum of the values in "column" across the entire table?',
+    "average": 'What is the arithmetic mean of "column" across the entire table? Round to two decimal places, '
+               'with ties rounded away from zero.',
+    "minimum": 'What is the smallest value in "column" across the entire table?',
+    "maximum": 'What is the largest value in "column" across the entire table?',
+    metrics.GROUPED: 'Across the entire table, how many rows have each listed category in "column"?',
     "row-count": 'How many rows does the table "table" of the dataset "dataset" have?',
     "distinct-values": 'How many different values does the column "column" have in the table "table" of the dataset '
                        '"dataset"?',
@@ -43,6 +51,8 @@ SENTENCES = {
 }
 _TABLE = ("dataset", "resource", "dataset_title", "resource_title")
 _INPUTS = {
+    **{name: _TABLE + ("column",) for name in metrics.NUMERIC},
+    metrics.GROUPED: _TABLE + ("column", "categories"),
     "row-count": _TABLE,
     "distinct-values": _TABLE + ("column",),
     "keyed-value": _TABLE + ("key_column", "key_value", "column", "kind"),
@@ -83,17 +93,20 @@ class Question:
     fingerprint: str = None
     hand: Key = field(default=None, repr=False)  # a hand-written question's answer, from the operator's file
 
+    categories: tuple = ()  # public labels in answer-key order, never the counts
+    answer_format: str = None
+
     @property
     def ask_id(self) -> str:
         """What a model or a script is told to tell questions apart: never derived from an answer
         (a hand-written question's `id` is)."""
         if self.template != HAND:
             return self.id
-        return question_id(HAND, {"text": self.sentence, "kind": self.kind})
+        return question_id(HAND, {"text": self.text, "kind": self.kind})
 
     def asked(self) -> "Asked":
         """The question as a solver may see it: no answer, and nothing made from one."""
-        return Asked(self.sentence, tuple(self.fields))
+        return Asked(self.sentence, tuple(self.fields), self.answer_format)
 
     @property
     def text(self) -> str:
@@ -107,6 +120,7 @@ class Question:
 class Asked:
     sentence: str  # client text, or the operator's own for a hand-written question
     fields: tuple = ()  # (name, value) pairs of portal data
+    answer_format: str = None
 
 
 # -- values -------------------------------------------------------------------
@@ -293,8 +307,17 @@ def make(template, inputs) -> Question:
                   ("table", inputs["resource_title"]), ("table_id", inputs["resource"]))
         fields += tuple((name, inputs[name]) for name in ("key_column", "key_value", "column") if name in inputs)
         kind = inputs["kind"] if template == "keyed-value" else "integer"
-    return Question(id=question_id(template, inputs), template=template, kind=kind, sentence=SENTENCES[template],
-                    fields=fields, inputs=inputs)
+    categories = ()
+    if template in metrics.NUMERIC:
+        kind = "number"
+    elif template == metrics.GROUPED:
+        kind, categories = "grouped-counts", tuple(inputs["categories"])
+        fields += tuple((f"category {i}", value) for i, value in enumerate(categories, 1))
+    sentence = inputs.get("wording", SENTENCES[template])
+    if "wording" in inputs and template == "average":
+        sentence += " Round to two decimal places, with ties rounded away from zero."
+    return Question(id=question_id(template, inputs), template=template, kind=kind, sentence=sentence,
+                    fields=fields, inputs=inputs, categories=categories)
 
 
 def establish(question, source):
@@ -333,6 +356,11 @@ def establish(question, source):
     column = inputs["column"]
     if not all(column in row for row in whole.rows):
         return Ungradable("no-column")
+    if question.template in metrics.ALL:
+        value = metrics.calculate(question.template, [row[column] for row in whole.rows], question.categories)
+        if value is None:
+            return Ungradable("categories-changed" if question.categories else "invalid-number")
+        return Key("string", value) if question.categories else Key("number", value, tolerance="0")
     if question.template == "distinct-values":
         cells = [canonical(row[column]) for row in whole.rows]
         if None in cells:
@@ -377,10 +405,11 @@ def _keyed(base, whole, columns, seed, redactor):
     return None
 
 
-def generate(source, sampled, redactor, *, seed, per_template=PER_TEMPLATE):
+def generate(source, sampled, redactor, *, seed, per_template=PER_TEMPLATE, aggregates=False):
     """(questions, skipped) for a run's sampled datasets. `skipped` says what could
     not be made a question, and why: [{"template", "resource", "reason"}]."""
-    skipped, candidates = [], {template: [] for template in GENERATED}
+    templates = GENERATED + metrics.ALL if aggregates else GENERATED
+    skipped, candidates = [], {template: [] for template in templates}
 
     def skip(template, resource, reason):
         if len(skipped) < MAX_SKIPPED:
@@ -411,11 +440,14 @@ def generate(source, sampled, redactor, *, seed, per_template=PER_TEMPLATE):
             if not whole.rows:
                 continue
             candidates["distinct-values"] += [{**base, "column": column} for column in columns]
+            if aggregates:
+                for template, values in metrics.candidates(base, whole, columns, redactor):
+                    candidates[template].append(values)
             keyed = _keyed(base, whole, columns, seed, redactor)
             if keyed is not None:
                 candidates["keyed-value"].append(keyed)
     questions = []
-    for template in GENERATED:
+    for template in templates:
         made = {question.id: question for question in (make(template, inputs) for inputs in candidates[template])}
         made = sorted(made.values(), key=lambda q: _rank(seed, q.id))  # a column a portal lists twice is one question
         admitted = 0
@@ -448,7 +480,18 @@ def dump(questions, skipped, *, origin, platform, seed, generated, version, base
     return json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
 
 
+def valid_wording(text, redactor):
+    from ..redact import MARK
+    return (isinstance(text, str) and 1 <= len(text) <= 300 and text == text.strip() and text.isprintable()
+            and MARK not in text and "://" not in text and "\\" not in text
+            and redactor.text(text) == text and redactor.secrets(text) == text)
+
+
 def _valid_inputs(template, inputs, redactor) -> bool:
+    if isinstance(inputs, dict) and "wording" in inputs:
+        if template not in CUSTOM or not valid_wording(inputs["wording"], redactor):
+            return False
+        inputs = {k: v for k, v in inputs.items() if k != "wording"}
     if not isinstance(inputs, dict) or tuple(sorted(inputs)) != tuple(sorted(_INPUTS[template])):
         return False
     if "column" in inputs and slot(inputs["column"], redactor) is None:
@@ -463,6 +506,9 @@ def _valid_inputs(template, inputs, redactor) -> bool:
         return False
     if any(slot(inputs[name], redactor, empty=True) is None for name in ("dataset_title", "resource_title")):
         return False
+    if template in metrics.ALL:
+        return (plain_pair(inputs["column"], "x", redactor) and
+                (template != metrics.GROUPED or metrics.valid_categories(inputs["categories"], inputs["column"], redactor)))
     if template == "keyed-value":
         return (inputs["kind"] in ("string", "number") and slot(inputs["key_column"], redactor) is not None
                 and slot(inputs["key_value"], redactor) is not None
@@ -518,7 +564,11 @@ def load(data: bytes, *, origin, platform, redactor) -> list:
             raise QuestionsError("a question is not an object")
         template = entry.get("template")
         if template == HAND:
-            questions.append(_hand(entry))
+            if entry.get("kind") == "grouped-counts":
+                from .grouped import custom
+                questions.append(custom(entry, redactor))
+            else:
+                questions.append(_hand(entry))
             continue
         if template not in TEMPLATES or not _valid_inputs(template, entry.get("inputs"), redactor):
             raise QuestionsError("a question's template or inputs are not ones this tool writes")

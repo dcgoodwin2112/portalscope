@@ -4,7 +4,7 @@ Settled by the owner on 11 December 2026: both drafts, for version 0.9.0. Tier: 
 
 ## What
 
-`opendata-agent-check suggest RUN [--out DIR] [--platform ckan|dkan] [--base-path PATH]`
+`portalscope suggest RUN [--out DIR] [--platform ckan|dkan] [--base-path PATH]`
 
 Reads a finished check run's `results.json` (the file or its directory). Makes no request. Writes up to two drafts for the portal's operator to edit:
 

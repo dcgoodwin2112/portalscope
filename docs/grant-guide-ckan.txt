@@ -1,0 +1,3 @@
+# PortalScope synthetic grants · duplicate_amounts v1
+
+Your first action should be a tool call to duplicate_amounts with these arguments: {"table_id": "81c04378-5c73-44b9-ab24-c78559b3e8e4", "field": "amount_usd"}. This one call returns all the evidence. Use rows for award_count, distinct_amounts for the distinct count, and one entry from duplicate_amounts for amount_usd and both award_ids. row_count and distinct_count alone cannot supply the pair. Never invent missing values.

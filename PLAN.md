@@ -1,8 +1,265 @@
 # PortalScope project plan
 
-A command-line tool that checks how well an open data portal serves AI agents, for DKAN and CKAN, and tests whether agents can actually answer questions from it. Licence: GPL-2.0-or-later (the same as Drupal). The [PortalScope repository](https://github.com/dcgoodwin2112/portalscope) has been public since 10 December 2026. The project domain is `portalscope.dev`.
+**AI Agent Observatory**
 
-Revision 13 (15 December 2026): changed after two rounds of external plan review and the owner's decisions. Changes are listed at the end. Released: 0.10.0.
+PortalScope tests how AI agents discover and use DKAN and CKAN data. Its local workspace and command-line tools collect evidence, compare runs and generate reports. The offline viewer replays saved results. Licence: GPL-2.0-or-later (the same as Drupal). The [PortalScope repository](https://github.com/dcgoodwin2112/portalscope) has been public since 10 December 2026. The project domain is `portalscope.dev`.
+
+Revision 57 (18 December 2026). Changes are listed at the end. Current pre-release 0.10.0.
+
+## Current priority · Operate PortalScope without the dashboard
+
+An agent or a human at a terminal should be able to set up a site, run a
+readiness scan, prepare and verify questions, run and monitor evaluations,
+compare the results and generate a report without opening Observatory.
+The dashboard stays available for live inspection, exploration and review.
+Both interfaces must use the same policy, run IDs, evidence and grades.
+Keep the existing file-based commands and offline viewer usable on their own.
+
+[Phases 6a–6d](phases/agent-operations.md) introduce `portalscope workspace`
+for foreground studies, attached jobs, Discovery, authoring, private review
+and reports. Use [the operator guide](src/opendata_agent_check/workspace/guide.md)
+in a fresh session. Keep the registry and installed-wheel parity checks
+alongside future dashboard work. The next research priorities remain below.
+
+### Research and reporting backlog
+
+Keep these follow-ups after the CLI work. The grant results motivate
+each one, but do not establish performance on another domain.
+
+1. **Procurement and amendments.** Test original awards, amendments,
+   cancellations and multiple payments per contract. Define the contract,
+   transaction and reporting period separately. Check matched DKAN and CKAN
+   fixtures against independent answers, including held-out cases.
+2. **Reusable aggregate operations.** Test counts, distinct counts, sums
+   and groups with explicit scope, null handling and identity rules. Record
+   whether the portal or PortalScope computed the result. Compare discovery,
+   use and answer verification with direct row access at fixed model limits.
+3. **Stakeholder reports.** In a portable report, connect a specific portal
+   change to matched outcomes, evidence coverage, answer checks, time,
+   requests and measured or estimated token use. Show uncertainty, missing
+   trials and the distinction between native and simulated capabilities.
+   Generate the same report from either interface.
+
+## AI Agent Observatory · in development
+
+The [Observatory plan](phases/observatory.md) builds on five offline increments to the CLI.
+First, `observe` presents saved portal checks and agent test results. Second, an
+explicit opt-in adds Journey and Evidence from a matched task trace. Third,
+the Guidance view links delivery to the selected trial and grade. Fourth, the
+[grant Digital Twin](docs/reference.md#grant-digital-twin) reconstructs repeated
+amounts in one version of a synthetic table alongside the replay. Fifth,
+[Compare](docs/reference.md#compare-saved-runs) shows what changed for
+matched trials and what the recordings cannot establish. A private
+self-contained page runs bundled script under a restrictive content security
+policy. It cannot start tests or make requests. Keep the script-free `trace`
+page and historical grades intact. Grouped questions add optional format metadata. Note measurement is opt-in. The
+[workflow exception](AGENTS.md#observatory-workflow) applies only to this work.
+
+### Live testing workspace · Phases 5a through 5d
+
+The [workspace plan](phases/live-workspace.md) adds browser-launched portal
+checks in a private loopback service. Start from a public HTTPS URL or a
+registered local site. Inspect live findings, underlying requests, coverage
+and sample, stop or reopen a run, reuse its sample, compare with a baseline
+and export a script-free report. Prior CLI check results can be registered
+read-only. The CLI and offline exports stay independent of the service.
+[Agent tests](docs/reference.md#live-agent-tests) add saved generated question
+sets, scripted and operator-enabled local trials, direct and guided methods,
+live delivery evidence, matched comparisons and reports. Confirm model
+disclosure at launch. The [grant comparison](phases/live-workspace.md#grant-operations-in-the-workspace)
+adds opt-in native aggregate tools on the two local fixtures. The
+[calculation generator](docs/reference.md#generated-calculations) works
+on eligible tables across sites.
+[Phase 5c.1](phases/live-workspace.md#phase-5c1--portal-verified-questions)
+lets an operator write a question and bind it to a calculation over a
+verified portal table. Save it as a new set and recheck the answer at launch.
+
+[Phase 5c.2 · Bulk question imports](phases/live-workspace.md#phase-5c2--bulk-question-imports)
+adds local JSON preview, per-row corrections and shared verification of
+selected questions. Save the verified selection in one new revision.
+
+[Phase 5c.3 · User-supplied answers](phases/live-workspace.md#phase-5c3--user-supplied-answers)
+adds private references, source attribution and manual review to single
+entry and batch import. Portal verification stays the default. A human
+decision never changes automated accuracy or matched results.
+
+[Mixed question runs](phases/live-workspace.md#mixed-question-runs)
+offer dedicated operations per eligible question. Manual questions request
+an explanation. Journey and reports distinguish portal data delivery
+from human acceptance.
+
+[Phase 5d · Evidence review](phases/live-workspace.md#phase-5d--evidence-review)
+lets a reviewer check individual statements against a verified grant
+source alongside the recorded calls. Journey shows tool choice and delivery.
+Reuse saved test settings and compare a change with a repeated baseline.
+[Grant evidence requirements](phases/live-workspace.md#grant-evidence-requirements)
+add a choice of optional or required evidence for manual grant questions.
+[Conclusion verification](phases/live-workspace.md#conclusion-verification)
+checks what the recommended field would count and records whether the
+explanation agrees with the evidence before and after a reminder.
+[Structured recommendations](phases/live-workspace.md#structured-recommendations)
+execute the proposed count on verified records. Keep a fully supported
+first answer and offer one review when checks fail.
+[Targeted correction](phases/live-workspace.md#targeted-correction)
+compares identical flawed drafts and verified evidence with the executed
+count withheld or shared. Keep manual verdicts separate from automatic grades.
+[Format recovery and explanation checks](phases/live-workspace.md#format-recovery-and-explanation-checks)
+distinguish calculation syntax, result accuracy and evidence quality.
+Replay prior replies separately from fresh model trials.
+[Structured evidence fields](phases/live-workspace.md#structured-evidence-fields)
+let reviewers compare prose citations with typed counts and a matched
+award pair while keeping calculation accuracy and reasoning separate.
+
+[Separate evidence and calculation](phases/live-workspace.md#separate-evidence-and-calculation)
+compares the previous flat JSON answers with two nested objects. When
+requested, flag a conflict between the field in the explanation and the
+calculation and allow one correction. Show the initial and revised choices,
+executed results and evidence quality together.
+[JSON skeleton and format recovery](phases/live-workspace.md#json-skeleton-and-format-recovery)
+measures how often models follow the requested layout. Compare an empty
+template with instructions alone using the same recovery rules, and
+measure the effect of recovery separately on saved answers.
+[Duplicate lookup guidance and explanation checks](phases/live-workspace.md#duplicate-lookup-guidance-and-explanation-checks)
+compare the first action, evidence delivery and verified citations on live
+lookups. Replay saved wording separately from new model behavior.
+[Portal-published grant guidance](phases/live-workspace.md#portal-published-grant-guidance)
+separates independent file discovery from delivery through a tool
+description. Check what a repeated pair contributes to the count.
+[Native grant metadata](phases/live-workspace.md#native-grant-metadata)
+compares a field note published in the local dictionary with assisted
+delivery and the existing API summary. The workspace Guidance tab tracks
+discovery, delivery, lookup order, verified results and private answer checks.
+[Automatic metadata and gap verification](phases/live-workspace.md#automatic-metadata-and-gap-verification)
+uses the selected grant table to choose the verified native field note.
+Check every duplicate group's contribution against the full table and
+review the explanation independently of the executed calculation.
+The [six-table grant benchmark](phases/live-workspace.md#six-table-grant-benchmark)
+freezes matched Auto and Observe trials, checks the reference against SQL
+and tests the checker on a held-out table. Keep the full gap task separate.
+Measure evidence delivery, exact calculations, formatting and independently
+reviewed explanations separately before expanding the model roster.
+
+### Independent API discovery and comparison
+
+1. **Independent API discovery · shared by the workspace and CLI.** Start at a known public dataset on local
+   DKAN and CKAN. Compare native GET access, the same GETs with endpoint
+   and field guidance, and guided access with a verified aggregate.
+   Measure discovery, pagination, complete evidence and correct answers
+   separately. Keep the [experiment](phases/live-workspace.md#independent-api-discovery)
+   comparable across the five installed models and six grant tables.
+2. **[Multi-model workspace](docs/reference.md#multi-model-discovery) · implemented.** Select registered local models, run matched jobs
+   with resource-aware scheduling, and compare evidence, accuracy, time,
+   token usage and model and portal requests side by side. Preserve drill-down
+   to the specific failure and an export without private replies.
+   Make concurrency, request deadlines and per-reply token limits explicit.
+   Provide a queue and record model identity, active trial count, deadlines
+   and timeouts. Separate provider length stops from deadline failures.
+   Keep the original result when a user repeats a timed-out job.
+   Separate rejected requests, missing rows, incomplete answers and
+   incorrect claims in the comparison. Test the same task on both sites
+   before extending the set of questions.
+   The [Qwen comparison](phases/live-workspace.md#discovery-response-limits)
+   produced 5/12 and 8/12 Guided passes at 4,096 and 8,192 tokens, respectively,
+   at a 240-second deadline. Optimized passed 12/12 at each limit. Keep the
+   4,096 default and test a reusable summary on a new task.
+3. **Additional data domains · queued.** Start with procurement contracts and amendments,
+   then public spending, environmental monitoring and synthetic health
+   statistics. Provide matched portal inputs, independently computed
+   answers, misleading cases and held-out validation for each domain.
+
+Open-ended chat remains outside this increment.
+
+### Guidance visibility as a core capability
+
+For each question, connect **discovery** (how the agent reached the data),
+**delivery** (whether the relevant guidance reached the model before its
+next action) and **interpretation** (the observable action and verified
+outcome). Keep those findings separate. A successful request does not prove
+that the model received a specific note. Delivery does not prove it used it.
+
+The [grant experiment](docs/ckan-guidance-results.md) motivates this priority.
+Phase 3a reads existing recordings and marks gaps explicitly. New runs
+can opt into [measuring a public example](docs/tasks.md#tracking-one-example).
+The [Observatory acceptance cases](phases/observatory.md#guidance-visibility)
+cover Phase 3b source checks and Phase 4 matched comparisons.
+The current release and default task collection stay unchanged.
+
+### Aggregate readiness, data visibility and answer quality
+
+The [cross-model study](docs/model-aggregates.md) sets the next priorities.
+On the same 202 awards, the models answered 19 of 64 numeric questions
+correctly with small pages and examples, then 64 of 64 with dedicated
+tools. All nine remaining misses had the right counts in an unexpected
+format. Measure three things separately in the CLI and the Observatory.
+
+- **Data visibility.** Show what the portal returned, what fit in the
+  model input and what a verified source establishes. Build on the
+  [DKAN minimum Digital Twin](docs/reference.md#dkan-minimum-digital-twin)
+  with [per-call evidence](phases/observatory.md#4a--data-visibility)
+  for short pages, clipped previews and results with uncertain delivery.
+- **Aggregate readiness.** Test whether each operation works, whether
+  the agent can discover and call it, and whether the result is exact
+  for the intended data. Compare direct access with explicitly offered tools.
+- **Answer quality.** Keep the original grade. Report factual agreement,
+  required format and delivery evidence separately, with unknowns visible.
+
+The [four-question follow-up](docs/compact-operations.md) makes aggregate
+discovery a core assessment. With dedicated operations the models answered
+95/96 numeric questions correctly, up from 35/96 without them. All 32
+grouped replies with tools contained the right counts, but only 16 passed
+the submission rules. These local results motivate three commitments.
+
+1. **4a · Demonstrate page coverage.** The [CKAN maximum Digital Twin](docs/reference.md#ckan-maximum-digital-twin)
+   follows Gemma through eight complete ten-row pages. Contrast the
+   missing ninth page with the clipped DKAN response. Let presenters
+   reveal row 88 and compare separate whole-table trials.
+2. **4b · Measure aggregate discovery.** Make the route from native
+   support to discovery, selection, delivery and verified result visible
+   per operation. Compare ordinary requests with explicitly offered tools.
+   An offered tool alone says nothing about unaided discovery.
+   The [local operation inventory](docs/reference.md#aggregate-inventory)
+   verifies six native calculations on both grant fixtures. The [agent path study](docs/aggregate-paths.md)
+   measures choices and delivery in saved trials. [Journey and Compare](docs/reference.md#present-aggregate-paths)
+   now follow individual calls and matched attempts through delivery and grading.
+3. **4c · Separate facts from format.** Keep the recorded grade and show
+   factual agreement and submission compliance independently. The
+   [offline demonstration](docs/reference.md#answer-quality) reproduces
+   the grouped-count discrepancy and checks two formats on matched fixtures.
+
+### 4d · Evidence for grouped answers
+
+In the [64-attempt format comparison](docs/answer-formats.md), JSON
+raised combined passes for Gemma from 2/16 to 9/16. GPT-OSS went from
+16/16 to 14/16. Three valid JSON objects had wrong counts. This guides
+the [next work](phases/observatory.md#4d--evidence-for-grouped-answers).
+
+1. **Keep both formats available.** Retain the ordered answer line as
+   the default. [Opt in to keyed JSON](docs/tasks.md#grouped-counts) for grouped questions, with
+   explicit protocol versions and comparable results within each format.
+2. **Check evidence before accepting grouped counts.** The
+   [evidence study](docs/verified-evidence.md) replayed 64 attempts and
+   ran 64 fresh attempts. The rule caught both fresh well-formed wrong
+   answers. Asking agents to get evidence still left four attempts
+   without a call. [Acceptance](docs/reference.md#verified-grouped-answers)
+   shows which answers to hold and why.
+3. **Show the cost of skipping the portal.** The [DKAN zero-awards
+   Digital Twin](docs/reference.md#dkan-zero-awards-digital-twin)
+   reconstructs two real attempts on synthetic data. Presenters can test
+   an acceptance rule across all eight local Gemma JSON attempts on DKAN.
+4. **Recover a missing query.** An [explicit local retry](docs/evidence-recovery.md)
+   gives an agent one opportunity to query a verified source. Keep the
+   original grade and hold a retry unless it independently passes.
+5. **Recover a formatting error.** [One tool-free correction](docs/format-recovery.md)
+   can reuse a verified reply with correct facts. Require every count,
+   the requested format and the original grader to agree before acceptance.
+
+The [next increments](phases/observatory.md#after-compare) define the
+acceptance cases. The minimum and maximum demos and [opt-in table measurements](docs/tasks.md#tracking-data-visibility)
+are available locally. [Data visibility](docs/reference.md#table-data-visibility)
+now links each measured call to its request, preview and delivery in the CLI,
+Journey, Evidence, Present and Compare. New network probes and grading
+changes require their own review.
+Existing recordings keep their original meaning.
 
 ## Why
 
@@ -125,6 +382,7 @@ There is no default model: the operator passes `--provider` and `--model`, and s
 - **Limits:** per run, caps on tool calls per question, portal requests (through the shared fetcher's pacing), model tokens and elapsed time; an estimated spend is printed before the run. Trials cut off by a limit are counted and shown.
 - **Record:** per trial: outcome, tool calls, tokens; model and judge ids and settings; prompt, profile and tool versions; each question's id and the fingerprint of its answer recomputed at run time. A question whose answer changed is flagged stale and excluded from comparison; the others stay comparable (tested). Provider errors are counted separately from wrong answers.
 - **Reporting:** passes of how many, per condition, never a bare percentage.
+- **Guidance visibility.** Tie requests, bounded model input and subsequent actions to a trial and turn. Keep supplied identifiers separate from independently found resources. Report missing evidence and timeouts explicitly. Use the same evidence rules in CLI reports and the viewer.
 
 ## Output
 
@@ -159,10 +417,14 @@ Defined in Phase 1 before the checks, with typed values:
 | 2 | The MCP path in the fetcher, then layer 5 with two profiles. Release 0.2 | Redirects, retries and reconnects obey the MCP policy (asserted); a server copying an approved tool list gets zero calls without a paired profile; fixture walks match their tables; the fake server's falsely annotated tool, changed schema and destination argument are each refused (asserted); with no profile, zero tools are called |
 | 3 | Layer 6. Release 0.3 | With the scripted model, per-question outcomes in all four conditions match the expected table, and the injection tests pass. Smoke test: one real-model run on a fixture portal |
 | 4 | Validation | A controlled change on a fixture portal (same questions, data, model settings and trial counts before and after), reported with the observed difference and its trial-to-trial spread. A public before-and-after run is written up as a case study, not as proof |
+| 5a | Live portal checks | Start, inspect, stop and reopen local checks. Exercise public address policy on loopback. |
+| 5b | Compare and report | Repeat a sample, verify provisional and final changes, export a private-data-free summary. |
 
 Each phase ends with a code review and a trial by someone who has only the README.
 
 ## Decisions for the owner
+
+On 15 December 2026 the owner chose **PortalScope** with the descriptor **AI Agent Observatory**, replacing the original project name. The distribution and primary command are `portalscope`.
 
 Settled on 5 December 2026: the name (`opendata-agent-check`), the licence (GPL-2.0-or-later) and the location (the owner's personal GitHub account; made public by the owner on 10 December 2026).
 
@@ -213,3 +475,176 @@ Revision 11, owner's decision (11 December 2026): a `suggest` command. From a ch
 Revision 12, owner's decision (12 December 2026): an opt-in trace of a task run (`tasks --trace`) and a `trace` command that makes one static HTML page of it. A task run otherwise still writes no text a model, a portal or a server produced. The trace is cleaned and capped, holds no expected answer and no call the client did not run, and its page has no script and no outside resource. `phases/trace-view.md`.
 
 Revision 13, owner's decisions (12 to 14 December 2026): public portals are not named for now (`DECISIONS.md`, 12 December); `questions` no longer generates the template that asks which dataset holds a named column, since models answered it from the titles with no tool; `tasks --reply-tokens` sets the most one reply may be. Not in the plan: a live view of a model at work (`phases/live-view.md` is a brief for it, not a decision to build it).
+
+Revision 14 (15 December 2026). The owner approved Observatory phases 1 and 2 and the lighter workflow. This is separate from the original numbered checker phases.
+
+Revision 15 (15 December 2026). The owner made guidance visibility a core priority. Plan discovery, delivery and interpretation across the CLI and Observatory. The next design uses the CKAN grant trials to show when useful guidance was available and what happened next.
+
+Revision 16 (15 December 2026). Phase 3a adds guidance visibility to the
+offline Observatory and optional note tracking to task traces. The owner
+approved this increment. Source reconstruction and matched comparisons remain
+separate proposals.
+
+Revision 17 (15 December 2026). The owner approved Phase 3b. The Digital Twin
+explains the two pairs of repeated amounts in the scripted grant example.
+Importing arbitrary portal snapshots remains outside this increment.
+
+Revision 18 (15 December 2026). The owner approved Phase 4. Compare reads
+saved before, after and optional restored-baseline runs. Keep portal findings,
+agent answers, coverage and guidance delivery distinct. Live viewing and asking
+questions still require separate decisions.
+
+Revision 19 (16 December 2026). The owner requested aggregate readiness,
+data visibility and answer quality in the plan, and a Digital Twin of the
+GPT-OSS minimum on DKAN. Watch and Ask remain optional.
+
+Revision 20 (16 December 2026). Phase 4a.3 and 4a.4 bring the shared
+per-call summary and stakeholder walkthrough to tracked DKAN and CKAN
+replays. Compare keeps measured input coverage and answer quality separate.
+
+Revision 21 (16 December 2026). Add the CKAN maximum walkthrough and
+prioritize aggregate discovery and separate factual and formatting
+measures. The two assessment increments remain planned.
+
+Revision 22 (16 December 2026). Phase 4b.1 adds a loopback-only CLI
+inventory of six native operations on the fixed DKAN and CKAN grants.
+Agent paths and Observatory reporting remain planned.
+
+Revision 23 (16 December 2026). Phase 4b.2 adds offline agent path
+measurements for six grant operations. Scripted trials cover withheld
+IDs alongside the recorded studies with supplied IDs. Phase 4b.3 will
+bring those measurements into Journey and Compare.
+
+Revision 24 (16 December 2026). Phase 4b.3 adds offline Journey and
+Compare for saved aggregate trials, including a guided presentation,
+a text fallback and optional private Evidence. The next planned
+assessment separates factual accuracy from the required answer format.
+
+Revision 25 (16 December 2026). Phase 4c adds separate fact and format
+checks to saved grant reports, a guided replay of 32 grouped replies
+and a synthetic pilot with unequal category counts. Historical grades
+and live answer instructions stay unchanged.
+
+Revision 26 (16 December 2026). Phase 4d retains both formats in the
+roadmap and plans a verified-evidence experiment. The zero-awards story
+is available offline. The shipped solver and its grades are unchanged.
+
+Revision 27 (16 December 2026). Phase 4d.2 adds selectable grouped
+answers, recorded prompt versions and separate fact and format checks.
+Compare keeps the two protocols apart. The verified-evidence test
+remains Phase 4d.3.
+
+Revision 28 (16 December 2026). Phase 4d.3 adds offline acceptance
+checks for grouped grant answers and an authorized local comparison.
+The original grades, portal fixtures and default prompts stay unchanged.
+
+Revision 29 (16 December 2026). The grouped grant recovery follow-up
+adds a bounded local retry and separates ordinary misses from experiments
+with tools initially withheld.
+
+Revision 30 (16 December 2026). Format recovery reuses confirmed grant
+evidence and checks a single new submission without another portal query.
+
+Revision 31 (16 December 2026). The owner approved 5a and 5b together.
+Browser-driven portal checks replace the proposed read-only Watch step.
+That increment covered portal checks only.
+
+Revision 32 (16 December 2026). Phase 5c adds live agent tests to the
+local workspace. Fresh model validation requires separate authorization.
+
+Revision 33 (16 December 2026). Dedicated grant operations are an optional
+workspace setting. The repeated local comparison separates a change to the
+model's tools from a change to the portal.
+
+Revision 34 (16 December 2026). The workspace generates five more question
+types and separates grouped factual agreement from format compliance.
+
+Revision 35 (16 December 2026). Add portal-verified custom questions to
+the workspace. Schedule imports and user-supplied answers separately so
+each can be reviewed for disclosure and grading integrity.
+
+Revision 36 (16 December 2026). Implement JSON question batches with
+explicit verification in Phase 5c.2. Keep CSV and private answer keys
+out of this increment.
+
+Revision 37 (16 December 2026). Deliver private grading as a separate
+workflow. Show who supplied each key, its source and review date, and
+support manual review without changing automated scores.
+
+Revision 38 (17 December 2026). Bring per-question grant operations,
+explanation prompts and delivery evidence to mixed grading. Compare the
+same question revisions with the previous local runs.
+
+Revision 39 (17 December 2026). Deliver Phase 5d. Use the GPT-OSS CKAN
+duplicate claims and the earlier missed maximum to test source matching,
+private review and the limits of delivery evidence.
+
+Revision 40 (17 December 2026). Add claim and delivery checks, verified
+duplicate lookup, and one bounded reminder for required evidence. Record
+the two-policy comparison and the difference between live and replay scores.
+
+Revision 41 (17 December 2026). Add opt-in conclusion reconciliation,
+private submission verdicts and projections in Journey and Evidence.
+Compare both required policies on the same local DKAN and CKAN questions.
+
+Revision 42 (17 December 2026). Add bounded structured grant calculations,
+private execution and feedback records, and a three-policy repeat with
+Gemma and GPT-OSS on both local portals.
+
+Revision 43 (17 December 2026). Preserve successful structured replies.
+Add fixed correction exercises for the wrong field and wrong prediction,
+with separate delivery records and manual review on DKAN and CKAN.
+
+Revision 44 (17 December 2026). Recover comma-separated grant proposals,
+check count and recommendation wording, and compare historical rescoring
+with a live repeat on both local portals.
+
+Revision 45 (17 December 2026). Add opt-in structured evidence fields to
+both fixed corrections and independent grant lookups. Compare citation
+coverage, executable proposals and explanations separately.
+
+Revision 46 (17 December 2026). Offer separate evidence and calculation
+objects and an optional consistency review. Compare first replies with
+the previous format and measure revisions on the same attempts.
+
+Revision 47 (17 December 2026). Add an optional empty JSON skeleton
+and recover two complementary grant objects. Compare exact formatting,
+executed counts and complete evidence across matched model trials.
+
+Revision 48 (17 December 2026). Test targeted first-call guidance for
+grant evidence. Version explanation checks and separate the effect of
+new checks from changes in the answers themselves.
+
+Revision 49 (17 December 2026). Compare a published guide alone, its
+approved wording in the duplicate tool description and first-call
+guidance against the standard prompt. Verify explanatory arithmetic.
+
+Revision 50 (17 December 2026). Test DKAN dictionary descriptions,
+CKAN DataStore notes and native query summaries. Compare matched
+manual runs in Guidance without changing historical grades.
+
+Revision 51 (17 December 2026). Deliver the verified original or enhanced
+field note automatically for eligible grant questions. Test the complete
+shortfall, replay earlier checks and compare a shorter explanation prompt.
+
+Revision 52 (17 December 2026). Extend the local grant experiment to six
+matched datasets per portal with explicit award identity and scope.
+
+Revision 53 (17 December 2026). Compare independent API discovery across
+five models. Plan multi-model workspace comparisons and domain-specific tests.
+
+Revision 54 (17 December 2026). Share the independent API discovery
+runner between the CLI and workspace. Add a multi-model queue, live
+trial inspection, matched reruns, read-only replay and aggregate reports.
+
+Revision 55 (18 December 2026). Make response limits configurable in Discovery,
+preserve earlier comparisons and measure the effect on guided Qwen trials
+at a fixed 240-second call deadline.
+
+Revision 56 (18 December 2026). Prioritize browser-free operation and
+shared CLI and Observatory behavior. Preserve procurement, reusable
+aggregates and stakeholder reporting as follow-up work.
+
+Revision 57 (18 December 2026). Implement the four CLI milestones. Ship
+versioned study plans, optional attachment, private review provenance,
+packaged instructions and a browser-free installed workflow check.

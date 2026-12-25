@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortalScope · AI Agent Observatory</title>
+<link rel="stylesheet" href="/style.css"><script src="/evidence.js" defer></script><script src="/guidance.js" defer></script><script src="/agents.js" defer></script><script src="/builder.js" defer></script><script src="/imports.js" defer></script><script src="/grading.js" defer></script><script src="/discovery.js" defer></script><script src="/app.js" defer></script></head>
+<body>
+<header>
+ <a href="#runs" class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(-36 14 14)"/><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(36 14 14)"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg><span>PortalScope<small>AI Agent Observatory</small></span></a>
+ <nav hidden><a href="#runs">Runs</a><a href="#discovery">Discovery</a><a href="#compare">Compare</a><a href="#guidance">Guidance</a><a href="#evidence">Evidence</a><a href="#reports">Reports</a><button type="button" class="link" id="study-import">Preview plan</button></nav>
+ <span class="right cap" id="host">● &nbsp; Local workspace</span>
+ <a class="btn" href="#new" id="new" hidden>＋ New run</a>
+</header>
+<main>
+ <section role="alert" id="notice" hidden></section>
+ <section id="login" class="panel pad">
+  <div class="k">Private workspace</div><h1>Open PortalScope</h1>
+  <p>Enter the one-time code printed by <code>portalscope serve</code> in your terminal. Your session lasts one hour.</p>
+  <form id="unlock"><label>Workspace code<input id="code" type="password" required autocomplete="off" maxlength="64"></label>
+  <button class="primary">Open workspace →</button></form>
+ </section>
+ <noscript>Enable JavaScript to use the local workspace.</noscript>
+ <div id="verification" class="row callout" hidden></div>
+ <div id="page"></div>
+ <span id="announce" role="status" class="sr"></span>
+</main>
+<dialog id="modal" aria-labelledby="dialog-title"><div id="content"></div><form method="dialog"><button>Close</button></form></dialog>
+</body></html>

@@ -1,0 +1,365 @@
+"""Portable summaries use controlled vocabulary and counts, never free text from a recording."""
+
+from collections import Counter
+from html import escape
+import time
+
+from ..results import STATUSES
+from ..tasks import shown
+from . import calculation
+from ..run import PLATFORM_FINDINGS, SAMPLE_FINDINGS
+
+CHECKS = set("""access.robots access.home access.api-link access.robots-agents access.robots-api
+access.llms-txt access.markdown api.platform""".split()) | {k for k, _ in PLATFORM_FINDINGS + SAMPLE_FINDINGS}
+
+
+def summary(record, baseline=None, delta=None):
+    view = record["view"] or {}
+    rows = view.get("rows", [])
+    statuses = Counter(row["status"] for row in rows)
+    platform = {"dkan": "DKAN", "ckan": "CKAN"}.get(view.get("platform"), "Unidentified portal")
+    title = "Portal comparison" if baseline else "Portal checks"
+    lines = ["# " + title, f"{platform} · Generated {time.strftime('%Y-%m-%d', time.gmtime())} UTC",
+             "Scope covers automated access, catalogue, dataset pages and API. Agent answers were not tested."]
+    if record["state"] != "finished":
+        lines += ["## Partial record", "This run did not finish. Results below cover only observed work."]
+    appendix = []
+    for prefix, run in ([("Baseline", baseline)] if baseline else []) + [("Run", record)]:
+        v = run["view"] or {}
+        coverage = "partial" if run["state"] != "finished" else "complete" if v.get("complete") else "incomplete"
+        lines.append(f"{prefix} {run['id']} · Coverage {coverage} · {v.get('requests', 0)} requests sent")
+        if v.get("waived"):
+            lines.append("This recording includes API requests made despite robots rules.")
+        if v.get("sample"):
+            sample = v["sample"]
+            lines.append(f"Located {sample['found']} of {sample['size']} sampled datasets. "
+                         "Sampled results do not establish coverage of the whole catalogue.")
+        gaps = []
+        for row in v.get("rows", []):
+            if row["id"] not in CHECKS:
+                continue
+            missed = Counter(i["status"] for i in row["items"] if i["status"] in ("refused", "not-tested"))
+            auth = sum(i["reason"] == "auth-required" for i in row["items"])
+            if missed:
+                reason = f" · {auth} required authentication" if auth else ""
+                gaps.append(f"- {row['id']} · {missed['refused']} refused · {missed['not-tested']} untested{reason}")
+        if gaps:
+            appendix += [f"### {prefix} · Item gaps by check", *gaps]
+    lines += ["## Findings in this run", "Check totals · " + " · ".join(f"{statuses[s]} {s}" for s in STATUSES)]
+    if appendix:
+        lines.append("Individual items can be refused or untested within a completed check. See the item gaps below.")
+    if baseline:
+        lines.append("## Comparison")
+        if not delta["paired"]:
+            lines.append("These recordings could not be matched. No paired change can be established.")
+        else:
+            changes = delta["changes"]
+            n = sum(r["kind"] == "changed" for r in changes.values())
+            lines.append(f"{n} changed · {delta['unchanged']} unchanged · {len(changes)-n} coverage differences")
+            if delta["notes"]:
+                lines.append("Coverage or settings have limitations. Review the comparison in the workspace before drawing conclusions.")
+            old = {f["id"]: f["status"] for f in baseline["view"]["rows"]}
+            for row in rows:
+                key = row["id"]
+                if key in CHECKS and key in changes and changes[key]["kind"] == "changed":
+                    if old[key] == "fail" and row["status"] == "pass":
+                        if key == "access.api-link":
+                            lines.append("The home page now links to an API description readable without JavaScript.")
+                        elif key == "api.sql":
+                            lines.append("The SQL endpoint now answers a one-row query.")
+                    count = len(changes[key]["items"])
+                    detail = (" · 1 changed item" if count == 1 else f" · {count} changed items") if count else ""
+                    lines.append(f"- {key} · {old[key]} → {row['status']}{detail}")
+            lines.append("Observed changes alone cannot establish what caused them.")
+    lines += ["## Next test"]
+    if any(row["id"] == "access.api-link" and row["status"] == "fail" for row in rows):
+        lines.append("Check whether the home page links to the API description. Repeat the same sample after editing it.")
+    elif not view.get("complete") or record["state"] != "finished":
+        lines.append("Investigate blocked or missing items, then rerun the same sample before measuring agent behavior.")
+    else:
+        lines.append("Repeat the same sample after one change. Test agent behavior separately with matched questions.")
+    lines.append("## Evidence appendix")
+    lines.extend(appendix)
+    lines.append("### Check details")
+    for row in rows:
+        if row["id"] in CHECKS:
+            refs = ", ".join(str(i) for i in row["requests"] if type(i) is int and 1 <= i <= 10000)
+            lines.append(f"- {row['id']} · {row['status']}" + (f" · Requests {refs}" if refs else ""))
+    return lines
+
+
+def render(lines):
+    html = ['<!doctype html><html lang="en"><meta charset="utf-8">',
+            '<meta name="referrer" content="no-referrer"><title>PortalScope report</title>',
+            '<style>body{font:15px/1.45 system-ui;color:#163349;margin:4% auto;max-width:48em;padding:1rem}'
+            'h1,h2{break-after:avoid}h2{font-size:18px;border-top:1px solid #abc;padding-top:1em}'
+            'p{break-inside:avoid}strong{color:#11725e}h3{break-after:avoid;font-size:16px}'
+            '.item{margin:4px 0;font-size:.92em;font-variant-numeric:tabular-nums}'
+            '@media print{body{margin:0;font-size:10pt}.appendix{break-before:page}}</style>',
+            '<strong>PortalScope · AI Agent Observatory</strong>']
+    for line in lines:
+        tag = "h1" if line.startswith("# ") else "h2" if line.startswith("## ") else "h3" if line.startswith("### ") else "p"
+        attr = ' class="item"' if line.startswith("- ") else ' class="appendix"' if line == "## Evidence appendix" else ""
+        html.append(f"<{tag}{attr}>{escape(line.lstrip('# '))}</{tag}>")
+    return {"html": "".join(html) + "</html>", "markdown": "# PortalScope · AI Agent Observatory\n\n" + "\n\n".join(lines)}
+
+
+def review_evidence(record):
+    """Summarize delivery from saved metadata without reading any private reply."""
+    view = record.get("view") or {}
+    responses = {r["seq"]: r["status"] for r in record.get("requests", []) if r["sent"]}
+    journeys = {j["trial"]: j for j in view.get("journeys", [])}
+    evidence = {}
+    mode = record.get("settings", {}).get("evidence")
+    for number, trial in enumerate((view.get("tasks") or {}).get("trials", []), 1):
+        if trial["reason"] != "manual-review":
+            continue
+        journey = journeys.get(number)
+        if not journey or "calls" not in journey:
+            state = "unknown"
+        elif mode in calculation.CHALLENGES:
+            state = "provided" if calculation.fixed_complete(mode, journey, trial) else "unknown"
+        else:
+            calls = journey["calls"]
+            returned = [c for c in calls if c.get("state") == "returned" and c.get("data")]
+            # Fetch can return a redirect target as data. Only a successful body counts.
+            data = [c for c in returned if any(200 <= (responses.get(seq) or 0) < 300
+                                               for seq in c.get("requests", []))]
+            if any(c.get("shown") and c.get("chars", 0) > 0 for c in data):
+                state = "delivered"
+            elif not calls:
+                state = "no-call"
+            elif any(not c.get("requests") or any(seq not in responses for seq in c["requests"])
+                     or "shown" not in c or "chars" not in c for c in returned):
+                state = "unknown"
+            elif data:
+                state = "not-delivered"
+            else:
+                state = "no-data"
+        evidence[str(number)] = state
+    return evidence
+
+
+NATIVE_LABELS = {"auto": "Automatic field note", "audit": "Independent discovery with gap verification",
+                 "balance": "Automatic field note with gap verification", "observe": "Independent discovery", "fieldnote": "Field note in question",
+                 "operation": "Field note in tool description", "reference": "API operation summary"}
+
+
+def visibility(record):
+    """Classify each attempt once. Preparation and model requests have disjoint provenance."""
+    mode = record["settings"].get("evidence")
+    if mode not in shown.GRANT_NATIVE:
+        return None
+    view = record.get("view") or {}
+    source = shown.GRANT_NATIVE[mode]
+    origin = record["settings"]["url"].rstrip("/")
+    paths = (["/api/1/metastore/schemas/data-dictionary/items/grant-awards-2025"] if view.get("platform") == "dkan"
+             else ["/api/3/action/datastore_info", "/api/3/action/datastore_search"])
+    targets = {origin + path for path in paths}
+    refs = {r["seq"] for r in record.get("requests", []) if r.get("purpose") == "task-fetch"
+            and r.get("sent") and r.get("url", "").split("?")[0] in targets}
+    attempts = []
+    for j in view.get("journeys", []):
+        if view["questions"][j["number"]-1].get("grading", {}).get("mode") != "manual":
+            continue
+        meta = j.get("metadata") or {}
+        calls = j["calls"]
+        fetches = [c for c in calls if c.get("tool") == "fetch" and refs.intersection(c.get("requests", []))]
+        visible = [c["turn"] for c in fetches if c.get("fieldNote") == "visible" and c.get("shown")]
+        lookups = [c for c in calls if c.get("tool") == "duplicate_amounts"
+                   and c.get("state") in ("returned", "error") and c.get("requests")]
+        sent = bool(j.get("sent") and meta.get("source") == source)
+        automatic = sent and source in shown.AUTO_SOURCES and type(meta.get("enhanced")) is bool
+        supplied = sent and (automatic or source in ("operation", "fieldnote")) and meta.get("enhanced") is True
+        first = min(visible, default=None)
+        before = supplied or (first is not None and (not lookups or first < lookups[0]["turn"]))
+        attempts.append(dict(trial=j["trial"], question=j["number"], condition=j["condition"], attempt=j["attempt"],
+                             enhanced=meta.get("enhanced"), requested=bool(fetches), discovered=bool(visible),
+                             clipped=any(c.get("fieldNote") == "clipped" for c in fetches),
+                             automatic=automatic, supplied=supplied, reference=sent and source == "reference",
+                             delivered=supplied or bool(visible), called=bool(lookups),
+                             after=bool(lookups) and before,
+                             verified=any(calculation.verified_delivery(c) for c in lookups)))
+    return dict(source=source, label=NATIVE_LABELS[source], attempts=attempts)
+
+
+def guide_requests(record):
+    """Count manual attempts that requested the file, excluding the setup read."""
+    view = record.get("view") or {}
+    target = record["settings"]["url"].rstrip("/") + "/llms.txt"
+    sent = {r["seq"] for r in record.get("requests", [])
+            if r.get("purpose") == "task-fetch" and r.get("sent") and r.get("url", "").split("?")[0] == target}
+    return sum(any(c.get("tool") == "fetch" and sent.intersection(c.get("requests", ())) for c in j["calls"])
+               for j in view.get("journeys", [])
+               if view["questions"][j["number"]-1].get("grading", {}).get("mode") == "manual")
+
+
+def provenance(record, title):
+    view = record.get("view") or {}
+    questions = view.get("questions", [])
+    manual = []
+    lines = ["## Grading sources · " + title]
+    portal = []
+    for i, question in enumerate(questions, 1):
+        grade = question.get("grading")
+        if not grade:
+            portal.append(f"Q{i}")
+        elif grade["mode"] == "manual":
+            manual.append(f"Q{i}")
+        else:
+            rule = {"number": "exact number", "text": "normalized text",
+                    "grouped-counts": "grouped counts · " + grade.get("format", "line")}[grade["rule"]]
+            lines.append(f"- Q{i} · User-supplied · {rule} · {grade['author']} · "
+                         f"{grade['source']} · Reviewed {grade['reviewed']}")
+    if portal:
+        lines.append("- Portal API · " + ", ".join(portal) + " · Rechecked at admission")
+    tasks = view.get("tasks") or {}
+    if tasks.get("aggregate_tools"):
+        ids = tasks.get("aggregate_questions")
+        selected = [f"Q{i}" for i, q in enumerate(questions, 1) if ids is None or q["id"] in ids]
+        lines.append("- Aggregate menu configured for " + ", ".join(selected) +
+                     (" · Other questions use fetch only" if len(selected) < len(questions) and not record["settings"].get("evidence") else ""))
+    if manual:
+        lines.append("- Manual review · " + ", ".join(manual) + " · Excluded from accuracy and matched results")
+        trials = tasks.get("trials", [])
+        if tasks:
+            lines.append("- Manual instructions · " + ("Evidence and explanation" if tasks.get("manual_prompt")
+                                                       else "Original short answer"))
+        if record["settings"].get("evidence"):
+            mode = record["settings"]["evidence"]
+            paths = [j for j in view.get("journeys", []) if f"Q{j['number']}" in manual]
+            pairs = sum(any(c.get("tool") == "duplicate_amounts" and calculation.verified_delivery(c)
+                            for c in j["calls"]) for j in paths)
+            retries = sum(bool(j.get("evidenceRetry")) for j in paths)
+            if mode.startswith("fix-"):
+                provided = sum(calculation.delivered(mode, j) for j in paths)
+                shared = provided if mode.endswith("-result") else 0
+                lines.append(f"- Fixed correction · {mode} · Verified summary confirmed on {provided} of "
+                             f"{len(paths)} attempts · Draft result supplied on {shared}. No model tools offered.")
+            else:
+                tracking = visibility(record)
+                if tracking:
+                    steps = tracking["attempts"]
+                    lines.append("- Native guidance · " + tracking["label"] + f" · {len(steps)} started attempts.")
+                    for key, name in (("enhanced", "Enhanced note available"), ("requested", "Metadata route requested"),
+                                      ("discovered", "Note seen via model fetch"), ("supplied", "Enhanced note supplied by workspace"),
+                                      ("automatic", "Automatic field note sent (original or enhanced)"),
+                                      ("reference", "API summary supplied"), ("after", "First lookup after enhanced note delivery"),
+                                      ("verified", "Verified evidence delivered")):
+                        lines.append(f"- {name} · {sum(x[key] is True for x in steps)}/{len(steps)}")
+                    lines.append("- Delivery and order cannot establish interpretation. Check explanations privately.")
+                lines.append(f"- Model requests for /llms.txt · {guide_requests(record)}/{len(paths)} attempts "
+                             "sent a request. Setup reads excluded.")
+                if mode.endswith("-portal"):
+                    lines.append("- Portal guide · PortalScope checks /llms.txt and adds the approved wording to "
+                                 "the duplicate tool description. This does not measure independent file discovery.")
+                first = sum(1 for j in paths if j["calls"] and j["calls"][0].get("turn") == 1
+                            and j["calls"][0].get("tool") == "duplicate_amounts")
+                called = sum(any(c.get("tool") == "duplicate_amounts" for c in j["calls"]) for j in paths)
+                lines.append(f"- Duplicate lookup · First action {first}/{len(paths)} · Called {called}/{len(paths)}.")
+                lines.append(f"- Grant evidence · {mode} · Verified duplicate results delivered on {pairs} of "
+                             f"{len(paths)} attempts · {retries} evidence reminders prepared. Inspect claims privately.")
+        evidence = Counter(review_evidence(record).values())
+        lines.append(f"- Portal data delivered before {evidence['delivered'] + evidence['provided']} of {sum(evidence.values())} "
+                     f"manual replies · {evidence['unknown']} unknown. Delivery alone cannot verify a claim.")
+        decisions = Counter(view.get("reviews", {}).get(str(i), "pending") for i, trial in enumerate(trials, 1)
+                            if trial["reason"] == "manual-review")
+        lines.append(f"- Reviews · {decisions['accepted']} accepted · {decisions['needs-work']} need work · "
+                     f"{decisions['pending']} pending")
+        if view.get("cliReviews"):
+            cli = Counter(x["decision"] for x in view["cliReviews"].values())
+            lines.append(f"- CLI assessments (excluded from human and automated totals) · "
+                         f"{cli['accepted']} accepted · {cli['needs-work']} need work · {cli['pending']} pending")
+    return lines
+
+
+def agent_summary(row, baseline=None, delta=None):
+    """Include reviewed provenance labels, never prompt, reference or reply text."""
+    view = row["view"] or {}
+    tasks = view.get("tasks") or {}
+    s = row["settings"]
+    scheduled = len(s["selected"]) * len(s["conditions"]) * s["attempts"]
+    names = {"fetch": "Direct", "fetch-guided": "Guided"}
+    lines = ["# Agent test comparison" if baseline else "# Agent test",
+             "Generated " + time.strftime("%Y-%m-%d UTC", time.gmtime()),
+             "Current run · Scripted first-page exercise without an AI model." if s["model"] == "scripted"
+             else "Current run · Local model test on the selected questions."]
+    if s["model"] == "scripted" and any(q.get("grading") for q in view.get("questions", [])):
+        lines.append("The script always declines user-supplied and manual questions. This tests the workflow only.")
+    fixed = s.get("evidence") in calculation.CHALLENGES
+    if fixed:
+        limit = "One optional consistency review" if "-align" in s["evidence"] else "One reply allowed"
+        lines.append(f"Fixed correction · {limit}. Verified evidence included in the prompt. No model tools.")
+    elif s.get("aggregates") or s.get("evidence"):
+        calls = [c for j in view.get("journeys", []) for c in j["calls"]
+                 if c.get("tool") not in (None, "other", "fetch")]
+        verified = [c for c in calls if c.get("verified")]
+        lines += ["Workspace tools · Fetch and dedicated grant aggregates on eligible questions.",
+                  f"Aggregate calls · {len(calls)} requested · {len(verified)} verified · "
+                  f"{sum(c['shown'] for c in verified)} verified results delivered to a later turn."]
+    else:
+        lines.append("Workspace tools · Fetch only.")
+    if row["state"] != "finished":
+        lines += ["## Partial record", "This test did not finish. No final verdict is available."]
+    lines += [f"Run {row['id']} · {len(s['selected'])} questions · {scheduled} planned trials · "
+              f"{len(tasks.get('trials', []))} recorded",
+              "## Results by access method"]
+    for method in s["conditions"]:
+        x = tasks.get("counts", {}).get(method)
+        name = names[method]
+        if x is None:
+            lines.append(f"- {name} · unavailable or not reached")
+        elif fixed:
+            lines.append(f"- {name} · {x['ungraded']} for manual review · {sum(x['cut'].values())} cut short · "
+                         f"{x['skipped']} skipped")
+        else:
+            lines.append(f"- {name} · {x['correct']} correct of {x['completed']} completed · {x['wrong']} wrong · "
+                         f"{x['no_answer']} no answer · {sum(x['cut'].values())} cut short · {x['skipped']} skipped"
+                         + (f" · {x['ungraded']} ungraded" if x.get("ungraded") else ""))
+    manual_only = all(q.get("grading", {}).get("mode") == "manual" for q in view.get("questions", []))
+    for x in ([] if fixed or manual_only else tasks.get("pairs", [])):
+        lines.append(f"On {x['both']} shared completions, Direct got {x['a_correct']} correct "
+                     f"and Guided got {x['b_correct']} correct.")
+    statuses = Counter(item["status"] for item in tasks.get("admission", []))
+    lines.append(f"Eligibility · {statuses['asked']} admitted · {statuses['stale']} stale · "
+                 f"{statuses['ungradable']} ungradable")
+    lines += provenance(row, "current run")
+    grouped = [trial["answer_quality"] for trial in tasks.get("trials", []) if trial.get("answer_quality")]
+    planned = sum(q["template"] == "grouped-counts" or q.get("grading", {}).get("rule") == "grouped-counts"
+                  for q in view.get("questions", []))
+    if planned:
+        lines.append("## Grouped counts · current run")
+        lines.append(f"{len(grouped)} checked of {planned * len(s['conditions']) * s['attempts']} scheduled. "
+                     "A missing check leaves the facts and formatting undetermined.")
+        for field, title in (("facts", "Factual agreement"), ("format", "Answer format")):
+            values = Counter(item[field] for item in grouped)
+            lines.append(f"- {title} · {values[True]} passed · {values[False]} failed · {values[None]} unknown")
+    if baseline:
+        lines += provenance(baseline, "baseline")
+        lines += ["## Comparison", f"Baseline {baseline['id']} · Current {row['id']}"]
+        old = baseline["settings"]
+        lines.append("Baseline tools · " + ("Fixed evidence, no model tools."
+                                            if old.get("evidence") in calculation.CHALLENGES else
+                                            "Fetch and dedicated grant aggregates."
+                                            if old.get("aggregates") or old.get("evidence") else "Fetch only."))
+        lines.append("Baseline method · " + ("Scripted first-page exercise" if baseline["settings"]["model"] == "scripted"
+                                               else "Local model test"))
+        if not delta["comparable"] or not delta["conditions"]:
+            lines.append("No comparable conditions. Inspect the separate results before drawing conclusions.")
+        if delta["why"]:
+            lines.append("Comparison unavailable · " + ", ".join(delta["why"]))
+        for item in delta["conditions"]:
+            lines.append(f"- {names[item['condition']]} · {item['before']} → {item['after']} correct on "
+                         f"{item['pairs']} matched completions · {item['scheduled']} scheduled in common")
+        lines += delta["coverage"]
+        lines.append("Only matching admitted questions and completed attempts count. A change alone cannot establish its cause.")
+    calls = [call for j in view.get("journeys", []) for call in j["calls"]]
+    lines += ["## Next test",
+              "Repeat with a local model to measure AI performance." if s["model"] == "scripted" else
+              "Repeat the same questions and inspect the evidence for answers that changed.",
+              "## Evidence appendix",
+              f"- {sum(r['sent'] for r in row['requests'])} portal requests · {len(calls)} observed tool calls",
+              f"- {sum(c['shown'] for c in calls)} results delivered to a later turn · {view.get('tokens', 0)} recorded tokens",
+              f"- Limits · {s['budget']} portal requests · {s['seconds']} seconds · {s['tokens']} tokens",
+              "Delivery does not establish interpretation. Raw replies, question text and trace contents are omitted."]
+    return lines

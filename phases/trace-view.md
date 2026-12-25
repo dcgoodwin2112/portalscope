@@ -4,8 +4,8 @@ Settled by the owner on 12 December 2026: an opt-in transcript of a task run, an
 
 ## What
 
-1. `opendata-agent-check tasks ... --trace` also writes `trace.jsonl` to the output directory: for each trial, what the model was shown, what it replied, the tool calls it made, what each returned, and how the trial ended.
-2. `opendata-agent-check trace RUN_DIR [--out FILE]` reads a task run's directory and writes one HTML file (`RUN_DIR/trace.html` by default). It makes no request.
+1. `portalscope tasks ... --trace` also writes `trace.jsonl` to the output directory: for each trial, what the model was shown, what it replied, the tool calls it made, what each returned, and how the trial ended.
+2. `portalscope trace RUN_DIR [--out FILE]` reads a task run's directory and writes one HTML file (`RUN_DIR/trace.html` by default). It makes no request.
 
 ## Why
 

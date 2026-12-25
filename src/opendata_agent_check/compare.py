@@ -4,6 +4,7 @@ import os
 import re
 
 from . import jsonio
+from .tasks import shown
 from .netpolicy import UrlError, parse_url
 from .redact import MARK
 from .results import SUPPORTED_SCHEMAS, load_schema, validate
@@ -76,11 +77,51 @@ def parse(body) -> dict:
         raise CompareError("a file is not a results.json of a schema version this tool reads (" + ", ".join(SUPPORTED_SCHEMAS) + ")")
     if validate(document, load_schema(version)):
         raise CompareError(f"a file does not match the results schema, version {version}")
+    if document.get("tasks"):
+        _protocols(document["tasks"])
     section = document.get("mcp")
     if section and (section.get("endpoint") is None) == (section.get("command") is None):
         # The schema lets either be null; a run names its MCP server in exactly one of the two ways.
         raise CompareError("a file names its MCP server neither by an endpoint nor by a command, or by both")
     return document
+
+
+def _protocols(tasks):
+    """A legacy recording has no grouped markers. Never infer JSON from a reply."""
+    if "aggregate_questions" in tasks:
+        ids = tasks["aggregate_questions"]
+        eligible = {q["id"] for q in tasks["questions"] if q["template"] != "hand"}
+        if not tasks.get("aggregate_tools") or not ids or len(ids) != len(set(ids)) or not set(ids) <= eligible:
+            raise CompareError("invalid aggregate question selection")
+    formats = {}
+    for question in tasks["questions"]:
+        fmt = question.get("answer_format")
+        if fmt or "prompt_version" in question:
+            if not fmt or question["template"] not in ("hand", "grouped-counts") or question.get("prompt_version") != shown.version(fmt):
+                raise CompareError("inconsistent grouped answer format or prompt")
+            formats[question["id"]] = fmt
+    if formats or tasks["prompt_version"] in (shown.JSON_PROMPT_VERSION, shown.MIXED_VERSION):
+        version = shown.run_version(q.get("answer_format") for q in tasks["questions"])
+        if version != tasks["prompt_version"] or len({q["id"] for q in tasks["questions"]}) != len(tasks["questions"]):
+            raise CompareError("ambiguous question formats or prompt version")
+    for trial in tasks["trials"]:
+        checks = trial.get("answer_quality")
+        fmt = formats.get(trial["question"])
+        if checks is None:
+            if fmt and (trial["outcome"] in ("correct", "wrong") or trial["declined"]):
+                raise CompareError("missing grouped answer checks")
+            continue
+        if not fmt or trial["outcome"] not in _COMPLETED:
+            raise CompareError("unexpected grouped answer checks")
+        facts, valid = checks["facts"], checks["format"]
+        if (trial["judged"] or trial["outcome"] == "correct" and facts is False
+                or trial["declined"] and (trial["outcome"] != "no-answer" or valid is not None or facts is not None)
+                or valid is None and facts is not None or valid and trial["outcome"] == "no-answer"):
+            raise CompareError("inconsistent grouped answer checks")
+        if fmt == shown.KEYED:
+            expected = "no-answer" if not valid else "correct" if facts else "wrong"
+            if (valid and facts is None) or trial["outcome"] != expected:
+                raise CompareError("inconsistent grouped JSON checks")
 
 
 def _label(entry) -> str:
@@ -306,6 +347,9 @@ def _settings_apart(a, b) -> list:
     if _portal(a) != _portal(b):
         why.append("the portal or its platform")
     why += [name for name, of in _TASK_SETTINGS if of(first) != of(second)]
+    formats = {q["id"]: q.get("answer_format", shown.LINE) for q in first["questions"]}
+    if any(q["id"] in formats and formats[q["id"]] != q.get("answer_format", shown.LINE) for q in second["questions"]):
+        why.append("the answer format")
     # A name is written for a reader and may be cut short; a script has none. Without the digest that says
     # which model or script it was, two runs are not known to have asked the same one.
     if not all(who is None or who["id"] for run in (first, second) for who in (run["model"], run["judge"])):
@@ -332,7 +376,7 @@ def _condition_apart(a, b, condition):
 
 
 def _asked(tasks) -> dict:
-    return {q["id"]: q["fingerprint"] for q in tasks["questions"] if q["status"] == "asked" and q["id"]}
+    return {q["id"]: q["fingerprint"] for q in tasks["questions"] if q["status"] == "asked" and q["id"] and q["fingerprint"]}
 
 
 def _done(tasks, condition, common, made) -> dict:
@@ -376,6 +420,17 @@ def _tasks(a, b, also=()):
     if first["limits"]["attempts"] != second["limits"]["attempts"]:
         coverage.append("the runs made different numbers of attempts: only the attempts both made are counted")
     every_run = (a, b, *also)
+
+    def menu(tasks):
+        if not tasks.get("aggregate_tools"):
+            return set()
+        return set(tasks.get("aggregate_questions", _asked(tasks))) & common
+
+    if any(r["tasks"].get("aggregate_tools") != first.get("aggregate_tools")
+           or menu(r["tasks"]) != menu(first) for r in every_run):
+        coverage.append("Aggregate tools changed between runs. A difference cannot be attributed to the portal alone.")
+    if any(r["tasks"].get("manual_prompt") != first.get("manual_prompt") for r in every_run):
+        coverage.append("Manual review instructions differ. Manual replies are excluded from paired scores.")
     # The attempts both runs set out to make: no more are counted or listed, whatever a trial's own number says.
     made = min(MAX_ATTEMPT, *(run["limits"]["attempts"] if type(run["limits"]["attempts"]) is int else 0 for run in (first, second)))
     caps = {(run["tasks"]["bounds"].get("mcp_calls"), run["tasks"]["bounds"].get("mcp_requests")) for run in every_run}
@@ -433,7 +488,7 @@ def _tasks(a, b, also=()):
     return {"comparable": True, "why": [], "conditions": rows, "coverage": coverage, "also": len(also)}
 
 
-def compare(a: dict, b: dict, also=()) -> dict:
+def compare(a: dict, b: dict, also=(), *, item_limit=50) -> dict:
     """Findings whose result changed, separated from differences in coverage."""
     same_sample = _sample(a) == _sample(b)
     # 0.4 is 0.3 with a member for task runs, and 0.5 is 0.4 with the path a platform answered under: a check's
@@ -466,7 +521,7 @@ def compare(a: dict, b: dict, also=()) -> dict:
         if _label(before) == _label(after) and not moved and not anonymous and not other_items:
             unchanged += 1
             continue
-        entry = {"id": finding_id, "before": _label(before), "after": _label(after), "items": moved[:50]}
+        entry = {"id": finding_id, "before": _label(before), "after": _label(after), "items": moved[:item_limit]}
         untested = (before["status"] in _UNTESTED or after["status"] in _UNTESTED
                     or any(items[move["key"]]["status"] in _UNTESTED for move in moved for items in (items_before, items_after)))
         if not same_ground:

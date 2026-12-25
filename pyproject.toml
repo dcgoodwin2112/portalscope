@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "opendata-agent-check"
+name = "portalscope"
 dynamic = ["version"]
-description = "Checks how well an open data portal (DKAN or CKAN) serves AI agents."
+description = "PortalScope · AI Agent Observatory for DKAN and CKAN open data portals."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-2.0-or-later"
@@ -20,6 +20,7 @@ Issues = "https://github.com/dcgoodwin2112/portalscope/issues"
 validate = ["jsonschema>=4.18,<5"]
 
 [project.scripts]
+portalscope = "opendata_agent_check.cli:main"
 opendata-agent-check = "opendata_agent_check.cli:main"
 
 [tool.setuptools.dynamic]
@@ -29,4 +30,4 @@ version = { attr = "opendata_agent_check.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-opendata_agent_check = ["schema/*.json", "schema/dcat-us-1.1/*", "schema/dcat-us-3.0/*", "profiles/*.json"]
+opendata_agent_check = ["schema/*.json", "schema/dcat-us-1.1/*", "schema/dcat-us-3.0/*", "profiles/*.json", "observatory/*.html", "observatory/*.css", "observatory/*.js", "workspace/*.js", "workspace/*.html", "workspace/*.css", "workspace/*.md", "workspace/operate-portalscope/SKILL.md"]

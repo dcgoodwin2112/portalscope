@@ -2,7 +2,7 @@
 """Serve one of the test suite's fixture portals on loopback, for trying the tool by hand.
 
     python tools/fixture_portal.py dkan 8765
-    opendata-agent-check check http://127.0.0.1:8765/ --allow-private --out results
+    portalscope check http://127.0.0.1:8765/ --allow-private --out results
 
 Port 0 takes a free port; the address is in the line printed at start.
 
@@ -11,7 +11,7 @@ server that goes with the platform (`dkan_mcp_server` or `ckan-mcp-server`),
 built from that server's own tool list:
 
     python tools/fixture_portal.py ckan 8766 mcp
-    opendata-agent-check check http://127.0.0.1:8766/ --allow-private \
+    portalscope check http://127.0.0.1:8766/ --allow-private \
         --mcp http://127.0.0.1:8766/mcp --profile ckan-mcp-server --out results
 
 A last word, for dkan only, picks one of the states the validation protocol compares (docs/validation.md):

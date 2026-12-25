@@ -289,7 +289,7 @@ class Generated(Base):
         for question in questions:
             self.assertIsNone(question.hand)
             self.assertEqual(set(vars(question)), {"id", "template", "kind", "sentence", "fields", "inputs", "fingerprint",
-                                                   "hand"})
+                                                   "hand", "categories", "answer_format"})
 
     def test_generation_asks_nothing_twice(self):
         for platform in PLATFORMS:

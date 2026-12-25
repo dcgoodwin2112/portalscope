@@ -15,6 +15,7 @@ from .requestlog import CONDITIONS
 from .tasks import shown
 from .tasks.model import STOPS
 from .results import TRACE_PAGE as PAGE
+from .tasks import coverage, visibility
 from .tasks.trace import ARGUMENTS, FORMAT, MAX_BYTES, NAME, SHORT, STATES, TEXT, TRIAL_ENTRIES, marked
 
 READ_BYTES = 20 * 1024 * 1024  # of each file: more than a trace is ever written with
@@ -119,8 +120,15 @@ def _entries(body):
         if (number == 1) != (kind == "header"):
             raise TraceError(f"trace.jsonl, line {number}: a trace opens with its header, and has one")
         if kind == "header":
-            _typed(entry, number, format=str, results_sha256=str, requests_sha256=str, tool_version=str, prompt_version=str,
+            _typed(entry, number, format=str, results_sha256=str, requests_sha256=str, tracking=(dict, None),
+                   data_tracking=(dict, None), tool_version=str, prompt_version=str,
                    caps=dict)
+            data_tracking = entry.get("data_tracking")
+            if data_tracking is not None and not coverage.valid_header(data_tracking):
+                raise TraceError("invalid data tracking header")
+            tracking = entry.get("tracking")
+            if tracking is not None and not visibility.valid_header(tracking):
+                raise TraceError("invalid guidance tracking header")
             if len(entry["caps"]) > 12 or not all(type(value) is int for value in entry["caps"].values()):
                 raise TraceError("trace.jsonl, line 1: caps are a few numbers")
             if entry["format"] != FORMAT:
@@ -129,6 +137,7 @@ def _entries(body):
                 raise TraceError("trace.jsonl, line 1: a digest is not a SHA-256")
         elif kind == "asked":
             _typed(entry, number, trial=int, question=int, condition=str, attempt=int, sentence=str, fields=list,
+                   answer_format=(str, None), prompt_version=(str, None),
                    guidance=(str, None), guidance_data=(str, None), cut=(list, None))
             if entry["condition"] not in CONDITIONS or len(entry["fields"]) > 100:
                 raise TraceError(f"trace.jsonl, line {number}: not a condition, or more fields than a question has")
@@ -143,8 +152,14 @@ def _entries(body):
                 raise TraceError(f"trace.jsonl, line {number}: not a call of a trace")
             if entry["state"] != "ran" and any(name in entry for name in ("name", "arguments", "data")):
                 raise TraceError(f"trace.jsonl, line {number}: a call that was not run holds no name, arguments or data")
-            ran = {"name": str, "arguments": str, "error": bool, "shown": bool, "data": (str, None)} if entry["state"] == "ran" else {}
+            ran = {"name": str, "arguments": str, "error": bool, "shown": bool, "data": (str, None), "observation": (dict, None),
+                   "coverage": (dict, None)} if entry["state"] == "ran" else {}
             _typed(entry, number, trial=int, turn=int, call=int, state=str, note=str, requests=list, cut=(list, None), **ran)
+            if "coverage" in entry and not coverage.valid(entry["coverage"], data_tracking, entry):
+                raise TraceError("invalid data visibility counts")
+            if "observation" in entry and ("observation" in entry.get("cut", [])
+                    or not visibility.valid(entry["observation"], tracking, entry)):
+                raise TraceError("invalid guidance observation")
             if len(entry["requests"]) > 100 or any(type(seq) is not int for seq in entry["requests"]):
                 raise TraceError(f"trace.jsonl, line {number}: not a call of a trace")
         elif kind == "end":
@@ -163,7 +178,7 @@ def _entries(body):
         yield number, entry
 
 
-def _requests(body, named) -> dict:
+def _requests(body, named, *, fetches=None, tracked=None) -> dict:
     """The entries of the request log that a call names, by seq, each reduced to what the page prints. The log is
     this tool's: its entries are numbered from 1 in the order written."""
     by_seq = {}
@@ -181,18 +196,86 @@ def _requests(body, named) -> dict:
             (url or "").encode("utf-8")  # of a request that was not sent too: the file is one this tool wrote, or it is not
         except UnicodeEncodeError:
             raise TraceError(f"requests.jsonl, line {number}: text that cannot be encoded") from None
+        if fetches is not None and (not isinstance(entry.get("purpose"), str) or not entry["purpose"].strip()):
+            fetches.append(None)  # no reliable zero if the log omits the kind of request
+        if fetches is not None and entry.get("purpose") == "task-fetch":
+            fetches.append({k: entry.get(k) for k in ("trial", "condition", "url", "method", "sent", "status")})
+        if tracked is not None and entry.get("purpose") == "task-fetch":
+            headers = entry.get("headers")
+            media = headers.get("content-type") if isinstance(headers, dict) else None
+            tracked[number] = (entry.get("origin"), entry.get("truncated"), entry.get("trial"), media)
         if number not in named:
             continue  # kept only where a call names it: the page prints no other
         number_of = lambda name: entry[name] if type(entry.get(name)) is int and 0 <= entry[name] <= 10 ** 12 else None
         by_seq[entry["seq"]] = {
             "trial": entry.get("trial") if type(entry.get("trial")) is int else None, "sent": sent, "url": url,
+            "whole": entry.get("truncated") is False,
+            "local": entry.get("address") == "127.0.0.1" and isinstance(entry.get("origin"), str)
+                     and (url or "").startswith(entry["origin"] + "/"),
+            "purpose": "task-fetch" if entry.get("purpose") == "task-fetch" else None,
+            "condition": _word(entry.get("condition"), CONDITIONS),
             "method": _word(entry.get("method"), _METHODS),
             "outcome": entry["outcome"] if isinstance(entry.get("outcome"), str) and _WORD.match(entry["outcome"]) else "other",
             "status": number_of("status"), "bytes": number_of("bytes"), "ms": number_of("elapsed_ms")}
     return by_seq
 
 
-def read(directory) -> dict:
+def _check_coverage(trials, results, requests, tracked):
+    """Validate order even for calls outside the selected table. A cut can omit a suffix."""
+    platform = results.get("platform") or {}
+    origin = results["run"]["origin"]
+    previous = 0
+    last = {}
+    for trial in trials:
+        condition = trial["asked"]["condition"]
+        turn = number = 0
+        sent = None
+        for step in trial["steps"]:
+            if step["kind"] == "reply":
+                if sent is False or step["turn"] != turn + 1:
+                    raise TraceError("data tracking contradicts the recorded reply order")
+                turn, sent = step["turn"], None
+                continue
+            number += 1
+            if step["call"] != number:
+                raise TraceError("data tracking calls are out of order")
+            if step["state"] == "ran":
+                if sent is not None and sent != step["shown"]:
+                    raise TraceError("results of one turn disagree on dispatch")
+                sent = step["shown"]
+            link = None
+            for seq in step["requests"]:
+                if seq <= previous:
+                    raise TraceError("data tracking requests are out of order")
+                previous = seq
+                link = tracked.pop(seq, None)
+            if "coverage" not in step or requests is None:
+                continue
+            # coverage.valid requires exactly one request on a ran fetch.
+            request = requests[step["requests"][0]]
+            if (not link or link[0] != origin or type(link[1]) is not bool
+                    or request["condition"] != condition or condition not in ("fetch", "fetch-guided")
+                    or not request["sent"] or request["method"] != "GET"
+                    or not coverage.matches(step, request, platform, origin, link[1], link[3])):
+                raise TraceError("data visibility disagrees with its recorded request")
+            if request["url"].endswith("…"):
+                del step["coverage"]  # the log cannot corroborate the whole route
+            elif step["coverage"]["state"] == "measured" and (
+                    link[3] != "application/json" or "REDACTED" in step["note"]):
+                del step["coverage"]  # the full media evidence is unavailable
+        last[trial["asked"]["trial"]] = previous
+        if turn > trial["result"]["turns"] or (trial["end"] and not trial["cut"] and turn != trial["result"]["turns"]):
+            raise TraceError("data tracking disagrees with trial turns")
+    for seq, (_, _, ordinal, _) in tracked.items():
+        if type(ordinal) is not int or not 1 <= ordinal <= len(results["tasks"]["trials"]):
+            raise TraceError("task request outside a tracked trial")
+        if ordinal in last:
+            trial = trials[ordinal - 1]
+            if seq <= last[ordinal] or (trial["end"] and not trial["cut"]):
+                raise TraceError("data tracking skipped a task request")
+
+
+def read(directory, *, exposure_path=None) -> dict:
     """A run's directory as what the page is made from: {"results", "trials", "requests"}. Raises TraceError
     where the files are not a trace's, not valid, or not of one run."""
     if not os.path.isdir(directory):
@@ -216,6 +299,8 @@ def read(directory) -> dict:
         if hashlib.sha256(log_body).hexdigest() != header["requests_sha256"]:
             raise TraceError("requests.jsonl is not the file this trace was written with")
     recorded, questions = results["tasks"]["trials"], results["tasks"]["questions"]
+    if any("answer_format" in q for q in questions) and header["prompt_version"] != results["tasks"]["prompt_version"]:
+        raise TraceError("trace and results disagree on the grouped prompt version")
     trials, current, cut, named, by_question = [], None, None, {}, {}
     for line, entry in entries:
         kind = entry["kind"]
@@ -234,6 +319,9 @@ def read(directory) -> dict:
             asked_of = questions[entry["question"] - 1]["id"] if 1 <= entry["question"] <= len(questions) else None
             if (entry["condition"], entry["attempt"], asked_of) != (of["condition"], of["attempt"], of["question"]):
                 raise TraceError(f"trace.jsonl, line {line}: the trial is not the one results.json holds in that place")
+            if not asked_of or any(entry.get(k) != questions[entry["question"] - 1].get(k)
+                                   for k in ("answer_format", "prompt_version")):
+                raise TraceError("trace and results disagree on the answer format")
             first = by_question.setdefault(entry["question"], entry)
             if (entry["sentence"], entry["fields"]) != (first["sentence"], first["fields"]):
                 # The page prints a question once, from its first trial: every trial of it was asked the same.
@@ -270,13 +358,23 @@ def read(directory) -> dict:
             current["steps"].append(entry)
     if cut != "size" and ((current is not None and current["end"] is None) or len(trials) != len(recorded)):
         raise TraceError("trace.jsonl does not hold every trial of results.json to its end, and does not say it was cut")
+    tracked = {} if header.get("data_tracking") else None
     requests = None
     if log_body is not None:
-        requests = _requests(log_body, named)
+        fetches = [] if exposure_path else None
+        requests = _requests(log_body, named, fetches=fetches, tracked=tracked)
         for seq, (line, trial) in named.items():
             if seq not in requests or requests[seq]["trial"] != trial:
                 raise TraceError(f"trace.jsonl, line {line}: a request that is not this trial's in requests.jsonl")
-    return {"results": results, "trials": trials, "requests": requests, "cut": cut == "size",
+    if tracked is not None:
+        _check_coverage(trials, results, requests, tracked)
+    exposure_counts = None
+    if exposure_path and log_body:
+        from .tasks import exposure
+        exposure_counts = exposure.verified(fetches, recorded, exposure_path, results["run"]["origin"])
+    return {"trace_sha256": hashlib.sha256(trace_body).hexdigest(), "exposure": exposure_counts,
+            "tracking": header.get("tracking"), "data_tracking": header.get("data_tracking"),
+            "results": results, "trials": trials, "requests": requests, "cut": cut == "size",
             "tool_version": header["tool_version"], "prompt_version": header["prompt_version"]}
 
 
@@ -397,7 +495,14 @@ def render(run) -> str:
         first = by_question[number][0]["asked"]
         fields = "".join(f"<dt>{_esc(part['label'], NAME)}</dt><dd>{_esc(part['value'])}{' [cut here]' if _cut(part, 'value') else ''}</dd>"
                          for part in first["fields"])
-        blocks.append(f'<section><h2>Question {number}</h2>{_pre("client", first["sentence"], cut=_cut(first, "sentence"))}'
+        prompt = ""
+        if tasks["prompt_version"] in (shown.MIXED_VERSION, shown.JSON_PROMPT_VERSION):
+            protocol = first.get("answer_format", shown.LINE)
+            prompt = (f"<details><summary>{protocol} · prompt {shown.version(protocol)}</summary>"
+                      f"{_pre('client', shown.system(protocol), 10000)}</details>")
+        elif first.get("answer_format"):
+            prompt = f"<p>{shown.LINE} · prompt {shown.PROMPT_VERSION}</p>"
+        blocks.append(f'<section><h2>Question {number}</h2>{prompt}{_pre("client", first["sentence"], cut=_cut(first, "sentence"))}'
                       + (f'<div class="who">Its data, from the portal (untrusted)</div><dl>{fields}</dl>' if fields else "")
                       + "".join(_trial(trial, run["requests"]) for trial in by_question[number]) + "</section>")
     notes = "".join(f"<li>{text}</li>" for text in WARNINGS)
@@ -407,7 +512,8 @@ def render(run) -> str:
         "<!doctype html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="referrer" content="no-referrer">',
-        "<title>Trace of a task run</title>", f"<style>{STYLE}</style>", "</head>", "<body>",
+        "<title>PortalScope · Trace of a task run</title>", f"<style>{STYLE}</style>", "</head>", "<body>",
+        "<p><b>PortalScope · AI Agent Observatory</b></p>",
         "<h1>Trace of a task run</h1>",
         f"<p>Portal: <code>{_esc(results['run']['target'], 300)}</code>. Started {_esc(results['run']['started'], 40)}. "
         f"Asked of {who}. Tool version {_esc(run['tool_version'] or 'not recorded', 40)}, prompt version "
@@ -423,6 +529,7 @@ def render(run) -> str:
         f"<tbody>{rows}</tbody></table>",
         (f"<details><summary>What every trial opens with (this tool&#x27;s own words)</summary>{_pre('client', shown.SYSTEM, 10000)}</details>"
          if tasks["prompt_version"] == run["prompt_version"] == shown.PROMPT_VERSION else
+         "" if tasks["prompt_version"] in (shown.MIXED_VERSION, shown.JSON_PROMPT_VERSION) else
          "<p>The text every trial opened with is not shown: the run used another prompt version than this tool holds.</p>"),
         *blocks, "</body>", "</html>", ""])
 

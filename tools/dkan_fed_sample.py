@@ -80,7 +80,7 @@ elseif ($task === 'archive') {
 # A module of one page: a fresh install's front page is an administrator's, and there is no content type to make
 # one from. What follows the paragraph is the site's state `oac_test.home_extra` (tools: the state switcher).
 MODULE = {
-    "oac_test.info.yml": "name: 'opendata-agent-check test site'\ntype: module\ncore_version_requirement: ^10 || ^11\n"
+    "oac_test.info.yml": "name: 'PortalScope test site'\ntype: module\ncore_version_requirement: ^10 || ^11\n"
                          "description: 'A home page for a local test site. Written by tools/dkan_fed_sample.py.'\n",
     "oac_test.routing.yml": "oac_test.home:\n  path: '/sample-home'\n  defaults:\n    _controller: '\\Drupal\\oac_test\\Controller\\Home::page'\n"
                             "    _title: 'Department of Examples open data (sample)'\n  requirements:\n    _access: 'TRUE'\n"

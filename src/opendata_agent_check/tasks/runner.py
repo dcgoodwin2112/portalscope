@@ -74,8 +74,9 @@ MAX_TRIALS = 2000  # scheduled in one run: what a results file holds, and `compa
 
 
 class TaskRun:
-    def __init__(self, run, model, questions, options=None, judge=None, until=None, stopped=None, trace=None):
+    def __init__(self, run, model, questions, options=None, judge=None, until=None, stopped=None, trace=None, progress=None):
         questions, options = list(questions), options or Options()
+        self.progress = progress
         self.trace = trace  # a `tasks.trace.Trace` where the run was asked to keep one (--trace)
         scheduled = len(questions) * len(options.conditions) * options.attempts
         if scheduled > MAX_TRIALS:
@@ -222,6 +223,9 @@ class TaskRun:
 
     # -- trials ------------------------------------------------------------
 
+    def _trial_tools(self, question, condition):
+        return self._tools.get(condition) or Tools()
+
     def go(self) -> TaskResult:
         result = TaskResult(bounds=self.bounds())
         try:
@@ -237,6 +241,8 @@ class TaskRun:
 
     def _go(self, result) -> TaskResult:
         asked = self._admit(result)
+        if self.progress:
+            self.progress(result)
         portal = self._portal_word() if self.adapter is not None else None
         result.ended = (_PREPARATION[self.stopped] if self.stopped else
                         "no-question" if not asked else "time" if self.budget.expired() else
@@ -250,6 +256,8 @@ class TaskRun:
         available = tuple(c for c in self.options.conditions if result.conditions[c]["available"])
         if "fetch-guided" in available:
             result.guidance = self.guidance.kind
+        if self.progress:
+            self.progress(result)
         closed = {}
 
         def close(conditions, reason):
@@ -286,7 +294,7 @@ class TaskRun:
                 place = next(number for number, of in enumerate(self.questions, 1) if of is question)
                 self.trace.asked(len(result.trials) + 1, place, condition, attempt, question.asked(), guidance)
             try:
-                trial = solve(self.model, question, key, condition, self._tools.get(condition) or Tools(), self.budget,
+                trial = solve(self.model, question, key, condition, self._trial_tools(question, condition), self.budget,
                               self.options.trial, self.fetcher.redactor, attempt=attempt,
                               guidance=guidance, judge=self.judge, trace=self.trace)
             finally:
@@ -313,6 +321,8 @@ class TaskRun:
                 close(("mcp",), reason)
             if self.trace is not None:
                 self.trace.end(trial)  # after the reason was settled above: what results.json will say
+            if self.progress:
+                self.progress(result)
             # A trial that the portal stopped, or that met robots.txt at the API, changed the shared state: the
             # look before the next trial that would ask the portal closes what it must, with the same words.
         return result
