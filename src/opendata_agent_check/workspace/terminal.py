@@ -88,6 +88,10 @@ def options(argv):
     cmd.add_argument("--scan", required=True, help="Later scan that reused the original targeted selection.")
     cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
     cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
+    cmd = add("variation")
+    cmd.description = "Compare a fixed baseline with one to four saved repeats you believe had no portal edits."
+    cmd.add_argument("repeats", nargs="+", metavar="REPEAT")
+    cmd.add_argument("--save", action="store_true", help="Save an aggregate report in this workspace.")
     cmd = add("regression", "id")
     cmd.description = "Check a finished named repeat offline against its fixed baseline. Use --workspace DIR and, for an attached owner, --attach."
     cmd.add_argument("--min-coverage", type=int, required=True, help="Minimum matched percent per method (1–100).")
@@ -370,6 +374,8 @@ def dispatch(api, a, emit):
         return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
     if a.op == "performance":
         return api.performance(a.repeat, a.scan, a.profile, a.save)
+    if a.op == "variation":
+        return api.variation(a.repeats, a.save)
     if a.op == "regression":
         return dict(api.regression(a.id, a.min_coverage, a.max_losses, a.save), gate=a.gate)
     if a.op == "evaluate":

@@ -50700,5 +50700,176 @@
     "tests": [
       "tests.test_terminal.Terminal.test_starter"
     ]
+  },
+  {
+    "id": "variation-limit",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "<= LIMIT",
+    "new": "<= 5",
+    "tests": [
+      "tests.test_variation"
+    ]
+  },
+  {
+    "id": "variation-keys",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "or len(set(repeats)) != len(repeats)",
+    "new": "",
+    "tests": [
+      "tests.test_variation"
+    ]
+  },
+  {
+    "id": "variation-question",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "len(tasks[\"questions\"]) != len(selected)",
+    "new": "False",
+    "tests": [
+      "tests.test_variation"
+    ]
+  },
+  {
+    "id": "variation-bool",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "type(slot[2]) is not int",
+    "new": "False",
+    "tests": [
+      "tests.test_variation"
+    ]
+  },
+  {
+    "id": "variation-slots",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "or slot in slots",
+    "new": "",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-reference",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "if fp and asked.get(q) == fp",
+    "new": "if fp",
+    "tests": [
+      "tests.test_variation"
+    ]
+  },
+  {
+    "id": "variation-intersection",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "set.intersection",
+    "new": "set.union",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-mcp",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "MCP_IDENTITY if name == \"mcp\"",
+    "new": "MCP_IDENTITY if False",
+    "tests": [
+      "tests.test_variation"
+    ]
+  },
+  {
+    "id": "variation-switched",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "any(s[k] != base[k]",
+    "new": "all(s[k] != base[k]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-loss",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "base[k] and not score[k]",
+    "new": "not base[k] and not score[k]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-gain",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "not base[k] and score[k]",
+    "new": "base[k] and score[k]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-denominator",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "planned - len(score)",
+    "new": "planned - len(common)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-excluded",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "excluded=planned - len(common)",
+    "new": "excluded=0",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-coverage",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "coverage=\"inconclusive\" if reason",
+    "new": "coverage=\"complete\" if reason",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-unmatched",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "switched=switched if common else None",
+    "new": "switched=switched",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-reported",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "if check[\"decision\"] == \"incompatible\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-notice",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "PortalScope cannot verify",
+    "new": "PortalScope can verify",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-manual",
+    "file": "src/opendata_agent_check/workspace/variation.py",
+    "old": "if q.inputs.get(\"grading\", {}).get(\"mode\") != \"manual\"",
+    "new": "if False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
+  },
+  {
+    "id": "variation-preview",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "expected is not None and expected != result[\"fingerprint\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_variation"
+    ]
   }
 ]

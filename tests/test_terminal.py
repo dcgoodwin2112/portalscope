@@ -897,6 +897,85 @@ class Terminal(unittest.TestCase):
         self.assertNotIn(private, str(bad))
         self.assertEqual(bad["sources"], [])
 
+    def test_variation(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace.engine import Problem
+        from unittest.mock import patch
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        fake.script[:] = [openai_reply("ANSWER: " + x) for x in ("7", "9", "9", "7", "7", "7")]
+        baseline = a.trial(attempts=2)["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Private evaluation")["id"]
+            repeats = []
+            for _ in range(2):
+                plan = self.call("evaluate", eid, "--dry-run")
+                token = plan["approval"]
+                repeats.append(self.call("evaluate", eid, "--request-id", plan["request_id"],
+                                         "--approve", token, "--consent", token)["id"])
+            first, second = repeats
+            hits = len(a.portal.hits)
+            args = ["regression", first, "--min-coverage", 100, "--max-losses", 0, "--gate"]
+            gate = self.call(*args, code=1)
+            self.assertEqual(self.call("variation", first)["title"], "Repeat difference")
+            view = self.call("variation", *repeats, "--save")
+            self.assertEqual((view["selected"], view["finished"], view["baseline"], view["repeats"]),
+                             (2, 2, baseline, repeats))
+            self.assertEqual(view["title"], "Repeat variation")
+            with self.assertRaisesRegex(Problem, "history or evidence changed"):
+                a.api.variation([first], True, expected=view["fingerprint"])
+            with self.assertRaises(Problem):
+                a.api.variation([first], "yes")
+            method, = view["methods"]
+            self.assertEqual((method["coverage"], method["planned"], method["common"], method["switched"]),
+                             ("complete", 2, 2, 2))
+            self.assertEqual([(r["shared_correct"], r["gained"], r["lost"]) for r in method["runs"]],
+                             [(1, None, None), (1, 1, 1), (2, 1, 0)])
+            self.assertEqual(self.call(*args, code=1), gate)
+            snap = view["report_id"]
+            for fmt in ("markdown", "html"):
+                text = self.call("saved-report", snap, "--format", fmt)["content"]
+                self.assertIn("1 gained · 1 lost", text)
+                self.assertIn("cannot verify", text)
+                for secret in ("Private evaluation", baseline, eid, first, second, a.url, token, "ANSWER:"):
+                    self.assertNotIn(secret, text)
+            for keys in ([first, first], [baseline], [first, baseline], repeats * 3, []):
+                self.call("variation", *keys, "--save", code=2)
+            tasks = a.w.docs[second]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][:1]):
+                partial, = a.api.variation(repeats)["methods"]
+                self.assertEqual((partial["common"], partial["excluded"], partial["coverage"], partial["switched"]),
+                                 (1, 1, "inconclusive", 1))
+                self.assertEqual([r["missing"] for r in partial["runs"]], [0, 0, 1])
+                self.assertEqual([r["shared_correct"] for r in partial["runs"]], [1, 0, 1])
+            with patch.dict(tasks["questions"][0], fingerprint="changed"):
+                empty, = a.api.variation(repeats)["methods"]
+                self.assertEqual(empty["common"], 0)
+                self.assertIsNone(empty["switched"])
+                self.assertIsNone(empty["runs"][0]["shared_correct"])
+            with patch.dict(tasks, trials=tasks["trials"]*2), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            with patch.dict(tasks, tool_version="changed"), self.assertRaisesRegex(Problem, "Repeat 2"):
+                a.api.variation(repeats, True)
+            with patch.dict(a.w.lookup(second), state="running"), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            with patch.dict(a.w.lookup(second), evaluationRun="0"*16), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            with patch.dict(a.w.lookup(first), digest="changed"), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            self.assertEqual(list(a.w.reports), [snap])
+            self.assertEqual(len(a.portal.hits), hits)
+            self.assertEqual(len(fake.requests), 6)
+            self.call("retire-evaluation", eid, "--confirm", eid)
+            self.call("variation", *repeats, code=2)
+            self.assertIn("Repeat variation", self.call("saved-report", snap)["content"])
+
     def test_regression(self):
         from .test_workspace_agents import LiveAgents
         from .provider_fake import openai_reply
@@ -1873,6 +1952,7 @@ class Terminal(unittest.TestCase):
         self.assertFalse(self.portal.hits)
 
     scenarios = {
+        "variation": {"variation": "variation"},
         "starter": {"starter": "starter"},
         "performance": {"performance":"performance"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},

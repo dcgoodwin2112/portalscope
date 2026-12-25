@@ -25,6 +25,12 @@ then compare each repeat with the same baseline. Use a
 to set limits on coverage and lost answers for each method. The check
 runs offline and can save a separate decision report.
 
+Before testing an edit, [measure repeat variation](src/opendata_agent_check/workspace/guide.md#measure-variation-without-a-portal-edit)
+in Evaluations or with `portalscope workspace variation REPEAT_ID`.
+Choose up to four saved repeats that you believe were unchanged. Compare
+shared attempts and see whether equal totals hide gains and losses. This
+offline view does not alter your regression gate.
+
 To test a dataset title change, [compare repeated source choices](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
 against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,

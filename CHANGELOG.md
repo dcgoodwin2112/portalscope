@@ -2,6 +2,9 @@
 
 ## In development · 0.12.0
 
+* Compare up to four saved named repeats against one fixed baseline in
+  Evaluations or with `workspace variation`. Inspect changes in correctness,
+  coverage and exclusions by method and save a portable aggregate report.
 * Try a synthetic DKAN publisher change from the installed Observatory or
   `portalscope workspace starter`. Inspect an API discovery link, repeat a
   scripted grant count and download the same standalone report from either

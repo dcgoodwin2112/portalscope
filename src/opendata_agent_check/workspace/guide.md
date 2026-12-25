@@ -1134,6 +1134,48 @@ exports and portable reports. To release the baseline and question set
 without deleting any runs, use
 `ps_work retire-evaluation "$EVAL" --confirm "$EVAL"`.
 
+### Measure variation without a portal edit
+
+Use **Evaluations → Review → Measure repeat variation**. Choose one to
+four finished repeats of the same evaluation that you believe ran without
+edits. Choose them before examining the outcomes. A selection is not
+proof that the content, metadata or guidance stayed fixed. Keep post-edit
+runs out of this comparison.
+
+Use `ps_work evaluations --compact` to find the repeat IDs. If none are
+finished, use [the named evaluation procedure](#named-evaluations) to
+review a new repeat before launch. With an existing private workspace
+and finished runs, these commands read stored evidence offline.
+
+```sh
+ps_work variation "$FIRST_REPEAT"
+ps_work variation "$FIRST_REPEAT" "$SECOND_REPEAT" --save
+# Set REPORT to data.report_id from the saved comparison.
+ps_work saved-report "$REPORT" --format html --out variation.html
+```
+
+Repeat numbers follow argument order in the CLI and list order in the
+Observatory. Keep this mapping private. The report uses ordinals and
+aggregate counts. It remains readable after retirement. If the evidence
+or history changes after a browser preview, compare again before saving.
+
+Each method has its own planned attempts and shared subset. Only identical
+question IDs, current reference fingerprints and attempt numbers graded
+in **all** selected runs and the fixed baseline contribute to shared
+scores. Manual questions are excluded. A completed no-answer is
+unsuccessful. Missing, limited and unverified attempts reduce coverage.
+A missing comparison appears as a dash or JSON null. A portable MCP
+record may lack the launch details needed to confirm the same program,
+even when both runs have grades.
+
+Read correct out of planned alongside correct out of shared. Each
+repeat's gains and losses are relative to the baseline. The switch count
+includes each shared attempt once if its correctness changed in any repeat.
+An equal score can hide swaps. Attempt numbers align slots. Each
+response is generated independently. Incomplete coverage is inconclusive.
+One repeat shows one difference. No amount of repetition here proves a
+cause, changes regression limits or authorizes an agent launch.
+
 ### Check a named repeat for regressions
 
 Use a finished repeat ID from an active evaluation. In these examples

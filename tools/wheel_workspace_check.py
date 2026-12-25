@@ -104,6 +104,11 @@ def exercise(binary, platform):
             checks = call("evaluations", "--compact")["reports"]
             assert checks == call("list", "--kind", "report", "--compact")["reports"]
             assert checks[0]["check"]["repeat"] == repeated and checks[0]["check"]["platform"] == platform.upper()
+            difference = call("variation", repeated, "--save")
+            assert difference["platform"] == platform.upper() and difference["finished"] == 1
+            assert [(m["planned"], m["common"], m["switched"]) for m in difference["methods"]] == [(2, 2, 0)] * 2
+            summary = call("saved-report", difference["report_id"], "--format", "html")["content"]
+            assert "Repeat difference" in summary and baseline not in summary and repeated not in summary
             preset = call("save-profile", "Portable CSV", "--format", "csv", "--access", "api")
             fit = call("suitability", first, "--format", "csv", "--access", "api", "--save")
             assert fit["checked"] and fit["report_id"] and sum(fit["counts"].values()) == fit["checked"]

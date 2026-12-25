@@ -89,7 +89,7 @@ class Actions:
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
-                            regression=self.regression, suitability=self.suitability,
+                            regression=self.regression, variation=self.variation, suitability=self.suitability,
                             performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
@@ -377,6 +377,18 @@ class Actions:
             if persist:
                 sources = [result[k] for k in ("origin","source","baseline","scan","repeat")]
                 result["report_id"] = self._snapshot(performance.lines(result), sources)
+            return result
+
+    def variation(self, repeats, persist=False, expected=None):
+        from . import variation
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the repeat comparison.")
+        with self.w.lock:
+            result = variation.assess(self.w, repeats)
+            if expected is not None and expected != result["fingerprint"]:
+                raise Problem("Repeat history or evidence changed. Compare the saved runs again.")
+            if persist:
+                result["report_id"] = self._snapshot(variation.lines(result), [result["baseline"], *repeats])
             return result
 
     def regression(self, id, min_coverage, max_losses, persist=False):

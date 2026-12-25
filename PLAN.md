@@ -6,7 +6,19 @@ The published baseline is [0.11.0](https://github.com/dcgoodwin2112/portalscope/
 The next proposed release is 0.12.0. Phase IDs below track development
 independently of package versions.
 
-## Current priority · Phase 0.27
+## Current priority · Phase 0.28 · Evaluation reliability
+
+| Increment | Publisher question | Scope |
+|---|---|---|
+| [0.28a · Repeat variation](phases/repeat-variation.md) | How much do answers change when I expect the same result? | Compare operator-selected repeats offline in both clients. Keep planned attempts, shared coverage, gains and losses visible. |
+| 0.28b · Controlled comparison | Did the edited run move more than the unchanged runs? | Compare a declared intervention with unchanged controls on the same eligible attempts. Keep restoration and order visible. |
+| 0.28c · Decision reports | What can I defend in a report? | Distinguish uncertainty, insufficient evidence and method exclusions without changing the regression gate. |
+
+0.28a is implemented locally in the 0.12.0 development build.
+Next, plan the matched intervention and unchanged controls for 0.28b. Release
+decisions remain separate from the phase numbers.
+
+## Phase 0.27 · Onboarding
 
 Can a new publisher finish one meaningful retest without a checkout,
 model configuration or external site? [Implementation and acceptance](phases/publisher-onboarding.md)
@@ -25,7 +37,7 @@ Keep an authorized real check a separate action. No trials, portal edits,
 model installs or package publication are part of this phase. Do not
 claim human acceptance from an automated run.
 
-## Next decision · Evaluation reliability
+## Why compare repeats
 
 The [suitability study](phases/profile-performance.md) tracked 48 planned
 attempts on unchanged local grants. Only 21 of 24 pairs completed. Three
