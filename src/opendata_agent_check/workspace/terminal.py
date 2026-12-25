@@ -18,7 +18,7 @@ from ..tasks import questions, shown
 
 PROTOCOL = "portalscope/workspace/1"
 LAUNCH = {"find-source": "findSource", "scan": "start", "questions": "generate", "trials": "trials", "discover": "discover", "procurement": "procurement"}
-COMPACT = (*LAUNCH, "list", "repeat", "run", "watch", "show", "compare")
+COMPACT = (*LAUNCH, "evaluations", "evaluate", "list", "repeat", "run", "watch", "show", "compare")
 
 
 class Parser(argparse.ArgumentParser):
@@ -28,6 +28,8 @@ class Parser(argparse.ArgumentParser):
 
 def options(argv):
     common = Parser(add_help=False, allow_abbrev=False)
+    from . import local_mcp
+    local_mcp.options(common)
     common.add_argument("--workspace", default="~/.portalscope/runs")
     for key in ("local", "agent-model", "import-check"):
         common.add_argument("--"+key, action="append", default=[])
@@ -51,7 +53,18 @@ def options(argv):
     add("skill")
     add("example").add_argument("--kind", choices=("study", "import", "grade"), default="study")
     add("capabilities")
-    add("list")
+    add("list").add_argument("--kind", choices=("check", "questions", "agent", "source", "discovery",
+                                                "procurement", "report"), help="Show one type of work.")
+    add("evaluations")
+    add("save-evaluation", "baseline", "name")
+    add("evaluate", "id").description = "Review with --dry-run, then pass --request-id and --approve. Models also require --consent."
+    add("retire-evaluation", "id").add_argument("--confirm", required=True)
+    cmd = add("regression", "id")
+    cmd.description = "Check a finished named repeat offline against its fixed baseline. Use --workspace DIR and, for an attached owner, --attach."
+    cmd.add_argument("--min-coverage", type=int, required=True, help="Minimum matched percent per method (1–100).")
+    cmd.add_argument("--max-losses", type=int, required=True, help="Maximum lost attempts per method (0–45).")
+    cmd.add_argument("--save", action="store_true", help="Save a separate report with the selected limits.")
+    cmd.add_argument("--gate", action="store_true", help="Exit 1 on regression, insufficient coverage or incompatibility. Read data.decision.")
     add("worker")
     cmd = add("impact", "file")
     cmd.add_argument("--format", choices=("json","markdown","html"), default="json")
@@ -106,9 +119,14 @@ def options(argv):
             cmd.add_argument("--use-selection", action="store_true", help="Use the exact targeted scan selection.")
             cmd.add_argument("--finding")
     cmd = add("trials", "source")
+    cmd.description = ("Review --dry-run and pass --approve with data.approval. MCP requires this approval. "
+                       "A model also requires --consent with that digest.")
     cmd.add_argument("--select", action="append", dest="selected")
     cmd.add_argument("--first", type=int)
-    cmd.add_argument("--condition", action="append", dest="conditions")
+    methods = cmd.add_mutually_exclusive_group()
+    methods.add_argument("--condition", action="append", dest="conditions", choices=("fetch", "fetch-guided", "mcp"))
+    methods.add_argument("--with-mcp", action="store_const", dest="conditions", const=["fetch", "fetch-guided", "mcp"],
+                         help="compare Direct, Guided and registered MCP on the same questions")
     for key in ("model", "guidance", "baseline", "evidence"):
         cmd.add_argument("--"+key)
     for key in ("tokens", "seconds", "attempts", "interval", "budget"):
@@ -118,6 +136,19 @@ def options(argv):
                         help="Add concise procurement rules to fetch only.")
     guides.add_argument("--scope-guide", action="store_true",
                       help="Explain registered procurement scopes. Add --aggregates to allow execution.")
+    paging = cmd.add_mutually_exclusive_group()
+    paging.add_argument("--retain-extrema", dest="page_guidance", action="store_const", const="retain",
+                        default=False, help="Suggest the next offset and keeping the running minimum or maximum.")
+    paging.add_argument("--fixed-pages", dest="page_guidance", action="store_const", const="fixed",
+                        help="Send cumulative numeric pages of 100 rows without tools (101–300 rows)")
+    paging.add_argument("--fixed-pages-retain", dest="page_guidance", action="store_const", const="fixed-retain",
+                        help="Use fixed pages with a running minimum or maximum reminder")
+    paging.add_argument("--minimal-count", dest="count_guidance", action="store_const", const="minimal",
+                        default=False, help="Use count descriptions and exclude columns from MCP query_rows.")
+    paging.add_argument("--count-guidance", action="store_true",
+                        help="Explain how to request a total in MCP row-count trials.")
+    paging.add_argument("--page-guidance", action="store_true",
+                     help="Suggest the next offset on complete pages in local minimum and maximum trials.")
     for key in ("aggregates", "trace"):
         cmd.add_argument("--"+key, action="store_true")
     cmd = add("report", "id")
@@ -131,7 +162,7 @@ def options(argv):
         parsed.operations = sorted(commands.choices)
     if shared.compact and (shared.dry_run or parsed.op not in COMPACT):
         raise Problem("Use --compact with list, show, compare, watch or a launch without --dry-run.")
-    if shared.detach and (not shared.attach or parsed.op not in (*LAUNCH, "repeat", "run")):
+    if shared.detach and (not shared.attach or parsed.op not in (*LAUNCH, "repeat", "run", "evaluate")):
         raise Problem("Detach requires one attached job.")
     vars(parsed).update(vars(shared))
     if not parsed.request_id:
@@ -181,6 +212,10 @@ def study(api, a):
     if a.op == "find-source":
         args["digest"] = api.w.lookup(a.source).get("selectionDigest", "")
     if a.op == "trials":
+        if args.get("page_guidance") in ("fixed", "fixed-retain"):
+            if a.conditions:
+                raise Problem("Fixed pages run without tools. Omit access methods.")
+            args["conditions"] = ["alone"]
         if a.first is not None and a.selected:
             raise Problem("Choose IDs or a count.")
         if not a.selected:
@@ -218,6 +253,8 @@ def launch(api, a, emit):
         preview = studies.validate(w, plan, target)
     if a.op == "plan" or a.dry_run:
         return preview
+    if a.approve != preview["approval"] and any("mcp" in bound for bound in preview["bounds"]):
+        raise Problem("Review MCP operations and limits with --dry-run and pass --approve with the current digest.")
     if (a.op == "run" or a.approve is not None) and a.approve != preview["approval"]:
         raise Problem("Review the plan and pass --approve with its current approval digest.")
     if preview["recipients"] and a.consent != preview["approval"]:
@@ -234,6 +271,8 @@ def launch(api, a, emit):
             args["consent"] = bool(a.consent)
         if op == "trials":
             args.pop("digest")
+            if "mcp" in args["conditions"]:
+                args["mcp_review"] = next(b["mcp"] for b in preview["bounds"] if b["step"] == i+1)
             if args["source"] == "@questions":
                 args["source"] = ids["questions"]
                 questions = w.lookup(args["source"])["view"]["questions"]
@@ -263,7 +302,34 @@ def execute(api, a, emit):
     return compact.result(dispatch(api, a, progress))
 
 
+def evaluate(api, a, emit):
+    if a.target or a.dry_run and a.detach:
+        raise Problem("Use the saved target and preview before detaching.")
+    if a.dry_run:
+        return api.actions["evaluationPlan"](id=a.id, nonce=a.request_id)
+    result = api.actions["runEvaluation"](id=a.id, nonce=a.request_id, approval=a.approve, consent=a.consent)
+    key = result["id"]
+    emit(dict(id=key, state="submitted", step=1))
+    if a.detach:
+        return dict(result, state=api.w.lookup(key)["state"])
+    row = wait_for(api, key, emit)
+    data = api.read(key, result["baseline"])
+    return dict(result, state=row["state"], run=row, delta=data["delta"])
+
+
 def dispatch(api, a, emit):
+    if a.op == "evaluations":
+        data = api.index()
+        return dict(evaluations=data["evaluations"],
+                    reports=[r for r in data["reports"] if r.get("check", {}).get("retired") is False])
+    if a.op == "save-evaluation":
+        return api.actions["saveEvaluation"](baseline=a.baseline, name=a.name)
+    if a.op == "retire-evaluation":
+        return api.actions["retireEvaluation"](id=a.id, confirm=a.confirm)
+    if a.op == "regression":
+        return dict(api.regression(a.id, a.min_coverage, a.max_losses, a.save), gate=a.gate)
+    if a.op == "evaluate":
+        return evaluate(api, a, emit)
     if a.op == "stop":
         with api.w.lock:
             api.w.stop(a.id)
@@ -282,12 +348,19 @@ def dispatch(api, a, emit):
     if a.op == "capabilities":
         data = api.index()
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
-                    procurement=data["procurement"],
+                    procurement=data["procurement"], mcp=data["mcp"],
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
+                    specialists=data["specialists"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
                     templates=sorted(questions.CUSTOM), bulk=imports.FORMAT, grading=grading.FORMAT)
     if a.op == "list":
-        return api.index()
+        data = api.index()
+        if a.kind:
+            result = compact.pick(data, "active", "building")
+            if a.kind == "report":
+                return dict(result, reports=data["reports"])
+            return dict(result, runs=[r for r in data["runs"] if r["kind"] == a.kind])
+        return data
     if a.op == "show":
         return api.read(a.id)
     if a.op == "compare":
@@ -331,7 +404,9 @@ def resource(a):
 
 def local(a, emit):
     sites = allowed_sites(a.local, 0)
-    w = Workspace(a.workspace, sites, a.import_check, a.ca_file, models=a.agent_model, discovery_root=a.import_discovery)
+    from . import local_mcp
+    w = Workspace(a.workspace, sites, a.import_check, a.ca_file, models=a.agent_model, discovery_root=a.import_discovery,
+                  mcp=local_mcp.register(a, sites))
     try:
         if a.op == "worker":
             from .owner import listen
@@ -381,7 +456,7 @@ def main(argv):
     try:
         a = options(argv)
         base.update(operation=a.op, request_id=a.request_id)
-        if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan"):
+        if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan", "evaluate"):
             raise Problem("Use --dry-run with a launch command, run, repeat or plan.")
         if a.op in ("plan", "run", "grade", "import", "impact"):
             a.data = read_input(a.file)
@@ -400,11 +475,16 @@ def main(argv):
                 if content is None:
                     content = json.dumps(result.get("plan", result), indent=2, allow_nan=False)+"\n"
                 destination.write(content)
-                result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic") and
-                          (k != "steps" or a.op == "run")}
+                if a.op == "regression":
+                    result = compact.pick(result, "id", "report_id", "decision", "gate")
+                else:
+                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic") and
+                              (k != "steps" or a.op == "run")}
                 result["written"] = True
         ok = result.get("state") not in ("failed", "interrupted", "stopped", "invalid", "blocked") or (
             a.op == "stop" and result.get("state") == "stopped")
+        if a.op == "regression" and a.gate:
+            ok = result.get("decision") == "within-limits"
         write("result", ok=ok, data=result)
         return 0 if ok else 1
     except KeyboardInterrupt:

@@ -1,6 +1,8 @@
 # Phase · Title
 
-Date, base revision, driver, risk level, reviewer and owned files.
+Date, base revision, driver, risk level and owned files. Name each
+component author, independent reviewer and integration reviewer.
+Record Fable and Opus assignments, actual models and any review gaps.
 
 ## Acceptance
 

@@ -640,6 +640,684 @@ class Terminal(unittest.TestCase):
         self.assertEqual(len(a.portal.hits), hits)
         self.assertEqual(len(fake.requests), 6)
 
+    def test_publisher_library(self):
+        from opendata_agent_check.workspace import compact, regression, reports
+        from opendata_agent_check.workspace.owner import listen
+        source = self.call("questions", self.url, "--interval", 0)["id"]
+        before = self.call("trials", source, "--first", 2, "--interval", 0)["id"]
+        private = "Private evaluation canary"
+        eid = self.call("save-evaluation", before, private)["id"]
+        plan = self.call("evaluate", eid, "--dry-run")
+        key = self.call("evaluate", eid, "--request-id", plan["request_id"], "--approve", plan["approval"])["id"]
+        hits = len(self.portal.hits)
+        args = ("regression", key, "--min-coverage", 100, "--max-losses")
+        strict, relaxed = [self.call(*args, n, "--save")["report_id"] for n in (0, 1)]
+        path = self.root / (strict + ".json")
+        raw = json.loads(path.read_bytes())
+        report = self.call("saved-report", strict)
+        w = Workspace(self.root)
+        try:
+            api = Actions(w)
+            with listen(api):
+                self.flags = ["--workspace", str(self.root), "--attach"]
+                full = self.call("list")
+                entries = self.call("list", "--kind", "report", "--compact")["reports"]
+                self.assertEqual(entries, full["reports"])
+                self.assertEqual(entries, api.index()["reports"])
+                self.assertEqual(entries, self.call("evaluations", "--compact")["reports"])
+                self.assertEqual(full["evaluations"][0]["name"], private)
+                for label in (private, self.url):
+                    self.assertNotIn(label, str(self.call("list", "--compact")) + str(report))
+                questions, = self.call("list", "--kind", "questions", "--compact")["runs"]
+                self.assertEqual(questions["id"], source)
+                self.assertEqual(self.call("list", "--kind", "check")["runs"], [])
+                self.assertEqual(len(self.call("list", "--kind", "agent")["runs"]), 2)
+                checks = {r["id"]: r["check"] for r in entries}
+                self.assertEqual(checks[strict], dict(evaluation=eid, baseline=before, repeat=key,
+                    min_coverage=100, max_losses=0, decision="within-limits", runner="Scripted check",
+                    platform="DKAN", retired=False))
+                self.assertEqual(checks[relaxed], dict(checks[strict], max_losses=1))
+                caps = self.call("capabilities")
+                self.assertEqual(caps["specialists"], full["specialists"])
+                self.assertIn("claims", caps["specialists"]["evidence"])
+                for commands in caps["specialists"].values():
+                    self.assertTrue(set(commands) <= set(caps["operations"]))
+                self.call("retire-evaluation", eid, "--confirm", eid)
+                self.assertFalse(self.call("evaluations")["reports"])
+                api.remove(key)
+                for r in self.call("list", "--kind", "report")["reports"]:
+                    self.assertEqual(r["missingSources"], [key])
+                    self.assertTrue(r["check"]["retired"])
+                self.assertEqual(self.call("saved-report", strict), report)
+        finally:
+            w.close()
+        self.assertEqual(json.loads(path.read_bytes()), raw)
+        self.assertEqual(hits, len(self.portal.hits))
+        for changes in ({"extra": private}, {"runner": private}, {"platform": private}, {"decision": []},
+                        {"max_losses": True}, {"min_coverage": 101}, {"repeat": before}, {"repeat": source}, {"evaluation": private}, {}):
+            record = dict(raw, check=dict(raw["check"], **changes))
+            if not changes:
+                del record["check"]
+            entry = reports.list_entry(record)
+            regression.describe(record, entry, {eid: before})
+            self.assertNotIn("check", entry)
+        fake = dict(entries[0], name=private, check=dict(checks[strict], name=private))
+        self.assertNotIn(private, str(compact.result(dict(reports=[fake]))))
+        bad = reports.list_entry(dict(raw, created=private, sources=[{}]))
+        self.assertNotIn(private, str(bad))
+        self.assertEqual(bad["sources"], [])
+
+    def test_regression(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace.engine import Problem
+        from unittest.mock import patch
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        fake.script[:] = [openai_reply("ANSWER: " + x) for x in ("7", "9", "9", "7")]
+        baseline = a.trial(attempts=2)["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Private check")["id"]
+            plan = self.call("evaluate", eid, "--dry-run")
+            token = plan["approval"]
+            key = self.call("evaluate", eid, "--request-id", plan["request_id"],
+                            "--approve", token, "--consent", token)["id"]
+            hits = len(a.portal.hits)
+            args = ["regression", key, "--min-coverage", 100, "--max-losses"]
+            result = self.call(*args, 0, "--save")
+            self.assertEqual(result["decision"], "regression")
+            self.assertFalse(result["gate"])
+            method, = result["methods"]
+            self.assertEqual([method[k] for k in ("planned", "matched", "before", "after", "lost", "gained")],
+                             [2, 2, 1, 1, 1, 1])
+            self.assertTrue(method["exceeded"])
+            snap = result["report_id"]
+            report = self.call("saved-report", snap)["content"]
+            self.assertIn("1 gained · 1 lost", report)
+            self.assertIn("Maximum losses 0", report)
+            self.assertIn(result["fingerprint"][:16], report)
+            for private in ("Private check", a.url, a.q["id"], "ANSWER:", token):
+                self.assertNotIn(private, report + str(result))
+            relaxed = self.call(*args, 1, "--gate")
+            self.assertEqual(relaxed["decision"], "within-limits")
+            self.assertEqual(relaxed["methods"][0]["lost"], 1)
+            self.assertNotEqual(result["fingerprint"], relaxed["fingerprint"])
+            path = self.folder / "failed.json"
+            out = self.call(*args, 0, "--out", path, "--gate", "--save", code=1)
+            self.assertEqual(report, self.call("saved-report", out["report_id"])["content"])
+            self.assertEqual(out["decision"], "regression")
+            self.assertTrue(json.loads(path.read_text())["gate"])
+            self.call("regression", baseline, "--min-coverage", 100, "--max-losses", 0, code=2)
+            for pct, losses in ((0, 0), (101, 0), (True, 0), (50, False), (50, 1.0), (50, -1), (50, 46)):
+                with self.assertRaises(Problem):
+                    a.api.regression(key, pct, losses)
+            with self.assertRaises(Problem):
+                a.api.regression(key, 100, 0, "false")
+            with patch.dict(a.w.lookup(key), state="stopped"):
+                self.call(*args, 0, code=2)
+            with patch.dict(a.w.lookup(key), digest="changed"):
+                self.call(*args, 0, code=2)
+            with patch.dict(a.w.lookup(key)["settings"], attempts=3):
+                self.assertEqual(self.call(*args, 0, "--gate", code=1)["decision"], "incompatible")
+            tasks = a.w.docs[key]["tasks"]
+            with patch.dict(tasks, prompt_version="other"):
+                self.assertEqual(self.call(*args, 0)["decision"], "incompatible")
+            with patch.dict(tasks, trials=tasks["trials"][1:]):
+                self.assertEqual(self.call(*args, 0, "--gate", code=1)["decision"], "insufficient")
+                partial = a.api.regression(key, 50, 0)
+                self.assertEqual(partial["decision"], "within-limits")
+                self.assertEqual(partial["methods"][0]["unmatched_correct"], 1)
+                self.assertIn("excluded from losses", partial["reason"])
+                self.assertIn("Missing graded completion", str(partial["methods"][0]["reasons"]))
+                self.assertEqual(a.api.regression(key, 51, 0)["decision"], "insufficient")
+            with patch.dict(tasks, trials=tasks["trials"][:1]):
+                mixed = a.api.regression(key, 100, 0)
+                self.assertEqual(mixed["decision"], "insufficient")
+                self.assertIn("Loss limit exceeded by Direct", mixed["reason"])
+            with patch.dict(tasks["questions"][0], fingerprint="changed"):
+                missing = a.api.regression(key, 1, 0)
+                self.assertEqual(missing["decision"], "insufficient")
+                self.assertIn("fingerprint", str(missing["methods"][0]["reasons"]))
+            with patch.dict(a.w.docs[baseline]["tasks"]["questions"][0], status="skipped"):
+                failed = a.api.regression(key, 100, 0)
+                self.assertIn("baseline alone", str(failed["methods"][0]["reasons"]))
+                self.assertIn("unverified", str(failed["methods"][0]["reasons"]))
+            with patch.dict(a.w.lookup(baseline)["view"]["questions"][0], grading={"mode": "manual"}):
+                self.assertEqual(a.api.regression(key, 1, 0)["decision"], "incompatible")
+                with patch.dict(tasks, trials=[dict(t, outcome="ungraded", reason="manual-review")
+                                               for t in tasks["trials"]]):
+                    manual = a.api.regression(key, 1, 0)
+                self.assertEqual((manual["decision"], manual["manual"]), ("insufficient", 1))
+                self.assertEqual(manual["methods"][0]["planned"], 0)
+            with patch.dict(tasks["conditions"]["fetch"], available=False):
+                absent = a.api.regression(key, 1, 0)
+                self.assertEqual(absent["decision"], "insufficient")
+                self.assertIn("Method unavailable", str(absent["methods"]))
+            with patch.dict(tasks, tool_version="new"):
+                self.assertEqual(a.api.regression(key, 1, 0)["decision"], "incompatible")
+            self.assertEqual(len(fake.requests), 4)
+            self.assertEqual(hits, len(a.portal.hits))
+            self.call("retire-evaluation", eid, "--confirm", eid)
+            self.call(*args, 0, code=2)
+            self.assertEqual(self.call("saved-report", snap)["content"], report)
+
+    def test_next_page(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.journey import Journey, Probe
+        from .mcp_fake import McpFake
+        from .task_fixtures import TASK_DATASETS
+        from .test_mcp_profiles import dkan_tools
+        datasets = deepcopy(TASK_DATASETS[:1])
+        rows = [dict(award_id=f"grant-{i}", amount_usd=i) for i in range(12)]
+        datasets[0]["resources"][0]["table"] = dict(fields=list(rows[0]), rows=rows)
+        self.portal.routes = fixtures.dkan_routes(self.url, datasets=datasets)
+        self.portal.routes["/mcp"] = McpFake(tools=dkan_tools(datasets=datasets), session=True).route
+        self.flags.extend(["--dkan-mcp", self.url])
+        source = self.call("questions", self.url, "--interval", 0)
+        questions = source["run"]["view"]["questions"]
+        args = ["trials", source["id"], "--with-mcp", "--interval", 0]
+        for op in ("minimum", "maximum"):
+            args += ["--select", next(q["id"] for q in questions if q["template"] == op)]
+        args.append("--page-guidance")
+        calls = []
+        complete = Probe.complete
+
+        def capture(probe, system, messages, tools, max_tokens, **kwargs):
+            calls.append(deepcopy((system, messages, tools, max_tokens)))
+            return complete(probe, system, messages, tools, max_tokens, **kwargs)
+
+        def run():
+            plan = self.call(*args, "--dry-run")
+            with patch.object(Probe, "complete", capture):
+                return self.call(*args, "--approve", plan["approval"])["run"]
+
+        plan = self.call(*args, "--dry-run")
+        self.assertTrue(plan["steps"][0]["page_guidance"])
+        self.assertEqual(plan["bounds"][0]["page_guidance"], "next-offset-v1")
+        self.call(*args, "--trace", "--dry-run", code=2)
+        self.call(*args[:-1], "--approve", plan["approval"], code=2)
+        tracked = run()
+        self.assertEqual(tracked["pagination"], dict(version="next-offset-v1", prepared=6, delivered=6, followed=0))
+        self.assertEqual(tracked["pagination"], self.call("show", tracked["id"], "--compact")["run"]["pagination"])
+        self.assertTrue(self.call("repeat", tracked["id"], "--dry-run")["steps"][0]["page_guidance"])
+        report = self.call("report", tracked["id"])["content"]
+        self.assertIn("Page hints · 6 prepared", report)
+        self.assertNotIn("offset=10", report)
+        on = calls.copy()
+        calls.clear()
+        args.pop()
+        plain = run()
+        self.assertNotIn("pagination", plain)
+        for old, new in zip(plain["view"]["journeys"], tracked["view"]["journeys"], strict=True):
+            self.assertEqual(old["calls"], [{k: v for k, v in c.items() if k not in ("nextOffset", "pageStatus")}
+                                            for c in new["calls"]])
+            if old["condition"] == "mcp":
+                self.assertIs(old["calls"][0]["resourceMatch"], True)
+        self.assertEqual(len(on), 12)
+        for prior, after in zip(calls, on, strict=True):
+            if after[1][-1]["role"] == "tool":
+                first, data = after[1][-1]["text"].split("\n", 1)
+                self.assertIn("offset=10", first)
+                self.assertEqual(prior[1][-1]["text"].split("\n", 1)[1], data)
+                self.assertNotIn("PortalScope pagination", prior[1][-1]["text"])
+            else:
+                self.assertEqual(after, prior)
+
+        calls.clear()
+        args.append("--retain-extrema")
+        self.call(*args, "--approve", plan["approval"], code=2)
+        keep = run()
+        self.assertEqual(keep["pagination"], dict(tracked["pagination"], version="running-extreme-v1"))
+        self.assertEqual(self.call("repeat", keep["id"], "--dry-run")["steps"][0]["page_guidance"], "retain")
+        self.assertIn("Running extreme v1", self.call("report", keep["id"])["content"])
+        for prior, after in zip(on, calls, strict=True):
+            if after[1][-1]["role"] == "tool":
+                first, data = after[1][-1]["text"].split("\n", 1)
+                self.assertIn("running minimum or maximum", first)
+                self.assertIn("offset=10", first)
+                self.assertEqual(prior[1][-1]["text"].split("\n", 1)[1], data)
+            else:
+                self.assertEqual(after, prior)
+
+    def test_fixed_pages(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.journey import Probe
+        from .task_fixtures import TASK_DATASETS
+        datasets = deepcopy(TASK_DATASETS[:1])
+        rows = [dict(award_id=f"private-{i}", amount_usd=i) for i in range(202)]
+        datasets[0]["resources"][0]["table"] = dict(fields=list(rows[0]), rows=rows)
+        self.portal.routes = fixtures.dkan_routes(self.url, datasets=datasets)
+        source = self.call("questions", self.url, "--interval", 0)
+        q = next(q for q in source["run"]["view"]["questions"] if q["template"] == "maximum")
+        args = ["trials", source["id"], "--select", q["id"], "--interval", 0]
+        self.call(*args, "--fixed-pages", "--condition", "fetch", "--dry-run", code=2)
+        self.call(*args, "--fixed-pages", "--trace", "--dry-run", code=2)
+        plan = self.call(*args, "--fixed-pages", "--dry-run")
+        self.assertEqual(plan["bounds"][0]["max_tool_calls_per_trial"], 0)
+        self.assertEqual(plan["bounds"][0]["fixed_pages"]["page_size"], 100)
+        self.assertEqual(plan["steps"][0]["conditions"], ["alone"])
+        self.call(*args, "--fixed-pages-retain", "--approve", plan["approval"], code=2)
+        prompts = []
+        original = Probe.complete
+
+        def capture(probe, system, messages, tools, max_tokens, **kwargs):
+            prompts.append(deepcopy((messages, tools)))
+            probe._left = [dict(text="unused-reply\nANSWER: " + str([99, 198, 201][(len(prompts)-1)%3]))]
+            return original(probe, system, messages, tools, max_tokens, **kwargs)
+
+        for flag, version in [("fixed-pages", "fixed"), ("fixed-pages-retain", "fixed-retain")]:
+            with patch.object(Probe, "complete", capture):
+                r = self.call(*args, "--"+flag)["run"]
+            row, = self.call("show", r["id"])["run"]["view"]["journeys"]
+            self.assertEqual(row["calls"], [])
+            self.assertEqual(row["fixedSizes"], [100, 200, 202])
+            self.assertEqual(len(set(row["fixedDigests"])), 3)
+            if flag == "fixed-pages":
+                digests = row["fixedDigests"]
+            else:
+                self.assertEqual(digests, row["fixedDigests"])
+            self.assertEqual(row["fixedPages"], [dict(rows=100, outcome="correct"), dict(rows=200, outcome="wrong"),
+                                                  dict(rows=202, outcome="correct")])
+            self.assertEqual(r["view"]["tasks"]["trials"][0]["outcome"], "correct")
+            self.assertEqual(r["view"]["tasks"]["page_guidance"], flag+"-v1")
+            self.assertEqual(self.call("repeat", r["id"], "--dry-run")["steps"][0]["page_guidance"], version)
+            self.assertNotIn("pagination", r)
+            report = self.call("report", r["id"])["content"]
+            self.assertIn("Fixed pages", report)
+            self.assertIn("200 rows · 0/1 correct", report)
+            self.assertIn("Of 1 correct starts, 1 ended correct", report)
+            self.assertNotIn(digests[-1], report)
+            self.assertNotIn("Fetch only", report)
+        def truncated(probe, *inputs, **kwargs):
+            probe._left = [dict(text="ANSWER: 201", stop="length" if len(prompts) == 6 else "end")]
+            prompts.append(None)
+            return original(probe, *inputs, **kwargs)
+
+        self.assertEqual(len(prompts), 6)
+        with patch.object(Probe, "complete", truncated):
+            extra = self.call(*args, "--fixed-pages")["run"]
+        self.assertEqual([x["outcome"] for x in extra["view"]["journeys"][0]["fixedPages"]],
+                         ["limit", "wrong", "correct"])
+        for i, (messages, tools) in enumerate(prompts[:6]):
+            self.assertEqual(tools, [])
+            prompt, = messages
+            text = prompt["text"]
+            self.assertEqual(prompt["role"], "user")
+            self.assertNotIn("unused-reply", text)
+            self.assertNotIn("private-101", text)
+            self.assertEqual("running minimum" in text, i >= 3)
+            self.assertIn("97,98,99]", text)
+            self.assertEqual("198,199]" in text, i%3 >= 1)
+            self.assertEqual("[200,201]" in text, i%3 == 2)
+
+    def test_count_guidance(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.journey import Probe
+        from .mcp_fake import McpFake
+        from .test_mcp_profiles import dkan_tools
+        self.portal.routes["/mcp"] = McpFake(tools=dkan_tools(), session=True).route
+        self.flags.extend(["--dkan-mcp", self.url])
+        source = self.call("questions", self.url, "--interval", 0)
+        questions = source["run"]["view"]["questions"]
+        q = next(q for q in questions if q["template"] == "row-count")
+        args = ["trials", source["id"], "--select", q["id"], "--interval", 0]
+        self.call(*args, "--count-guidance", "--dry-run", code=2)
+        args.extend(["--condition", "mcp"])
+        self.call(*args, "--count-guidance", "--trace", "--dry-run", code=2)
+        self.call(*args, "--count-guidance", "--select",
+                  next(item["id"] for item in questions if item["template"] != "row-count"), "--dry-run", code=2)
+        captured = []
+        original = Probe.complete
+
+        def capture(probe, system, messages, tools, max_tokens, **kwargs):
+            captured.append(deepcopy((system, messages, tools, max_tokens)))
+            return original(probe, system, messages, tools, max_tokens, **kwargs)
+
+        control = self.call(*args, "--dry-run")
+        guided = self.call(*args, "--count-guidance", "--dry-run")
+        self.assertEqual(guided["bounds"][0]["count_guidance"], "mcp-count-v1")
+        self.call(*args, "--approve", guided["approval"], code=2)
+        with patch.object(Probe, "complete", capture):
+            runs = [self.call(*args, *extra, "--approve", plan["approval"])["run"] for extra, plan in
+                    [([], control), (["--count-guidance"], guided), ([], control)]]
+        self.assertEqual(len(captured), 6)
+        self.assertEqual(captured[:2], captured[4:])
+        for old, new in zip(captured[:2], captured[2:4], strict=True):
+            self.assertEqual(old[:2], new[:2])
+            self.assertEqual(old[3], new[3])
+            for a, b in zip(old[2], new[2], strict=True):
+                if a["name"] in ("query_rows", "sample_rows"):
+                    self.assertIn("total" if a["name"] == "query_rows" else "sample", b["description"])
+                    self.assertNotEqual(a["description"], b["description"])
+                    self.assertEqual(dict(a, description=b["description"]), b)
+                else:
+                    self.assertEqual(a, b)
+        self.assertEqual(runs[1]["view"]["tasks"]["count_guidance"], "mcp-count-v1")
+        self.assertNotIn("count_guidance", runs[0]["view"]["tasks"])
+        self.assertEqual(runs[0]["mcpVisibility"], runs[1]["mcpVisibility"])
+        call, = runs[1]["view"]["journeys"][0]["calls"]
+        self.assertEqual(call["queryShape"], dict(projection="all", size="many", offsetSet=True))
+        rid = runs[1]["id"]
+        self.assertTrue(self.call("repeat", rid, "--dry-run")["steps"][0]["count_guidance"])
+        self.assertIn("MCP count guidance v1", self.call("report", rid)["content"])
+
+        small = self.call(*args, "--minimal-count", "--dry-run")
+        self.assertEqual(small["bounds"][0]["count_guidance"], "mcp-count-minimal-v1")
+        self.call(*args, "--minimal-count", "--approve", guided["approval"], code=2)
+        captured.clear()
+        with patch.object(Probe, "complete", capture):
+            minimal = self.call(*args, "--minimal-count", "--approve", small["approval"])["run"]
+        tool = next(d for d in captured[0][2] if d["name"] == "query_rows")
+        self.assertNotIn("columns", tool["schema"]["properties"])
+        self.assertEqual(minimal["view"]["tasks"]["count_guidance"], "mcp-count-minimal-v1")
+        self.assertEqual(self.call("repeat", minimal["id"], "--dry-run")["steps"][0]["count_guidance"], "minimal")
+        self.assertIn("Minimal MCP count v1", self.call("report", minimal["id"])["content"])
+
+    def test_target_rows(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.journey import Journey, Probe
+        from .mcp_fake import McpFake
+        from .task_fixtures import TASK_DATASETS
+        from .test_mcp_profiles import dkan_tools
+        datasets = deepcopy(TASK_DATASETS[:1])
+        rows = [dict(award_id=f"grant-{i}", amount_usd=i) for i in range(12)]
+        datasets[0]["resources"][0]["table"] = dict(fields=list(rows[0]), rows=rows)
+        self.portal.routes = fixtures.dkan_routes(self.url, datasets=datasets)
+        self.portal.routes["/mcp"] = McpFake(tools=dkan_tools(datasets=datasets), session=True).route
+        self.flags.extend(["--dkan-mcp", self.url])
+        source = self.call("questions", self.url, "--interval", 0)
+        questions = source["run"]["view"]["questions"]
+        args = ["trials", source["id"], "--with-mcp", "--interval", 0]
+        for op in ("minimum", "maximum"):
+            args += ["--select", next(q["id"] for q in questions if q["template"] == op)]
+        calls = []
+        complete = Probe.complete
+
+        def capture(probe, system, messages, tools, max_tokens, **kwargs):
+            calls.append(deepcopy((system, messages, tools, max_tokens)))
+            return complete(probe, system, messages, tools, max_tokens, **kwargs)
+
+        def run():
+            plan = self.call(*args, "--dry-run")
+            with patch.object(Probe, "complete", capture):
+                return self.call(*args, "--approve", plan["approval"])["run"]
+
+        tracked = run()
+        visible = tracked["targetVisibility"]
+        self.assertEqual(visible["counts"], dict(row=3, value=0, clipped=0, **{"not-seen": 3, "no-values": 0}, unknown=0))
+        self.assertEqual(visible, self.call("show", tracked["id"], "--compact")["run"]["targetVisibility"])
+        self.assertNotIn("grant-", str(visible))
+        report = self.call("report", tracked["id"])["content"]
+        self.assertIn("Row and value 3", report)
+        self.assertIn("No match in preview 3", report)
+        before = calls.copy()
+        calls.clear()
+        with patch.object(Journey, "track_table", lambda *_: None):
+            plain = run()
+        self.assertNotIn("targetVisibility", plain)
+        self.assertEqual(len(before), 12)
+        self.assertEqual(before, calls)
+
+    def test_mcp_visibility(self):
+        from .mcp_fake import McpFake
+        from .test_mcp_profiles import dkan_tools
+        self.portal.routes["/mcp"] = McpFake(tools=dkan_tools(), session=True).route
+        self.flags.extend(["--dkan-mcp", self.url])
+        source = self.call("questions", self.url, "--interval", 0)
+        q = next(q for q in source["run"]["view"]["questions"] if q["template"] == "distinct-values")
+        args = ["trials", source["id"], "--select", q["id"], "--condition", "mcp", "--interval", 0]
+        plan = self.call(*args, "--dry-run")
+        run = self.call(*args, "--approve", plan["approval"], "--compact")["run"]
+        self.flags = self.flags[:-2]
+        visible = self.call("show", run["id"])["run"]["mcpVisibility"]
+        self.assertEqual(visible, run["mcpVisibility"])
+        page, = visible["pages"]
+        self.assertTrue(page["confirmed"])
+        self.assertGreater(page["values_kept"], 0)
+        self.assertEqual(page["rows_kept"], page["rows"])
+        self.assertNotIn(q["fields"]["table_id"], str(visible))
+        report = self.call("report", run["id"])["content"]
+        self.assertIn("Measured row calls · 1", report)
+        self.assertNotIn(q["fields"]["table_id"], report)
+
+    def test_live_mcp(self):
+        from .mcp_fake import McpFake
+        from .test_mcp_profiles import dkan_tools
+        fake = McpFake(tools=dkan_tools(), session=True)
+        self.portal.routes["/mcp"] = fake.route
+        source = self.call("questions", self.url, "--interval", 0)["id"]
+        args = ["trials", source, "--first", 2, "--with-mcp", "--interval", 0, "--trace"]
+        hits = len(self.portal.hits)
+        self.call(*args, "--dry-run", code=2)
+        self.flags.extend(["--dkan-mcp", self.url])
+        profile, = self.call("capabilities")["mcp"]
+        self.assertEqual(profile["profile"], "dkan_mcp_server")
+        preview = self.call(*args, "--dry-run")
+        bound, = preview["bounds"]
+        self.assertEqual((bound["trials"], bound["mcp"]["calls"], bound["mcp"]["requests"]), (6, 16, 28))
+        self.assertIn("query_rows", bound["mcp"]["operations"])
+        self.call(*args, code=2)
+        self.call(*args, "--attempts", 2, "--approve", preview["approval"], code=2)
+        self.assertIn("without extra operations", self.call(*args, "--aggregates", "--dry-run", code=2)["error"])
+        self.assertEqual(len(self.portal.hits), hits)
+        result = self.call(*args, "--approve", preview["approval"], "--compact")
+        self.assertEqual(result["run"]["methods"]["mcp"]["correct"], 2)
+        self.assertEqual(result["run"]["mcp"]["mcp_calls"], 2)
+        self.assertEqual([x[0] for x in fake.calls()], ["query_datastore"]*2)
+        self.assertTrue(fake.deleted)
+        key = result["id"]
+        self.flags = self.flags[:-2]
+        hits = len(self.portal.hits)
+        row = self.call("show", key)["run"]
+        self.assertEqual(row["state"], "finished")
+        self.assertEqual(row["access"]["methods"][2]["delivery"]["sent"], 2)
+        self.assertIn("query_rows", row["view"]["mcpTools"])
+        self.assertEqual(row["view"]["tasks"]["used"]["mcp_calls"], 2)
+        report = self.call("report", key)["content"]
+        self.assertIn("MCP tool calls · 2 of 16", report)
+        self.assertNotIn(self.url, report)
+        self.assertNotIn(profile["binding"], report)
+        self.call("repeat", key, "--dry-run", code=2)
+        self.assertEqual(len(self.portal.hits), hits)
+
+    def test_changed_outcomes(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.journey import Probe
+        from .test_cli import run
+
+        original = Probe.trial
+
+        def scripted(probe, ask_id, condition, attempt):
+            original(probe, ask_id, condition, attempt)
+            # Exercise both directions with equal totals and the very same rows.
+            if (condition == "fetch") == (attempt == 1):
+                probe.answer = lambda total, rows: -123456
+            else:
+                probe.answer = Probe.answer.__get__(probe)
+
+        for platform in ("dkan", "ckan"):
+            self.portal.routes = getattr(fixtures, platform + "_routes")(self.url)
+            source = self.call("questions", self.url, "--interval", 0)["id"]
+            with patch.object(Probe, "trial", scripted):
+                key = self.call("trials", source, "--first", 1, "--attempts", 2, "--interval", 0, "--trace")["id"]
+            hits = len(self.portal.hits)
+            access = self.call("show", key, "--compact")["run"]["access"]
+            self.assertEqual(access, self.call("show", key)["run"]["access"])
+            self.assertEqual([m["correct"] for m in access["methods"]], [1, 1])
+            self.assertEqual([(x["question"], x["attempt"], x["movement"]) for x in access["changes"]],
+                             [(1, 1, "gained"), (1, 2, "lost")])
+            for item in access["changes"]:
+                self.assertIs(item["alternative"]["guidance"], True)
+                self.assertIs(item["direct"]["guidance"], False)
+                for side in ("direct", "alternative"):
+                    result, = item[side]["previews"]
+                    self.assertGreater(result["rows_kept"], 0)
+                    self.assertEqual(result["rows_kept"], result["rows"])
+            args = ["access", str(self.root/key)]
+            self.assertNotIn("Q1 · Attempt", run(args)[1])
+            summary = json.loads(run(args + ["--trace", "--json"])[1])
+            self.assertNotIn("changes", summary)
+            self.assertEqual(summary["changed"], 2)
+            args.append("--details")
+            self.assertIn("Q1 · Attempt 2 · Guided lost vs Direct", run(args)[1])
+            offline = json.loads(run(args + ["--trace", "--json"])[1])
+            for left, right in zip(access["changes"], offline["changes"], strict=True):
+                for k in ("method", "question", "attempt", "movement"):
+                    self.assertEqual(left[k], right[k])
+                for side in ("direct", "alternative"):
+                    for k in ("delivery", "outcome"):
+                        self.assertEqual(left[side][k], right[side][k])
+            self.assertTrue(offline["changes"][0]["alternative"]["guidance"])
+            self.assertNotIn("rows", offline["changes"][0]["direct"]["previews"][0])
+            for fmt in ("markdown", "html"):
+                text = self.call("report", key, "--format", fmt)["content"]
+                self.assertIn("Changed outcomes vs Direct · 2", text)
+                self.assertIn("preview sent on both methods 2", text)
+                self.assertNotIn("Q1 · Attempt", text)
+                self.assertNotIn(self.url, text)
+            self.assertEqual(len(self.portal.hits), hits)
+
+    def test_access_summary(self):
+        source = self.call("questions", self.url, "--interval", 0)["id"]
+        run = self.call("trials", source, "--first", 2, "--interval", 0, "--attempts", 2)["id"]
+        hits = len(self.portal.hits)
+        summary = self.call("show", run)["run"]["access"]
+        self.assertEqual(self.call("show", run, "--compact")["run"]["access"], summary)
+        self.assertTrue(summary["scripted"])
+        self.assertEqual((summary["planned"], summary["matched"]), (4, 4))
+        self.assertEqual([m["delivery"]["sent"] for m in summary["methods"]], [4, 4])
+        self.assertNotIn(self.url, str(summary))
+        report = self.call("report", run)["content"]
+        self.assertIn("Access methods · 4 of 4", report)
+        self.assertIn("Guided tool data · 4 sent", report)
+        self.assertEqual(len(self.portal.hits), hits)
+
+    def test_evaluations(self):
+        name = "Quarterly private check"
+        source = self.call("questions", self.url, "--interval", 0)["id"]
+        self.call("save-evaluation", source, name, code=2)
+        args = ["trials", source, "--first", 2, "--interval", 0, "--attempts", 2, "--trace"]
+        baseline = self.call(*args)["id"]
+        other = self.call(*args)["id"]
+        hits = len(self.portal.hits)
+        eid = self.call("save-evaluation", baseline, name)["id"]
+        self.call("save-evaluation", other, name.upper(), code=2)
+        self.call("save-evaluation", baseline, "Duplicate", code=2)
+        self.call("save-evaluation", other, "https://example.org", code=2)
+        self.call("retire-evaluation", eid, "--confirm", other, code=2)
+        for key in (baseline, source):
+            self.call("remove", key, "--confirm", key, code=2)
+        item, = self.call("evaluations")["evaluations"]
+        self.assertEqual(item, dict(id=eid, name=name, source=source, baseline=baseline, runs=[]))
+        self.assertNotIn(name, str(self.call("list", "--compact")))
+        self.assertNotIn(name, str(self.call("evaluations", "--compact")))
+        plan = self.call("evaluate", eid, "--dry-run")
+        step, = plan["steps"]
+        self.assertEqual((step["source"], step["baseline"]), (source, baseline))
+        self.assertFalse(step["trace"])
+        self.assertEqual(set(plan["changes"][0]["fields"]), {"trace"})
+        self.assertEqual(plan["bounds"][0]["trials"], 8)
+        self.assertNotIn("questions.json", str(plan))
+        request = ["evaluate", eid, "--request-id", plan["request_id"]]
+        self.call(*request, code=2)
+        self.call("evaluate", eid, "--approve", plan["approval"], code=2)
+        self.call(*request, "--approve", plan["approval"], "--target", self.url, code=2)
+        self.assertEqual(hits, len(self.portal.hits))
+        run = [*request, "--approve", plan["approval"], "--compact"]
+        result = self.call(*run)
+        self.assertEqual(result["state"], "finished")
+        key = result["id"]
+        self.assertEqual(result["run"]["evaluationRun"], eid)
+        self.assertEqual(result["baseline"], baseline)
+        self.assertEqual(result["delta"]["outside"], [0, 0])
+        self.assertEqual(sum(c["pairs"] for c in result["delta"]["conditions"]), 8)
+        check = self.call("regression", key, "--min-coverage", 100, "--max-losses", 0, "--gate")
+        self.assertEqual([m["matched"] for m in check["methods"]], [4, 4])
+        self.assertEqual([m["method"] for m in check["methods"]], ["Direct", "Guided"])
+        w = Workspace(self.root)
+        try:
+            api = Actions(w)
+            tasks = w.docs[key]["tasks"]
+            guided = next(t for t in tasks["trials"] if t["condition"] == "fetch-guided")
+            guided["outcome"] = "no-answer"
+            changed = api.regression(key, 100, 0)
+            self.assertEqual(changed["decision"], "regression")
+            self.assertEqual([m["lost"] for m in changed["methods"]], [0, 1])
+            tasks["trials"].remove(guided)
+            # Pooling the two methods would pass at 7/8. Guided alone has only 3/4.
+            gap = api.regression(key, 80, 0)
+            self.assertEqual(gap["decision"], "insufficient")
+            self.assertEqual([m["covered"] for m in gap["methods"]], [True, False])
+            self.assertEqual(api.regression(key, 75, 0)["decision"], "within-limits")
+        finally:
+            w.close()
+        self.assertNotIn(name, str(result))
+        self.assertFalse((self.root/key/"trace.jsonl").exists())
+        hits = len(self.portal.hits)
+        self.assertEqual(self.call(*run)["id"], key)
+        self.assertEqual(self.call("evaluations")["evaluations"][0]["runs"], [key])
+        self.assertNotIn(name, self.call("report", key, "--baseline", baseline)["content"])
+        self.assertNotIn(name, str(self.call("export", key)))
+        self.flags = ["--workspace", str(self.root)]
+        self.call("evaluate", eid, "--dry-run", code=2)
+        self.flags += ["--local", self.url]
+        path = self.root/source/"questions.json"
+        path.write_bytes(path.read_bytes()+b" ")
+        self.call("evaluate", eid, "--dry-run", code=2)
+        self.call("retire-evaluation", eid, "--confirm", eid)
+        self.call("evaluate", eid, "--dry-run", code=2)
+        self.assertFalse(self.call("evaluations")["evaluations"])
+        self.assertEqual(len(self.portal.hits), hits)
+        self.call("remove", source, "--confirm", source)
+
+    def test_evaluation_approval(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from unittest.mock import patch
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        fake.script[:] = [openai_reply("ANSWER: 7"), openai_reply("ANSWER: 7")]
+        baseline = a.trial()["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Provider check")["id"]
+            plan = self.call("evaluate", eid, "--dry-run")
+            token = plan["approval"]
+            args = ["evaluate", eid, "--request-id", plan["request_id"], "--approve", token]
+            self.call(*args, code=2)
+            self.call(*args, "--consent", "stale", code=2)
+            with patch.dict(a.w.lookup(baseline)["settings"], attempts=2):
+                self.call("evaluate", eid, "--dry-run", code=2)
+                self.call(*args, "--consent", token, code=2)
+            with patch.dict(a.w.lookup(a.settings["source"]), digest="changed"):
+                self.call(*args, "--consent", token, code=2)
+            with patch.dict(a.w.sites, {next(iter(a.w.sites)): "127.0.0.2"}):
+                self.call(*args, "--consent", token, code=2)
+            with patch.dict(a.w.sites, clear=True):
+                self.call(*args, "--consent", token, code=2)
+            self.assertEqual(len(fake.requests), 1)
+            launched = self.call(*args, "--consent", token, "--detach")
+            row = self.call("watch", launched["id"])["run"]
+            self.assertEqual(row["evaluationRun"], eid)
+            with patch.object(a.w, "active", row["id"]):
+                self.call("retire-evaluation", eid, "--confirm", eid, code=2)
+            self.assertFalse(row["settings"]["trace"])
+            self.assertEqual(len(fake.requests), 2)
+            self.assertNotIn(token, (a.root/(row["id"]+".json")).read_text())
+
     def test_manage(self):
         key = self.call("scan", self.url, "--interval", 0)["id"]
         self.call("edit", key, "--pin", "--label", "Personal note")
@@ -933,6 +1611,20 @@ class Terminal(unittest.TestCase):
         self.assertFalse(self.portal.hits)
 
     scenarios = {
+        "fixed_pages": {"trials": "trials", "read": "show", "preview": "report"},
+        "count_guidance": {"trials": "trials", "preview": "report"},
+        "next_page": {"trials": "trials", "read": "show", "preview": "report"},
+        "target_rows": {"trials": "trials", "read": "show", "preview": "report"},
+        "mcp_visibility": {"trials": "trials", "read": "show", "preview": "report"},
+        "live_mcp": {"index": "capabilities", "trials": "trials", "read": "show", "preview": "report"},
+        "access_summary": {"read": "show", "preview": "report"},
+        "changed_outcomes": {"read": "show", "preview": "report"},
+        "publisher_library": {"index": "list", "regression": "regression", "report": "saved-report"},
+        "regression": {"regression": "regression"},
+        "evaluations": {"saveEvaluation": "save-evaluation", "index": "evaluations",
+                        "evaluationPlan": "evaluate", "runEvaluation": "evaluate",
+                        "retireEvaluation": "retire-evaluation"},
+        "publisher_retest": {"index": "list", "read": "compare", "preview": "report"},
         "impact": {"sourceImpact":"impact"},
         "source_choice": {"findSource":"find-source","read":"optimize"},
         "payment_diagnostics": {"procurement":"procurement","paymentStudy":"payments","report":"report","read":"show"},
@@ -961,6 +1653,81 @@ class Terminal(unittest.TestCase):
         "native_guidance": {"guidanceReview": "guidance", "trials": "trials"},
         "manage": {"edit": "edit", "remove": "remove", "deleteReport": "delete-report"},
     }
+
+    def test_publisher_retest(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace import reports, source_choice
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        scan = a.finish(a.start("start", url=a.url))
+        fake = a.provider()
+        fake.script[:] = [openai_reply("ANSWER: "+x) for x in ("7", "9", "7", "9", "7")]
+        left = a.trial(attempts=3)["id"]
+        right = a.trial(attempts=2, baseline=left)["id"]
+        a.api.edit(right, "Private label", False)
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            delta = self.call("compare", left, right)["delta"]
+            row, = delta["conditions"]
+            self.assertEqual((row["pairs"], row["before"], row["after"]), (2, 1, 1))
+            self.assertEqual(row["movement"], dict(gained=1, lost=1, both_correct=0, neither_correct=0))
+            self.assertEqual([(x["attempt"], x["direction"]) for x in delta["transitions"]],
+                             [(1, "lost"), (2, "gained")])
+            compact = self.call("compare", left, right, "--compact")["delta"]
+            self.assertEqual(compact["outside"], [1, 0])
+            self.assertEqual(compact["conditions"][0]["moved"], dict(up=0, down=0, same=1))
+            self.assertEqual(compact["conditions"][0]["movement"], row["movement"])
+            inverse = self.call("compare", right, left)["delta"]
+            self.assertEqual(inverse["outside"], [0, 1])
+            self.assertEqual(inverse["transitions"][0]["direction"], "gained")
+            self.assertNotIn("transitions", compact)
+            snap = self.call("report", right, "--baseline", left, "--save")
+            self.assertIn("1 gained · 1 lost", snap["content"])
+            self.assertIn("Baseline 1 · Current 0", snap["content"])
+            other = self.call("report", right, "--save")
+            listing = self.call("list", "--compact")
+            self.assertEqual({r["id"]: r["title"] for r in listing["reports"]},
+                             {snap["report_id"]: "Agent test comparison", other["report_id"]: "Agent test"})
+            checks = next(x for x in listing["runs"] if x["id"] == scan["id"])
+            failures = sum(x["status"] == "fail" for x in scan["view"]["rows"])
+            self.assertGreater(failures, 0)
+            self.assertEqual(checks["failedChecks"], failures)
+            for text in (a.q["id"], a.q["sentence"], a.url, "Private label", "ANSWER:"):
+                self.assertNotIn(text, str(compact)+str(listing)+snap["content"])
+        from opendata_agent_check.workspace.engine import Problem
+        with self.assertRaisesRegex(Problem, "distinct runs"):
+            a.api.preview(right, right, persist=True)
+        self.assertEqual(len(a.w.reports), 2)
+        with patch.dict(a.w.records[right], state="running"):
+            live = a.api.read(right, left)["delta"]
+            self.assertTrue(live["provisional"])
+            self.assertNotIn("outside", live)
+        tasks = a.w.docs[right]["tasks"]
+        with patch.dict(tasks["conditions"], {"fetch-guided": {"available": True}}):
+            self.assertEqual(a.api.read(right, left)["delta"]["outside"], [1, 2])
+        with patch.dict(tasks["questions"][0], fingerprint="different"):
+            zero = a.api.read(right, left)["delta"]
+            self.assertEqual((zero["outside"], zero["transitions"]), ([3, 2], []))
+            self.assertIn("No change verdict", a.api.preview(right, left)["markdown"])
+        with patch.dict(tasks["trials"][0], outcome="no-answer", declined=True):
+            match = a.api.read(right, left)["delta"]["conditions"][0]
+            self.assertEqual(match["runs"][1]["paired_declined"], 1)
+            self.assertEqual(match["movement"]["lost"], 1)
+        raw = dict(id=right, created="now", sources=[right], lines=["# Private label"])
+        self.assertEqual(reports.list_entry(raw)["title"], "Saved report")
+        self.assertEqual(source_choice.result_label(dict(state="finished", view={})), "Source score unavailable")
+        score = dict(source=False, factual=True, receipt=False, format=True, supported=False)
+        source = dict(state="finished", view=dict(score=score, stage="answer"))
+        self.assertEqual(source_choice.result_label(source), "Correct count without target evidence")
+        score.update(factual=False)
+        self.assertEqual(source_choice.result_label(source), "Unsupported answer")
+        score.update(format=False)
+        self.assertEqual(source_choice.result_label(source), "Invalid or missing answer format")
 
     def test_models(self):
         from .test_workspace_agents import LiveAgents

@@ -205,6 +205,16 @@ class Trace:
                                                 self._condition, self._redactor)
             if observation:
                 entry["observation"] = observation
+        if self._condition == "mcp" and self._data_tracker and since is not None:
+            from . import mcp_visibility
+            try:
+                page = mcp_visibility.observe(self._data_tracker, entry, call, result, self._log.entries[since:],
+                                              self._redactor, self._owner)
+                if (page is not None and entry["name"] == call.name and entry["data"] == result.data[:TEXT]
+                        and mcp_visibility.matches(page, entry, TEXT)):
+                    entry["mcp_page"] = page
+            except Exception:
+                pass  # An optional counter cannot invalidate the trace.
         if self._data_tracker and since is not None and entry["name"] == "fetch":
             try:
                 facts = self._data_tracker.observe(entry, call, result, self._log.entries[since:],

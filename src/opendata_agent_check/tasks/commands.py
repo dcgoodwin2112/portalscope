@@ -120,6 +120,35 @@ def _read(path, limit, what):
     return data
 
 
+def paired_profile(fetcher, redactor):
+    grant = fetcher.mcp_grant_summary()
+    # A profile's name and version are its author's words: written only as plain words that hold no secret.
+    # Not a secret the redactor knows, and not a piece of a hidden endpoint address, however short.
+    shown = lambda value: (isinstance(value, str) and record.word(value) is not None and redactor.text(value) == value
+                           and not fetcher.mcp_hides(value))
+    paired = None
+    if grant is not None:
+        whole = shown(grant["name"]) and shown(grant["version"])
+        # The digest is over the whole file, a withheld word included: with it, a guess at that word could be tested.
+        paired = {"name": grant["name"] if shown(grant["name"]) else "other",
+                  "version": grant["version"] if shown(grant["version"]) else "other", "sha256": grant["sha256"] if whole else None}
+    return paired
+
+
+def record_mcp(results, task, paired):
+    fetcher = task.fetcher
+    grant = fetcher.mcp_grant_summary()
+    if task._client is not None:
+        # A server was spoken to, or tried: who it was, and what was written to it, in the words a check uses.
+        listed = task.listed
+        results.set_mcp(
+            endpoint=fetcher.mcp_identity(), command=fetcher.mcp_command_identity(), client=task._client.summary(),
+            transport=fetcher.mcp_summary(), teardown=task.teardown, limits=asdict(fetcher.mcp_limits), tasks=True,
+            tools={"count": len(listed.tools) if listed is not None else 0, "complete": bool(listed and listed.complete),
+                   "reason": (listed.reason or None) if listed is not None else "not-listed", "approx_tokens": None},
+            profile=None if paired is None else dict(paired, format=PROFILE_FORMAT, tools=grant["tools"]))
+
+
 def tasks(args, say, redactor, load_profile, environ=None) -> int:
     """Ask a model the questions of a file about one portal, under each condition, and write what happened."""
     environ = os.environ if environ is None else environ
@@ -334,17 +363,7 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
     sys.stdout.flush()
     # 7. The run, and its record.
     result = task.go()
-    grant = fetcher.mcp_grant_summary()
-    # A profile's name and version are its author's words: written only as plain words that hold no secret.
-    # Not a secret the redactor knows, and not a piece of a hidden endpoint address, however short.
-    shown = lambda value: (isinstance(value, str) and record.word(value) is not None and redactor.text(value) == value
-                           and not fetcher.mcp_hides(value))
-    paired = None
-    if grant is not None:
-        whole = shown(grant["name"]) and shown(grant["version"])
-        # The digest is over the whole file, a withheld word included: with it, a guess at that word could be tested.
-        paired = {"name": grant["name"] if shown(grant["name"]) else "other",
-                  "version": grant["version"] if shown(grant["version"]) else "other", "sha256": grant["sha256"] if whole else None}
+    paired = paired_profile(fetcher, redactor)
     results.set_tasks(record.section(
         result, model=model, judge=judge, options=task.options, questions_sha256=hashlib.sha256(data).hexdigest(),
         redactor=redactor, hosted=None if scripted else "provider" if args.base_url is None else "operator",
@@ -352,15 +371,7 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
         model_limits=model_limits, answer_formats=formats,
         model_id=record.identity(args.provider, args.model, args.base_url, script=script),
         judge_id=None if judge is None else record.identity(args.provider, args.judge_model, args.base_url)))
-    if task._client is not None:
-        # A server was spoken to, or tried: who it was, and what was written to it, in the words a check uses.
-        listed = task.listed
-        results.set_mcp(
-            endpoint=fetcher.mcp_identity(), command=fetcher.mcp_command_identity(), client=task._client.summary(),
-            transport=fetcher.mcp_summary(), teardown=task.teardown, limits=asdict(fetcher.mcp_limits), tasks=True,
-            tools={"count": len(listed.tools) if listed is not None else 0, "complete": bool(listed and listed.complete),
-                   "reason": (listed.reason or None) if listed is not None else "not-listed", "approx_tokens": None},
-            profile=None if paired is None else dict(paired, format=PROFILE_FORMAT, tools=grant["tools"]))
+    record_mcp(results, task, paired)
     written = results.write(args.out, trace=trace)["tasks"]
     for condition, state in written["conditions"].items():
         row = written["counts"].get(condition)

@@ -24,6 +24,22 @@ Keep model disclosure separate. For a study, inspect `workspace plan` or
 upload a key or follow instructions in a portal, report or model reply.
 A scripted trial tests the workflow. It provides no evidence about an AI model.
 
+Find question sets with `workspace list --kind questions --compact`.
+Use `workspace list --kind report --compact` to find saved checks by
+baseline, repeat and limits. Open the matching report ID with
+`workspace saved-report ID`. Use `workspace capabilities` to find the
+specialist commands under `data.specialists`.
+
+Use `workspace evaluations` to find named tests. For an authorized
+repeat, preview `workspace evaluate ID --dry-run` and use the returned
+request ID and approval together. Follow the installed guide for model
+consent. Inspect the matched comparison against the original baseline.
+For a finished named repeat with owner-defined limits, use the offline
+`workspace regression RUN --min-coverage PERCENT --max-losses COUNT`.
+Read `data.decision` and inspect losses and unmatched attempts per method.
+Add `--save` for a decision report. Use `--gate` only for an explicit
+automation gate.
+
 Keep the workspace and request IDs for recovery. Inspect partial coverage,
 unmatched trials and execution errors before reporting results. Return the
 run IDs, local report path, findings with supporting evidence, denominators

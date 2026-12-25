@@ -15,7 +15,7 @@ TRIALS = dict(source="@questions", selected=1, model="scripted", conditions=["fe
               baseline="", aggregates=False, scope_guide=False, evidence="off", digest="")
 DEFAULTS = {"find-source": source_choice.DEFAULTS, "procurement": payment_live.DEFAULTS, "scan": SCANS, "questions": dict(sample=5, budget=120, interval=1, originRun="", finding="",
                                           per_template=questions.PER_TEMPLATE, sample_seed=0, use_selection=False),
-            "trials": TRIALS, "discover": dict(models=[], sites=[], cases=[], arms=[], workers=1,
+            "trials": dict(TRIALS, page_guidance=False, count_guidance=False), "discover": dict(models=[], sites=[], cases=[], arms=[], workers=1,
                 timeout=120, reply_tokens=discovery.study.DEFAULT_REPLY_TOKENS, trial_seconds=360, baseline="")}
 
 
@@ -144,7 +144,7 @@ def validate(w, plan, target=""):
         elif op == "trials":
             generated = s["source"] == "@questions"
             if generated:
-                if "questions" not in seen or s["digest"] or s["scope_guide"] or s["aggregates"] or s["evidence"] != "off":
+                if "questions" not in seen or s["page_guidance"] or s["count_guidance"] or s["digest"] or s["scope_guide"] or s["aggregates"] or s["evidence"] != "off":
                     raise Problem("Generate questions first or use a pinned revision.")
                 address = target_url(target, w.sites)
             else:
@@ -164,13 +164,15 @@ def validate(w, plan, target=""):
             elif generated or not isinstance(selected, list) or any(k not in available for k in selected):
                 raise Problem("Select 1–15 questions by count or existing ID.")
             count = len(s["selected"]) if isinstance(s["selected"], list) else s["selected"]
-            options = {k: s[k] for k in TRIALS if k not in ("source", "digest")}
+            options = {k: s[k] for k in DEFAULTS["trials"] if k not in ("source", "digest")}
             if generated:
                 options["selected"] = [str(i) for i in range(count)]
             experiments.validate_options(w, consent=True, **options)
             if not generated:
                 chosen = experiments.validate_selection(w, items, portal, address, s["selected"], s["model"],
-                                                        s["trace"], s["evidence"], s["aggregates"], s["scope_guide"])
+                                                        s["trace"], s["evidence"], s["aggregates"], s["scope_guide"], s["page_guidance"], s["count_guidance"])
+            if generated and "mcp" in s["conditions"]:
+                raise Problem("Review a saved question set before selecting MCP.")
             addresses.add(address)
             if s["model"] != "scripted":
                 recipients.add(s["model"])
@@ -180,9 +182,20 @@ def validate(w, plan, target=""):
                                trace=s["trace"], max_tool_calls_per_trial=limits.tool_calls,
                                max_turns_per_trial=limits.turns, reply_tokens=limits.max_tokens,
                                run_tokens=s["tokens"], run_seconds=s["seconds"], max_model_requests=requests))
+            if "mcp" in s["conditions"]:
+                bounds[-1]["mcp"] = experiments.local_mcp.review(w, address, portal, chosen, s["attempts"])
             if s["aggregates"] and all(experiments.procurement.eligible(address, portal["platform"], p)
                                        for p in experiments.prompts(chosen, portal["platform"])):
                 bounds[-1]["aggregate_tools"] = experiments.procurement.VERSION
+            if s["page_guidance"]:
+                bounds[-1]["page_guidance"] = experiments.pagination.version(s["page_guidance"])
+            if s["page_guidance"] in experiments.pagination.FIXED:
+                bounds[-1].update(max_tool_calls_per_trial=0, max_turns_per_trial=3,
+                                  max_model_requests=0 if s["model"] == "scripted" else trials*3*(1+providers.RETRIES),
+                                  fixed_pages=dict(column="numeric", cumulative=True, page_size=100,
+                                                   min_rows=101, max_rows=300, previous_answers=False))
+            if s["count_guidance"]:
+                bounds[-1]["count_guidance"] = experiments.pagination.count_version(s["count_guidance"])
             if s["scope_guide"]:
                 bounds[-1]["scope_guide"] = experiments.procurement.guide_version(s["scope_guide"])
         if s.get("baseline"):
@@ -202,6 +215,10 @@ def validate(w, plan, target=""):
             changes.append(dict(step=len(steps)+1, baseline=s["baseline"], fields={
                 k: dict(before=prior[k], after=s[k]) for k in DEFAULTS[op]
                 if k not in ("baseline", "digest") and prior[k] != s[k]}))
+        if op == "trials" and not s["count_guidance"]:
+            del s["count_guidance"]
+        if op == "trials" and not s["page_guidance"]:
+            del s["page_guidance"]
         if op == "trials" and not s["scope_guide"]:
             del s["scope_guide"]  # preserve approvals for earlier studies
         if op == "scan" and s["datasets"] is None:

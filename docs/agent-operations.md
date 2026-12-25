@@ -18,6 +18,17 @@ Use `workspace compare A B --models --compact` for matched local trials
 and `workspace report B --baseline A --models --format html --out models.html`
 for a shareable comparison. Leave off `--models` for portal changes.
 
+For saved work, use the [publisher workspace commands](../src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace).
+Find question sets with `workspace list --kind questions --compact` and
+reports with `workspace list --kind report --compact`. Match the repeat
+and limits before exporting the selected report ID.
+
+For a finished named repeat, use the
+[offline regression check](../src/opendata_agent_check/workspace/guide.md#check-a-named-repeat-for-regressions)
+with the owner's coverage and loss limits. Use the repeat run ID.
+`--save` records a snapshot. Inspect `data.decision` even on exit 0.
+Only add `--gate` when a nonpassing decision should stop automation.
+
 Example instruction for a fresh session in this checkout:
 
 > Run a readiness scan of the supplied HTTPS portal. Sample five datasets
@@ -90,8 +101,11 @@ the installed command's guide so exported copies need no separate runbook.
 ## Standalone files and hosted providers
 
 The remaining examples use the independent file-based tools. Keep them for
-hosted providers, MCP or existing result directories. Use `workspace` for
+hosted providers, custom MCP profiles or existing result directories. Use `workspace` for
 dashboard run IDs, Discovery matrices, managed reports and private grading.
+For [local MCP trials](../src/opendata_agent_check/workspace/guide.md#run-local-mcp-trials),
+use owner registration and `trials SET --with-mcp --dry-run`. Review
+the resolved profile, target, tools and budget before approving.
 A Guided task and a Discovery Guided trial have different input and tools.
 
 ### Run a readiness check

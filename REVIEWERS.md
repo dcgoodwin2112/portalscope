@@ -1,61 +1,84 @@
 # Independent review and collaboration
 
-20 December 2026 · [AGENTS.md](AGENTS.md) defines the single development
-workflow and when each review applies. CLAUDE.md imports it.
+24 December 2026 · [AGENTS.md](AGENTS.md) defines risk and required checks.
+This file assigns work. CLAUDE.md imports the same workflow.
 
-## Assignments
+## Standing team
 
-Codex coordinates the approved pilot, integrates changes, reproduces
-findings and decides engineering tradeoffs. Claude Fable 5.2 is the
-independent partner. Record the actual model, scope and revision.
-Do not represent a fallback as the requested model. If a reviewer is
-unavailable, continue independent work and record the outstanding review.
-Use an authorized independent alternative only when permitted.
+| Role | Default work | When writing code |
+|---|---|---|
+| Codex · driver | Own scope, user communication, integration, verification, release readiness and the final recommendation. | Give shared contracts and integration changes to Fable for review. |
+| Claude Fable 5.2 · primary reviewer | Challenge the plan and implementation. Trace failure cases across the CLI, server and UI. | Take a bounded feature, test, analysis or repair. Codex integrates and tests. Opus reviews the authored component. |
+| Claude Opus 5.6 · tertiary reviewer | Independently challenge the most important assumption, test the operator experience, and audit fixes. | Take an isolated component or alternative design. Codex integrates and tests. Fable reviews that component. |
 
-| Assignment | Brief |
+Use the exact models and verify the returned identities. Never count an
+unavailable or substituted reviewer as having reviewed the work. Record
+the gap and proceed with independent tasks. Preserve the required
+review level before declaring a phase complete.
+
+## Assignment by risk
+
+| Scope | Review allocation |
 |---|---|
-| Plan | Fresh Fable session challenges scope, sequencing, reuse, privacy and acceptance. Include threats and controls for Critical work. |
-| Adversarial cases | Before implementation settles, provide concrete inputs and expected results. The implementer verifies the tests. |
-| Integrated review | Fresh independent session reads the diff and contracts. Try to break claims. Include policy, trust boundaries and disclosure for Critical work. |
-| Fix audit | A separate fresh reviewer checks security fixes and the relevant residual risks. |
-| Operator acceptance | Fresh session gets installed tools, documentation and an end-user task. Capture errors, blocked work and misleading success. |
-| Research | Before trials, critique the study design. After trials, analyze the same approved evidence separately before exchanging interpretations. Preserve material differences in the record and report. Refer unresolved research conclusions to the owner. |
-| Roadmap | At major milestones independently rank options before exchanging proposals. |
+| Small | Driver checks focused changes. Batch routine copy and styling with the next review. |
+| Standard | Fable reviews the integrated change. Opus samples the highest-risk behavior or user path at the phase checkpoint. |
+| Major | Ask both independently before implementation. Fable covers contracts and regression risk. Opus covers scope and a fresh operator task. Recheck the integrated change with the non-author reviewers. |
+| Critical | Add a threat review before code, a security review of the diff and an independent fix audit. Assign a non-author to each, normally Fable for security and Opus for the final audit. Keep one reviewer free of implementation in the affected boundary. |
+| Research and roadmap | At major decisions collect both independent rankings or interpretations before sharing conclusions. Validate controls, denominators and evidence separately. Report unresolved research conclusions to the owner. |
 
-Reviewers do not share the author's conversation. A fresh session of the
-authoring model does not independently audit that model's own component.
-Codex reviews Fable implementations and Fable reviews Codex implementations.
-Keep analysis and grading authors independent from validation of their
-methods. Do not give local models under evaluation a reviewer role.
-Time-box feedback to one exchange for routine issues, two for substantive
-disagreements. A reproducible safety defect still needs resolution.
+These are responsibilities within the checks in AGENTS.md. Combine
+compatible assignments in a single brief. For Major and Critical changes,
+ask for concrete adversarial inputs before implementation settles.
+Use fresh sessions for integrated review,
+operator acceptance and audits. Label a static walkthrough as such.
+Only claim an exercised task when someone actually ran it. A new
+session of an authoring model cannot independently approve that work.
+If both partners contribute, keep ownership disjoint and name a
+non-author for integration and each boundary. Use a reviewer outside
+the boundary for grading and analysis validation. Never ask an evaluated
+model to validate its own performance. Keep local models under evaluation
+out of reviewer roles.
+
+## Working in parallel
+
+1. Name the owner, allowed files, frozen interface, examples, exclusions
+   and acceptance checks. Prefer a source-only draft or patch for small
+   modules. Use separate worktrees for concurrent edits. Pause overlapping
+   edits when a shared contract changes.
+2. Collect independent findings before discussion. Require a concrete
+   example or test for a defect. Codex checks the proposed code, writes
+   or selects independent tests, resolves tradeoffs and integrates.
+3. Record model identity, authorship, evidence, decisions, retests and
+   unresolved risks in the phase record. Keep routine reviews to one
+   exchange and significant disputes to two. Resolve reproducible safety
+   defects regardless of review count. Escalate changes of direction
+   and authorization gaps to the owner.
 
 ## Information boundary
 
-The coordinator checks the exact input before hosted review. Share the
-minimum necessary tracked source, public docs, synthetic examples or
-approved aggregate counts. Exclude private workspace files, portal URLs
-identifying publishers, transcripts, raw replies, credentials, grants,
-private keys and customer records. Review aggregate breakdowns for
-identifying details. Use read-only sessions without tools when excerpts
-suffice. Never give reviewers implicit access to shared services.
+Confirm that the owner has authorized the reviewer, scope and
+materials. Keep private permissions and checkout access separate
+from review instructions. Review access alone never authorizes
+inference on a benchmark, publication or access to connected services.
 
-## Pilot
+### Disclosure check
 
-For 0.11a Codex owns production and test integration. Fable reviews the
-plan, supplies adversarial cases and reviews the integrated work. For
-0.11b consider one isolated implementation after agreeing a small
-interface, examples and ownership. Use separate worktrees and disjoint
-files for concurrent writes. Pause parallel work when contracts move.
-Codex integrates and runs combined checks. Coordinate expensive suites.
+1. Select the smallest useful excerpt or diff. Name the revision, assigned
+   role and relevant caller checks. Inspect the exact outgoing text,
+   including comments, test fixtures, deleted lines and surrounding context.
+2. Exclude credentials, secrets, private datasets, raw model transcripts,
+   personally identifiable information and customer data, even when
+   embedded in a permitted file. Also omit raw replies, sensitive paths
+   and publisher-identifying URLs. Replace sensitive literals with inert
+   placeholders or use synthetic examples. Check any previously authorized
+   aggregate counts for identifying details. If material cannot be separated
+   safely, keep it local and record the gap.
+3. Use fresh, tool-free sessions for static review with no implicit access
+   to project files or services. Verify the returned model identifiers.
+   Record the scope, omissions, findings and local verification in the
+   phase record without including raw transcripts.
 
-After two phases, assess material changes to behavior, grades, privacy
-and research validity, defects missed, operator outcomes, turnaround,
-usage and integration rework. Retain parallel implementation only when
-time saved exceeds coordination and rework. Revisit assignments before
-adding orchestration tools.
-
-### Assessment after 0.11a and 0.11b
+## Historical assessment after 0.11a and 0.11b
 
 Keep the risk-based reviews. The 0.11a label filtering and repeat preview
 and the 0.11b order comparison and protocol failure handling all changed

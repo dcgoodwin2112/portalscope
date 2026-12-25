@@ -10,9 +10,24 @@ and [replay a saved run](#present-a-saved-run-offline) to show stakeholders wher
 agent succeeded or got stuck. Each finding includes evidence you can use to decide
 what to fix and test again. See the [project plan](PLAN.md).
 
+Use **New check** to scan a portal. **Questions** opens saved sets
+and trial setup. **Runs** shows live work, **Evaluations** connects
+repeats to a baseline, and **Reports** lets you find saved decisions
+by site, limits and outcome. **Tools** groups specialist studies and
+evidence review. The [CLI equivalents](src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace)
+use the same workspace.
+
+To repeat a fixed set of questions, open **Evaluations** in Observatory
+or use [named evaluations](src/opendata_agent_check/workspace/guide.md#named-evaluations)
+in the CLI. Review the question selection, portal access and limits,
+then compare each repeat with the same baseline. Use a
+[regression check](src/opendata_agent_check/workspace/guide.md#check-a-named-repeat-for-regressions)
+to set limits on coverage and lost answers for each method. The check
+runs offline and can save a separate decision report.
+
 To test a dataset title change, [compare repeated source choices](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
-against unchanged data in the CLI or open **Publisher decision** from
-Compare or Reports. Save a standalone report with the matched results,
+against unchanged data in the CLI or open **Review title tests** from
+Tools or Reports. Save a standalone report with the matched results,
 control variation and gaps in the evidence.
 
 **Status: 0.10.0, a pre-release.** It has been run on a handful of installations; the test sites are listed in [docs/evidence.md](docs/evidence.md). Treat a `fail` on another portal as something to verify.
@@ -94,13 +109,13 @@ The [grouped payment follow-up](phases/grouped-payments.md) separates
 correct counts from JSON compliance and tests one tool-free retry on
 four ledgers.
 The [catalogue experiment](phases/catalogue-payments.md) compares
-dataset summaries and an extra JSON instruction. Open **Discovery →
+dataset summaries and an extra JSON instruction. Open **Tools →
 Saved study** or run `portalscope workspace payments` to explore
 the same saved trials without a model or portal connection.
 
 **Targeted evaluations** let you browse a completed check's catalogue,
 select specific datasets and resources and reuse them for questions.
-Open **Choose datasets** or run a [targeted scan](docs/reference.md#targeted-dataset-selection)
+Expand **Choose datasets** and follow its link, or run a [targeted scan](docs/reference.md#targeted-dataset-selection)
 with `workspace scan "$SITE" --dataset HANDLE`. Review the selection
 receipt and compare bounded metadata on a repeat.
 
@@ -109,8 +124,8 @@ table before answering a row-count question. Open **Test source choice**
 on a targeted scan or run [workspace find-source](docs/reference.md#independent-source-choice).
 A scripted first-card control is available without a model.
 
-**Publisher optimization** is available on completed portal checks. Open
-a suggestion to inspect the finding, then rerun the same sample after
+On completed portal checks, expand **Publisher fixes** to inspect the
+finding behind a suggestion, then rerun the same sample after
 editing. In a registered native payment or inspection study, review
 the exact metadata changes and choose **Set up matched retest**. Agents
 can run `portalscope workspace optimize RUN_ID` and export a proposed
@@ -166,13 +181,21 @@ python3 tools/fixture_portal.py dkan 8765
 portalscope serve --local http://127.0.0.1:8765
 ```
 
+**Runs** opens the latest portal check from the overview. Pinned records
+stay at the top of the history. Complete coverage can include failures.
+Select a layer to see its findings, then use **Failed** to narrow the list.
+A stopped scan can show observed failures. A stopped scan with no observed
+failures leaves readiness unknown.
+
 1. Select a finding while the check runs. Open a request to see its status,
    timing and related checks. **Follow live** returns to new results.
 2. Open the finished run, choose **Name or pin run**, then **Rerun**.
    Reuse the sample when checking a site change. **Changed** shows matched
    changes. **Coverage** shows what could not be checked or compared.
 3. Choose **Generate report** to preview and save a summary or download
-   Markdown or printable HTML. Open the HTML in a browser to print to PDF.
+   Markdown or printable HTML. **Jump to next test** goes directly to the
+   recommendation when the report includes one. Open the HTML in a browser
+   to print to PDF.
 
 A finished run may have incomplete coverage. Review each side's limitations
 before interpreting the difference.
@@ -201,11 +224,18 @@ a limit without overwriting the original. See the
 
 ### Test an agent in the workspace
 
-Choose **Agent tests** from Runs or **Test with an agent** on a finished
+Choose **New agent test** from Runs or **Test with an agent** on a finished
 check. Generate questions in a separate portal read, review the prompts,
 then try **Direct** and **Guided** with the built-in scripted probe. The
 probe fetches one page per trial and uses only the data it receives.
 Use it to verify the workflow before measuring a model.
+
+Search by question number, topic or prompt. Filtering preserves your
+selection. Use **Clear filters** and **Show selected** to check it.
+**Review plan** shows the question numbers and the trial estimate.
+Changing questions, methods or limits clears model consent. To reuse a
+finished test, open **Evaluations**, choose a baseline, review the
+preview and save a private name. Saving leaves the repeat unstarted.
 
 To offer a local model, give `serve` its exact model ID at startup. For example,
 with an OpenAI-compatible server on loopback port 1234 and the local fixture
@@ -219,7 +249,13 @@ Select a model, review the limits and confirm what data it may receive.
 Pin any trial to inspect its calls, delivery evidence and grade while the
 test continues. Rerun a saved set to compare matched attempts and export a
 report. The [workspace reference](docs/reference.md#live-agent-tests) covers
-privacy, eligibility and limits. MCP and hosted providers remain CLI options.
+privacy, eligibility and limits. Hosted providers remain file CLI options.
+
+For [live local MCP trials](src/opendata_agent_check/workspace/guide.md#run-local-mcp-trials),
+register the local DKAN endpoint or trusted CKAN program on the workspace
+owner. Select **MCP** alongside **Direct** and **Guided** on a saved
+generated question set. The CLI equivalent is `trials SET --with-mcp`.
+Review the permitted operations and budgets before launch.
 
 Generate a fresh set to try sum, average, minimum, maximum and grouped
 counts on eligible tables. Choose up to 15 questions and use **Show
@@ -251,7 +287,7 @@ Manual questions request a short explanation with evidence and limitations.
 In Journey, check whether portal data reached the agent before you review
 the private reply. A delivered response can still be incomplete or irrelevant.
 
-Open **Evidence → Review reply** to [check individual claims](docs/reference.md#claim-level-evidence)
+Open **Tools → Review replies → Review reply** to [check individual claims](docs/reference.md#claim-level-evidence)
 on verified local FY 2025 grants. See which amounts actually repeat and
 which award IDs match. A reply can get the total right and cite the wrong
 examples. Checks stay private and leave grades and review decisions alone.
@@ -288,7 +324,7 @@ With separate objects, enable **Give consistency feedback** to point out
 a conflict between the field recommended in prose and the one selected
 for calculation. **Include an empty JSON skeleton** shows the model
 where to put each value. You can use either option independently.
-Open **Evidence → Review reply** to compare format, calculation and
+Open **Tools → Review replies → Review reply** to compare format, calculation and
 evidence checks. A recovered answer can pass the factual checks while
 missing the requested format.
 [See the comparison](phases/live-workspace.md#json-skeleton-and-format-recovery).
@@ -302,7 +338,7 @@ Compare the first action, any lookup and verified delivery in the run
 summary. Open a reply privately to check the cited IDs and explanation.
 [How the evidence checks work](docs/reference.md#duplicate-lookup-guidance).
 
-For the two local grants fixtures, open **Guidance** to compare the
+For the two local grants fixtures, open **Tools → Guidance visibility** to compare the
 original field with a published note in the DKAN dictionary or CKAN
 DataStore. See which requests exposed the note, when PortalScope supplied
 it, and whether a verified result reached the model. Filter by access
@@ -434,7 +470,31 @@ portalscope trace tasks
 
 `--trace` keeps what the model was shown, what it replied and what its tool calls returned; `trace` makes one static HTML page of it. The files hold portal data and model text: [docs/tasks.md](docs/tasks.md), "A trace".
 
+## Compare how agents accessed the same portal
+
+```sh
+portalscope access tasks
+portalscope access tasks --trace --json
+```
+
+Use a single saved task run with at least two of Direct, Guided and MCP.
+The first command reads only results. The second also checks the matching
+private trace to count attempts where tool data reached a later turn.
+Both commands work offline. They report scores only on attempts completed
+under every requested access method. Check how many attempts matched and
+which successes fell outside the comparison.
+
+In the workspace, open a finished test with multiple methods or use
+`portalscope workspace show RUN --compact`. See the
+[operator guide](src/opendata_agent_check/workspace/guide.md#compare-access-methods-in-one-saved-run)
+for delivery states and exclusions.
+
 ## Present a saved run offline
+
+For an eight-minute introduction, open the [publisher briefing](docs/publisher-demo.html)
+in a browser from a local checkout. It works without a server. The
+[presenter card](docs/demo-presenter.md) also covers the private recorded
+walkthrough. The examples use synthetic grants on local portals.
 
 ```sh
 portalscope observe --checks checks --tasks tasks --out observatory.html

@@ -1,6 +1,6 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · Revision 120 · 22 December 2026
+**AI Agent Observatory** · Revision 138 · 24 December 2026
 
 PortalScope helps publishers check how AI agents use DKAN and CKAN,
 investigate failures and evaluate a change against the same questions.
@@ -12,20 +12,78 @@ uses GPL-2.0-or-later. The project domain is `portalscope.dev`.
 work in the checkout. A completed local study does not publish a new
 version or change the installed defaults.
 
-## Current priority · Observatory workflow review
+## Current priority · Demo readiness
+
+Pause new studies and the external pilot. Prepare an eight-minute
+publisher walkthrough on reviewed local recordings. Use the existing
+workspace, with CLI parity and a separate fallback when services are
+unavailable. Keep the demo build independent of a package release.
+
+| Phase | Focus | Ready when |
+|---|---|---|
+| [0.15a](phases/demo-readiness.md) | Curated workspace and frontend review · Rehearsed locally | Both portals’ recordings, inspection of a changed attempt and three saved reports work without live connections. |
+| [0.15b](phases/observatory-design.md) | Publisher experience · Implemented and checked locally | Open the latest scan, inspect failures by layer, review a filtered set and its trial plan, name an evaluation and find the next test in a report. |
+| [0.15c](phases/demo-handoff.md) | Walkthrough and handoff · Technical checks passed | Fresh operator choices, scripted replay, installed CLI and offline failover checked. Human rehearsal on the event equipment remains. |
+
+Next, use the [presenter card](docs/demo-presenter.md) and
+[offline briefing](docs/publisher-demo.html) for a timed rehearsal.
+Confirm the event date before freezing the kit two days beforehand.
+Limit changes after the freeze to blockers.
+
+Codex coordinates implementation with Fable 5.2 and Opus 5.6 under
+the [standing assignments](REVIEWERS.md). The next experiments below
+remain parked until after the demo.
+
+## Publisher workflow and access methods
 
 The 0.11 local milestone is [consolidated and tested](phases/0.11-validation.md).
 The [final two studies](phases/verification-close.md) complete the planned
-local verification work. Keep the external pilot on hold. Focus next on
-how a publisher gets from a portal URL to a defensible decision.
+local verification work. Keep the external pilot on hold.
+The [publisher retest workflow](phases/publisher-retests.md) now takes a
+publisher from a failed check to evidence, a trial, a matched retest and
+a saved report. [Named evaluations](phases/named-evaluations.md)
+reuse this comparison contract in the Observatory and CLI.
+[Regression checks](phases/regression-decisions.md) apply explicit
+limits to completed repeats. A publisher can save the decision and
+inspect lost answers even when overall accuracy stays level.
+The [publisher workspace](phases/0.13-validation.md) now links saved
+checks to the correct repeat, keeps active work reachable across views
+and groups specialist studies under Tools. Both local portals passed
+the scripted workflow. The scans also identified readiness issues.
 
 | Order | Work | Acceptance |
 |---|---|---|
-| Now | [Observatory workflow review](phases/observatory-review.md) | Walk a fresh operator through a first check, agent test, matched retest and report on each platform. Identify the biggest obstacles before redesign. |
-| Next | 0.12 · Repeatable regression evaluations | Run a named evaluation against an explicit baseline and emit machine-readable outcomes, thresholds and reasons for excluded comparisons. Give the owner control over CI. |
-| Then | 0.13 · Publisher workspace | Make ordinary checks, questions, evaluations, comparisons and reports easy to find. Group specialist experiments separately. Preserve the same operations in the CLI. |
-| Later | 0.14 · Native API and MCP | Compare matched questions across native, guided, MCP and eligible hybrid access. Record which evidence each agent actually saw. |
+| Validated locally | [Observatory review](phases/observatory-review.md) and [publisher retests](phases/publisher-retests.md) | Inspect a failed check and follow each gained or lost attempt to evidence. Generate and reopen reports from both clients. |
+| Validated locally | [0.12a · Named evaluations](phases/named-evaluations.md) | Save a fixed baseline, review the exact selection and limits, approve each launch and inspect matched repeats. Tested on both development portals. |
+| Validated locally | [0.12b · Regression decisions](phases/regression-decisions.md) | Check coverage and losses per method. Keep insufficient coverage and incompatibility distinct. Export decisions and opt in to a CLI gate. |
+| Validated locally | [0.13a · Identify evaluations and reports](phases/publisher-workspace.md) | Find the correct decision across sites, repeats and limits without opening each report. Keep CLI listings useful and portable output private. |
+| Validated locally | [0.13b–c · Publisher navigation](phases/publisher-workspace.md) | Make checks, questions, evaluations, comparisons and reports easy to find on desktop and phone. Preserve access to active work and group specialist experiments separately. |
+| Implemented locally | [0.14a · Compare recorded access methods](phases/access-methods.md) | Compare Direct, Guided and MCP within one saved run. Surface missing attempts, gains, losses and recorded delivery. Use the same counts for Direct and Guided in the workspace and reports. |
+| Validated locally | [0.14b · Local MCP trials](phases/live-mcp.md) | Register local DKAN HTTP and CKAN stdio profiles. Review limits and run generated questions from the CLI or dashboard. Both local portals passed scripted workflows, stop and restart. |
+| Implemented locally | [0.14c · Inspect changed answers](phases/access-evidence.md) | Open a changed grade at the matched attempt. Compare initial guidance, preview delivery, clipping, complete rows and tracked values where recorded. Keep shareable reports aggregated. |
+| Implemented locally | [0.14d · MCP row and field visibility](phases/mcp-visibility.md) | Compare rows returned, whole rows prepared, non-null values, missing fields and delivery. Test DKAN HTTP and CKAN stdio. Keep report counts aggregated. |
+| Implemented locally | [0.14e · Target-row visibility](phases/grant-order.md) | Inspect exact values, confirmed row IDs, native cutoffs and unknown delivery separately for unique minima and maxima. [Grant order study](docs/grant-order.md) compares both positions on both portals. |
+| Validated locally | [0.14f · Counts and page boundaries](phases/grant-boundary.md) | [432 additional trials](docs/grant-boundary.md) separated target delivery from accuracy. Count totals varied with tool success. The delivery drop across 100 rows held on both portals. The extra accuracy drop held on CKAN only. |
+| Validated locally | [0.14g · Optional next-page guidance](phases/grant-pagination.md) | [384 additional trials](docs/grant-pagination.md) found gains past the first page and losses on it. MCP counts tracked delivery of the total. No copy consistently led. Keep hints off by default. |
+| Validated locally | [0.14h · Running extrema and count guidance](phases/grant-retention.md) | [624 primary attempts and 48 separate diagnostics](docs/grant-retention.md). Count guidance improved 69/96 to 86/96. Running extrema tied the earlier hint overall. Both remain optional. |
+| Validated locally | [0.14i · Minimal count and fixed pages](phases/grant-fixed.md) | [288 fresh trials](docs/grant-fixed.md). Gemma attempts with refused row calls fell from 39/48 to zero. GPT-OSS lost two correct counts. A reminder failed to protect first-page answers. Keep both options experimental. |
+| Proposed | Verify the calculation across pages | Compare a verified aggregate with combining per-page extrema in code. Measure page coverage, independent browsing and output truncation separately. |
+| Proposed | Check unfamiliar totals | Replicate the smaller signature on new counts. Measure GPT-OSS invalid limits, declines and cost before changing defaults. |
+| Proposed | Explain CKAN comparison exclusions | Distinguish missing portable program identity from missing graded attempts. Investigate a private workspace comparison bound to the approved runtime without weakening portable checks. |
+| Demo | Walk through the evidence | Inspect a scripted gain and loss, a short page and a clipped preview with the publisher. Check whether the distinction between coverage and delivery is clear. |
+| Deferred | Hybrid trials | Require one verified site, dataset binding and enforceable shared limits across both routes. Keep aggregate tools explicit. |
 | Deferred | 0.11i · Optional publisher pilot | Only with separate approval, test one staging change under agreed request limits, verify restoration and report uncertainty. No public refresh during local evaluation. |
+
+The [historical experiment review](phases/historical-findings.md)
+shows why the Observatory separates finding a table, receiving evidence,
+finishing an answer and citing the right records. Preserve paired gains
+and losses by model and site. Keep previously unrecorded stages unknown.
+
+The [overnight reliability review](phases/overnight-reliability.md)
+verified all 5,300 mutation checks and reconciled request counts across
+the workspace, CLI and reports. Previously saved reports retain their
+original content. Generate a fresh report for separate direct and MCP
+request totals.
 
 Keep the existing local models as anchors. Defer additional installations,
 new benchmarks and recovery tuning until a specific product question

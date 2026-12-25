@@ -240,7 +240,7 @@ class LiveResults(Results):
 
 
 class Workspace:
-    def __init__(self, root, sites=None, imports=(), ca_file=None, wiring=None, models=(), discovery_root=None):
+    def __init__(self, root, sites=None, imports=(), ca_file=None, wiring=None, models=(), discovery_root=None, mcp=None):
         from . import discovery, experiments, payment_live, source_choice
         self.models = experiments.model_choices(models)
         import fcntl
@@ -256,6 +256,7 @@ class Workspace:
             raise Problem("This workspace is in use.") from None
         self.lock = threading.RLock()
         self.sites = sites or {}
+        self.mcp = mcp or {}
         self.ca_file, self.wiring = ca_file, wiring
         self.worker = None
         self.cancel = threading.Event()

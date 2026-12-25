@@ -26,7 +26,7 @@ from .tasks import questions as task_questions
 MAX_RESULTS_BYTES = 20 * 1024 * 1024
 
 USAGE_ERROR = ("portalscope: invalid arguments. Usage: portalscope check URL [options], "
-               "portalscope questions URL [options], portalscope tasks URL --questions FILE --provider P --model M [options], portalscope aggregates PLATFORM, portalscope agent-paths [options], portalscope compare RUN_A RUN_B, portalscope suggest RUN, portalscope trace RUN_DIR, or portalscope observe [--checks DIR] [--tasks DIR] --out FILE. Run portalscope check --help for the options.")
+               "portalscope questions URL [options], portalscope tasks URL --questions FILE --provider P --model M [options], portalscope aggregates PLATFORM, portalscope agent-paths [options], portalscope access RUN, portalscope compare RUN_A RUN_B, portalscope suggest RUN, portalscope trace RUN_DIR, or portalscope observe [--checks DIR] [--tasks DIR] --out FILE. Run portalscope check --help for the options.")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -42,6 +42,8 @@ def build_parser():
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("workspace", help="operate the Observatory without a browser")
     serve = commands.add_parser("serve", help="open a private loopback workspace for portal checks and agent tests")
+    from .workspace import local_mcp
+    local_mcp.options(serve)
     serve.add_argument("--attach-cli", action="store_true", help="enable private local workspace CLI attachment")
     serve.add_argument("--workspace", default="~/.portalscope/runs", help="private directory for checks and reports")
     serve.add_argument("--agent-model", action="append", default=[], metavar="NAME",
@@ -186,6 +188,12 @@ def build_parser():
                             "returned, redacted and capped. It holds portal data and model text; without this option "
                             "none of that is written (requests.jsonl holds the addresses a model asked for)")
     tasks.add_argument("--out", default="oac-tasks", help="directory for results.json, requests.jsonl and report.md")
+    access = commands.add_parser("access", help="compare access methods within one saved task run, offline")
+    access.add_argument("run", help="task results.json or its directory")
+    access.add_argument("--trace", action="store_true", help="read the matching private trace for delivery and changed-answer evidence")
+    access.add_argument("--details", action="store_true",
+                        help="include individual changed outcomes and, with --trace, preview counts and page offsets")
+    access.add_argument("--json", action="store_true", help="emit the selected access comparison as JSON")
     compare = commands.add_parser("compare", help="compare two runs")
     compare.add_argument("run_a", help="the earlier run: its results.json, or the directory holding it")
     compare.add_argument("run_b", help="the later run")
@@ -361,6 +369,27 @@ def main(argv=None) -> int:
             return 2
         print(aggregates.render(report, args.json))
         return 0 if all(row["status"] == "verified" for row in report["operations"]) else 1
+    if args.command == "access":
+        import json
+        from . import access, observatory
+        try:
+            view = observatory.project(task_dir=args.run, include_trace=args.trace)["tasks"]
+        except Exception:  # No imported text or paths in diagnostics.
+            say("portalscope: invalid task recording or mismatched trace", sys.stderr)
+            return 2
+        if view.get("accessUnavailable"):
+            say("portalscope: check the trial schedule or use workspace show for manual grading", sys.stderr)
+            return 2
+        if "access" not in view:
+            say("portalscope: need at least two requested methods from fetch, fetch-guided and mcp", sys.stderr)
+            return 2
+        summary = view["access"]
+        if args.json:
+            print(json.dumps(summary if args.details else access.counts_only(summary), indent=2))
+        else:
+            lines = access.inspect(summary) if args.details else access.describe(summary)
+            print("\n".join(lines))
+        return 0
     if args.command == "compare":
         try:
             if len(args.common_with) > compare_runs.MAX_ALSO:

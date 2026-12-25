@@ -77,6 +77,34 @@ def exercise(binary, platform):
             assert call("show", first)["run"]["view"]["platform"] == platform
             compact = call("show", first, "--compact")["run"]
             assert compact["publisher"]["kind"] == "scan"
+            assert compact["failedChecks"] == compact["checks"]["fail"]
+            baseline = result["steps"][-1]["id"]
+            named = call("save-evaluation", baseline, "Fixture evaluation")["id"]
+            plan = call("evaluate", named, "--local", url, "--dry-run")
+            result_named = call("evaluate", named, "--request-id", plan["request_id"],
+                                "--approve", plan["approval"], "--local", url, "--compact")
+            repeated = result_named["id"]
+            assert result_named["baseline"] == baseline and result_named["run"]["evaluationRun"] == named
+            assert call("evaluations")["evaluations"][0]["runs"] == [repeated]
+            decision = call("regression", repeated, "--min-coverage", "100", "--max-losses", "0", "--gate", "--save")
+            assert decision["decision"] == "within-limits" and decision["platform"] == platform.upper()
+            assert [m["matched"] for m in decision["methods"]] == [2, 2]
+            questions, = call("list", "--kind", "questions", "--compact")["runs"]
+            assert questions["id"] == result["steps"][1]["id"]
+            checks = call("evaluations", "--compact")["reports"]
+            assert checks == call("list", "--kind", "report", "--compact")["reports"]
+            assert checks[0]["check"]["repeat"] == repeated and checks[0]["check"]["platform"] == platform.upper()
+            assert "claims" in call("capabilities")["specialists"]["evidence"]
+            call("retire-evaluation", named, "--confirm", named)
+            assert "Maximum losses 0" in call("saved-report", decision["report_id"])["content"]
+            assert not call("evaluations")["evaluations"]
+            change = call("compare", baseline, repeated, "--compact")["delta"]
+            assert change["outside"] == [0, 0]
+            assert all(x["movement"]["lost"] == x["movement"]["gained"] == 0 for x in change["conditions"])
+            snapshot = call("report", repeated, "--baseline", baseline, "--save")
+            assert "0 gained · 0 lost" in snapshot["content"]
+            assert any(r["id"] == snapshot["report_id"] and r["title"] == "Agent test comparison"
+                       for r in call("list", "--compact")["reports"])
             assert "Publisher optimization" in call("report",first)["content"]
             assert compact["platform"] == platform and compact["requests"] and url not in str(compact)
             worker = subprocess.Popen([*command, "worker", "--local", url], cwd=directory, env=env,

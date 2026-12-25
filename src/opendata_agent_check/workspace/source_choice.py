@@ -293,6 +293,22 @@ def compare(before, after):
                 changed=[] if why else [k for k in METRICS if v["score"][k] != w["score"][k]])
 
 
+def result_label(row):
+    """Describe the recorded evidence separately from answer format."""
+    if source_tools.catalogue_issue(row):
+        return "Catalogue access failed"
+    score = (row.get("view") or {}).get("score")
+    if not isinstance(score, dict) or not all(type(score.get(k)) is bool for k in METRICS):
+        return "Source score unavailable"
+    if score["supported"]:
+        return "Supported answer"
+    if score["factual"]:
+        return "Correct count, wrong format" if score["receipt"] else "Correct count without target evidence"
+    if not score["format"]:
+        return "Invalid or missing answer format"
+    return "Wrong count" if score["receipt"] else "Unsupported answer"
+
+
 def summary(row, baseline=None, delta=None):
     lines = ["# Independent source choice", "A curated catalogue, a single source choice and a verified row count.",
              "No open browsing or second choice. One observation cannot establish a publisher effect."]
@@ -315,6 +331,7 @@ def summary(row, baseline=None, delta=None):
         if run["state"] != "finished":
             lines.append("Incomplete trial. No grade." if v.get("started") else "No verified trial. No grade.")
             continue
+        lines.append("Result · " + result_label(run))
         lines.append(f"Random choice would select the target 1 in {v['size']} times.")
         if v["collision"]:
             lines.append("Another candidate has the same count. A correct number alone cannot identify the source.")

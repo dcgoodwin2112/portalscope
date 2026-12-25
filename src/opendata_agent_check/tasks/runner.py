@@ -157,6 +157,9 @@ class TaskRun:
                 continue
             result.questions.append(Admitted(question.id, question.template, "asked", None, mark))
             asked.append((question, key))
+            if question.template in ("minimum", "maximum") and hasattr(self.trace, "track_table"):
+                # Admission has already read this complete table. Never issue a tracking request.
+                self.trace.track_table(len(result.questions), question, source)
         if self.adapter is not None:
             # What robots.txt did to this run's own API requests: from here no server is asked to go there for it.
             self.fetcher.portal_api_disallowed = self.fetcher.portal_api_disallowed or access.api_disallowed(self.run)

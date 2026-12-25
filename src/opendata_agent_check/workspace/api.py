@@ -6,16 +6,32 @@ import time
 
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
-from . import selection, source_tools
+from . import evaluations, regression, selection, source_tools
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
+
+
+SPECIALISTS = {
+    "discovery": ["discover"],
+    "procurement": ["procurement", "payments"],
+    "source": ["find-source", "optimize"],
+    "impact": ["impact"],
+    "guidance": ["guidance"],
+    "evidence": ["review", "claims", "grant-case", "compare-three"],
+    "plans": ["export", "plan", "run"],
+}
 
 
 def header(record):
     view = record["view"] or {}
     return {k: record[k] for k in ("id", "seq", "state", "label", "started", "settings", "imported", "elapsed")} | {
         "diagnostic": scan_diagnostic(record),
+        **({"failedChecks": sum(x["status"] == "fail" for x in view["rows"])}
+           if not record.get("kind") and view.get("rows") else {}),
+        **({"sourceResult": source_choice.result_label(record)}
+           if record.get("kind") == "source" and record["state"] == "finished" else {}),
         "targeted": bool((record.get("selection") or {}).get("targeted")),
         "configuration": record.get("configuration", ""),
+        **({"evaluationRun": record["evaluationRun"]} if record.get("evaluationRun") else {}),
         "manualPrompt": (view.get("tasks") or {}).get("manual_prompt"),
         "nativeNote": next((j["metadata"].get("enhanced") for j in view.get("journeys", [])
                             if j.get("metadata")), None),
@@ -34,6 +50,19 @@ def public(record):
     if advice := publisher.recommendation(data):
         data["publisher"] = advice
     if record.get("kind") == "agent":
+        # Include setup in sent totals. Task usage separately records budget charges.
+        sent = [r for r in data["requests"] or [] if r["sent"]]
+        protocol = sum((r.get("purpose") or "").startswith("mcp:") for r in sent)
+        data["requestsSent"] = dict(portal=len(sent) - protocol, mcp=protocol)
+        from . import pagination, targets
+        if hints := pagination.summary(record):
+            data["pagination"] = hints
+        if tracked := targets.summary(record):
+            data["targetVisibility"] = tracked
+        if visibility := experiments.mcp_visibility(record):
+            data["mcpVisibility"] = visibility
+        if summary := experiments.access_summary(record):
+            data["access"] = summary
         if checks := payments.grouped(record):
             data["grouped"] = checks
         data["reviewEvidence"] = reports.review_evidence(record)
@@ -55,6 +84,11 @@ class Actions:
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
+                            regression=self.regression,
+                            saveEvaluation=partial(evaluations.save, workspace),
+                            retireEvaluation=partial(evaluations.retire, workspace),
+                            evaluationPlan=partial(evaluations.preview, workspace),
+                            runEvaluation=partial(evaluations.launch, workspace),
                             start=workspace.start, stop=workspace.stop, index=self.index, read=self.read,
                             edit=self.edit, remove=self.remove, preview=self.preview, report=self.report,
                             deleteReport=self.delete_report, generate=partial(experiments.generate, workspace),
@@ -137,11 +171,21 @@ class Actions:
         with self.w.lock:
             draft = self.w.draft
             building = dict(id=draft.id, source=draft.source) if draft and draft.id == self.w.active else None
+            named = evaluations.listing(self.w)
+            active = {e["id"]: e["baseline"] for e in named}
+            library = []
+            for record in self.w.reports.values():
+                entry = reports.list_entry(record)
+                regression.describe(record, entry, active)
+                entry["missingSources"] = [key for key in entry["sources"] if key not in self.w.records]
+                library.append(entry)
             return dict(attachCLI=getattr(self, "attach_cli", False), procurement=payment_live.capabilities(self.w),
                         discovery=discovery.capabilities(self.w), models=self.w.models, sites=list(map(str, self.w.sites)),
+                        mcp=[grant.describe() for grant in self.w.mcp.values()],
                         active=None if building else self.w.active, building=building,
+                        evaluations=named, specialists=SPECIALISTS,
                         runs=[header(row) for row in self.w.records.values()],
-                        reports=[{k: r[k] for k in ("id", "created", "sources")} for r in self.w.reports.values()])
+                        reports=library)
 
     def read(self, id, baseline="", cursor=None, models=False):
         with self.w.lock:
@@ -226,6 +270,8 @@ class Actions:
     def remove(self, id):
         with self.w.lock:
             record = self.w.lookup(id)
+            if any(id in (r["id"], e["source"]) for r, e in evaluations.entries(self.w)):
+                raise Problem("Retire the named evaluation before removing its baseline or questions.")
             if record["imported"] or id == self.w.active:
                 raise Problem("Only inactive workspace runs can be removed.")
             if self.w.draft and self.w.draft.source == id and self.w.active == self.w.draft.id:
@@ -260,6 +306,8 @@ class Actions:
 
     def preview(self, id, baseline="", persist=False, models=False):
         with self.w.lock:
+            if baseline == id:
+                raise Problem("Select two distinct runs.")
             data = self.read(id, baseline, models=models)
             if models and not data["delta"]["comparable"]:
                 raise Problem("No paired model report. " + ", ".join(data["delta"]["why"]))
@@ -280,12 +328,27 @@ class Actions:
             lines.extend(publisher.lines(data["run"],data.get("delta")))
             if not persist:
                 return reports.render(lines)
-            key = secrets.token_hex(8)
-            record = dict(id=key, report=True, created=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
-                          sources=[baseline, id] if baseline else [id], lines=lines)
-            save(self.w.root / (key + ".json"), record)
-            self.w.reports[key] = record
-            return {"id": key}
+            return {"id": self._snapshot(lines, [baseline, id] if baseline else [id])}
+
+    def _snapshot(self, lines, sources, *, check=None):
+        key = secrets.token_hex(8)
+        record = dict(id=key, report=True, created=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+                      sources=sources, lines=lines)
+        if check is not None:
+            record["check"] = check
+        save(self.w.root / (key + ".json"), record)
+        self.w.reports[key] = record
+        return key
+
+    def regression(self, id, min_coverage, max_losses, persist=False):
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save a report.")
+        with self.w.lock:
+            result = regression.assess(self.w, id, min_coverage, max_losses)
+            if persist:
+                check = regression.snapshot(result, self.w.lookup(id)["evaluationRun"])
+                result["report_id"] = self._snapshot(regression.lines(result), [result["baseline"], id], check=check)
+            return result
 
     def report(self, id):
         with self.w.lock:

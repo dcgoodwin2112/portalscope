@@ -138,7 +138,7 @@ Options beyond `check`'s:
 | `--reply-tokens N` | The most one reply of the model may be (default 4,096; 256 to 16,384). A reply the provider ends at it ends its trial as `limit (output-tokens)`. The provider is asked to keep to it and is not checked: a scripted model is not held to it. Each request reserves it against the run's allowance, so `--max-tokens` must be at least 5,904 more, and never under 10,000 (what a request is shown can need more than that). A longer reply takes longer, and a request's 60 seconds do not grow with it: at 50 to 80 tokens a second a reply over about 4,000 tokens is a `provider-error (timeout)`, so raise it only for a model fast enough. Sent as `max_tokens`: where a provider or endpoint answers HTTP 400 to the value, or to the name, each such trial is recorded `provider-error (bad-request)`. A request that was refused is counted against the run's allowance as it was reserved (the reply limit and what it was shown), so a run of such trials ends `tokens` sooner than its allowance suggests. Runs with different values are not compared as one model |
 | `--max-requests N` | Portal request budget (default 240) |
 | `--mcp-max-calls N`, `--mcp-max-requests N` | The most MCP tool calls (default 120; up to 1,000), and the most requests written to the server, setup and teardown included (default 160; up to 1,200). Connections are capped at twice the request cap. A run of several attempts needs more than the defaults: see [validation.md](validation.md) |
-| `--track-data FILE` | With `--trace`, count complete rows and optionally values in a prepared fetch preview. See [Tracking data visibility](#tracking-data-visibility). |
+| `--track-data FILE` | With `--trace`, count complete rows and optionally values in a prepared fetch or MCP preview. See [Tracking data visibility](#tracking-data-visibility). |
 | `--track-guidance FILE` | With `--trace`, measure a public phrase in fetch results or label an explicit control. See [Tracking one example](#tracking-one-example). |
 | `--trace` | Also write `trace.jsonl`: what was said in each trial ("A trace", below). Off by default |
 | `--price-in`, `--price-out` | Per million tokens. With both, an estimate of spend is printed. The tool ships no prices |
@@ -189,7 +189,7 @@ One HTML file with no script and no outside resource: each question, its trials,
 To measure how much of one table fits into an agent’s input, add
 `--trace --track-data data.json` to a `portalscope tasks` command. The file
 is a local UTF-8 JSON object of at most 4,096 bytes. Substitute the exact
-CKAN resource ID or DKAN distribution ID used in the fetch URL.
+CKAN resource ID or DKAN distribution ID used in the fetch URL or MCP resource argument.
 
 ```json
 {"table_id":"81c04378-5c73-44b9-ab24-c78559b3e8e4","column":"amount_usd"}
@@ -248,10 +248,23 @@ Neither event establishes what the model used to answer.
 
 ### Measurement limits
 
-Only direct and guided fetches to CKAN `datastore_search` and DKAN
+For MCP, a successful profile reading of `query_rows` or `sample_rows`
+for the configured resource can carry `mcp_page`. Each measurement needs
+a linked, answered request. The formatter fits whole rows into the
+message. Compare `rows` returned with `rows_kept` after formatting.
+For the optional column, `values_kept`, `missing` and `nulls` describe
+only those retained rows. Zero, false and empty strings are values.
+The server may supply a `total` or mark a response `partial`. A sample
+or the absence of a warning cannot prove complete coverage. Use
+`observe --include-trace` with the request log. A shortened excerpt may
+prevent recounting, and the tracking configuration stays external.
+Treat the counts as recorded observations. Generic JSON fallbacks,
+errors and ambiguous or masked readings may have no measurement.
+
+For native access, only direct and guided fetches to CKAN `datastore_search` and DKAN
 `datastore/query` qualify. The tracker checks one sent GET for the selected
 table. It measures complete HTTP 200 `application/json` results in the
-fetch tool’s prepared representation. SQL and MCP calls do not qualify.
+fetch tool’s prepared representation. SQL calls do not qualify.
 Other query parameters, including distinct or grouping options, can make
 scope unknown. A masked result or an unsupported layout can leave counts
 unknown. Missing measurements never establish zero. The fetch tool can

@@ -158,13 +158,25 @@ def project(check_dir=None, task_dir=None, include_trace=False, grant_source=Non
     if include_trace:
         from .replay import attach
         trace = tracepage.read(task_dir)
-        result["tasks"] = tasks(trace["results"])
+        document = trace["results"]
+        result["tasks"] = tasks(document)
         attach(result["tasks"], trace)
         if grant_source is not None:
             twin.attach(result["tasks"], trace, grant_source)
     elif task_dir:
-        result["tasks"] = tasks(compare.load(task_dir, "agent tests"))
+        document = compare.load(task_dir, "agent tests")
+        result["tasks"] = tasks(document)
     if task_dir:
+        from .. import access
+        try:
+            if document["tasks"].get("manual_prompt"):
+                # Only the workspace has the grading labels needed to exclude all manual slots.
+                raise ValueError("workspace grading required")
+            if summary := access.offline(result["tasks"]):
+                result["tasks"]["access"] = summary
+        except ValueError:
+            # A historical replay can still explain why the underlying evidence is inconsistent.
+            result["tasks"]["accessUnavailable"] = True
         guidance.summarize(result["tasks"])
     return result
 

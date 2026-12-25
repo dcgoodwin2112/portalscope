@@ -536,6 +536,57 @@ function journey(trials, row, q) {
         state.proof && "Excerpts are untrusted · REDACTED marks masked text"), "sub muted legend");
 }
 
+function accessCards(a){
+    const box = $("table");
+    add(box, "h3", "Access methods · "+a.matched+" of "+a.planned+" planned attempts matched");
+    add(box, "p", a.scripted ? "Scripted exercise" : "Single model run", "cap");
+    add(box, "p", a.matched ? "Same question and attempt across all requested methods. A no-answer outcome counts as completed." :
+        "No shared completions. Scores withheld.", "sub muted");
+    const group = add(box, "div", null, "cards");
+    for (const m of a.methods) {
+        const card = add(group, "div", null, "card");
+        add(card, "span", labels[m.method], "cap");
+        if (!m.available) {
+            add(card, "b", "Unavailable or never reached");
+            continue;
+        }
+        if (a.matched) {
+            add(card, "strong", m.correct+" of "+a.matched);
+            add(card, "span", "correct · "+m.wrong+" wrong · "+m.no_answer+" no answer");
+            if (m.gained !== undefined) add(card, "span", m.gained+" gained · "+m.lost+" lost · "+m.tied+" tied vs Direct");
+            const d = m.delivery;
+            add(card, "span", d.unknown === a.matched ? "Tool delivery unknown" : "Tool data · "+d.sent+" sent · "+d.returned_only+" returned only · "+d.none+" without data · "+d.unknown+" unknown", "muted");
+        }
+        if (m.outside_correct) add(card, "span", m.outside_correct+" correct outside the match", "muted");
+    }
+    for (const m of a.methods) {
+        if (Object.keys(m.stops || {}).length) add(box, "p", labels[m.method]+" cut short · "+
+            Object.entries(m.stops || {}).map(([k,v])=>human(k)+" "+v).join(" · "), "sub muted");
+    }
+    if (a.changes?.length) {
+        add(box, "h3", "Changed outcomes vs Direct");
+        for (const c of a.changes) {
+            const desc = "Q"+c.question+" · Attempt "+c.attempt+" · Direct "+human(c.direct.outcome)+
+                " → "+labels[c.method]+" "+human(c.alternative.outcome)+" · "+human(c.movement);
+            const inspect = add(box, "button", desc);
+            inspect.type = "button";
+            inspect.onclick = () => {
+                const row = tasks.rows.find(r => r.question===c.question-1 && r.attempt===c.attempt && r.condition===c.method);
+                if (!row) return;
+                pause();
+                state.question = c.question-1;
+                state.attempt = c.attempt;
+                state.pin = null;
+                choose(row);
+                render();
+                $("title").tabIndex = -1;
+                $("title").focus();
+                $("title").scrollIntoView({block:"center"});
+            };
+        }
+    }
+    if (a.matched) add(box, "p", "Sent counts matched attempts with a successful tool preview delivered to a later turn. Previews can be partial. Delivery cannot establish use.", "sub muted");
+}
 function showTasks() {
     const {questions, rows, conditions, limits} = tasks;
     const q = questions[state.question];
@@ -587,6 +638,8 @@ function showTasks() {
         const total = tasks.totals.find(t => t.question === trial.question && t.condition === trial.condition);
         add($("detail"), "p", "All attempts · "+totalLine(total), "muted");
     }
+    if (tasks.access) accessCards(tasks.access);
+    if (tasks.accessUnavailable) add($("table"), "p", "Access comparison unavailable. Check the schedule or open manual grading in its workspace.", "muted");
     if (attempts.length) guidanceTable();
     add($("table"), "div", "Selected question  /  tool calls and model usage including the judge", "cap");
     trials.forEach(row => {

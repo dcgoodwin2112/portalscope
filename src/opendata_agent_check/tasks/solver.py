@@ -130,6 +130,11 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
             text += "\n\n" + context
             shown_chars += count
     history = [{"role": "user", "text": text}]
+    prefixes = getattr(tools, "prefixes", None) if condition == "alone" else None
+    if prefixes:
+        # Each checkpoint reuses the original question. No reply or grade goes into the next request.
+        shown_chars += sum(map(len, prefixes))
+        history = [{"role": "user", "text": text + "\n\n" + prefixes[0]}]
     definitions = tools.definitions()
     names = {definition["name"] for definition in definitions}
     issued, pending = 0, []  # pending: the trace's entries for results the model has not yet been sent
@@ -168,9 +173,14 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
             trace.shown(pending)  # the request that carried them was written
             trace.reply(trial.turns, reply)
         pending = []
+        if prefixes:
+            tools.checkpoint(trial.turns, reply)
+            if trial.turns < len(prefixes):
+                history = [{"role": "user", "text": text + "\n\n" + prefixes[trial.turns]}]
+                continue
         if reply.stop == "length":
             return end("limit", "output-tokens")  # cut short: "ANSWER: 7" may have been on its way to "70"
-        if fixed and reply.calls:
+        if (fixed or prefixes) and reply.calls:
             return end("limit", "tool-calls")  # No follow-up or tool execution in a fixed correction trial.
         if not reply.calls:
             if (key.kind == "manual" and reply.stop == "end" and trial.turns < limits.turns

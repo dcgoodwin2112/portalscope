@@ -94,8 +94,7 @@ async function sourceDetail(id, baseline, my){
   const {run:r,delta,before}=await api("read",{id,baseline});
   if(my!==epoch)return;
   const s=r.settings,v=r.view||{},finished=r.state==="finished";
-  const verdict=finished?(r.catalogueIssue?"Catalogue access failed":v.score.supported?"Supported answer":v.score.factual&&!v.score.receipt?"Correct count without target evidence":
-    v.score.factual?"Correct count, wrong format":"Unsupported answer"):active(r)?"Testing source choice":v.started?"Incomplete trial":"Trial did not start";
+  const verdict=finished?(r.sourceResult||(v.score.supported?"Supported answer":"Review source evidence")):active(r)?"Testing source choice":v.started?"Incomplete trial":"Trial did not start";
   const yes=b=>html`<b class="${b?"ok":"warn"}">${b?"Yes":"No"}</b>`;
   const milestones=finished?[
     ["Valid catalogue request",v.stage!=="start"],

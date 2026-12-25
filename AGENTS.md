@@ -21,11 +21,15 @@ Keep execution, grading, disclosure and matched cohorts in shared Python.
 
 ## Development workflow
 
-20 December 2026 · One process for the CLI, dashboard and offline viewer.
+24 December 2026 · One process for the CLI, dashboard and offline viewer.
 [REVIEWERS.md](REVIEWERS.md) assigns roles. Start with the relevant plan
 and a short [phase record](phases/template.md) for substantial work. Name
 the driver, base revision, risk level, file ownership and acceptance examples.
-Continue through agreed work without waiting between steps.
+Codex drives integration, Claude Fable 5.2 is the primary reviewer and
+Claude Opus 5.6 is the tertiary reviewer. Either Claude partner may
+author isolated work. Record assignments and use another reviewer for
+each authored component. Continue through agreed work without waiting
+between steps.
 
 | Level | Scope | Independent work |
 |---|---|---|
@@ -78,9 +82,13 @@ Use the independent review and analysis process in REVIEWERS.md.
 Honor the owner's current scope. Without authorization, park external
 requests, paid or real-model runs, new dependencies, changes to project
 scope, publishing, releases, visibility changes and destructive Git work.
-Record the reason in DECISIONS.md and continue independent work. Approval
-for the collaboration pilot covers Fable review of scoped project material.
-It does not authorize benchmark inference or disclosure of private data.
+Record the reason in DECISIONS.md and continue independent work.
+
+Use the owner's actual authorization for external reviews and pushes.
+This file grants no sharing permission. Keep scoped approvals private.
+Model inference requires its own authorization. Follow the disclosure
+check in REVIEWERS.md before sharing any technical material.
+
 Only the coordinator controls shared portal fixtures and LM Studio.
 Keep local changes local unless external delivery is authorized.
 

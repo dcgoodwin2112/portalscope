@@ -70,21 +70,48 @@ def _card(facts, call, header, scripted):
                    f"{facts['kept']:,}/{facts['length']:,} characters"]
         if facts["kept"] < facts["length"]:
             summary.append("Preview clipped")
+    stages.append(_delivery(call, scripted))
+    delivery = stages[-1]
+    if summary[0] != scope:
+        summary.insert(0, scope)
+    summary = " · ".join([*summary, delivery["value"]])
+    # Carry the full sequence into the CLI, noscript and Evidence, keeping Compare concise.
+    evidence = [stages[0]["title"], requested, request, summary, stages[1]["detail"],
+                stages[2]["detail"], f"Field limit {header['field_limit']:,} characters",
+                stages[3]["title"], stages[3]["detail"]]
+    return dict(steps=stages, summary=summary, evidence=" · ".join(evidence), limit=header["field_limit"])
+
+
+def _delivery(call, scripted):
     delivery = {"confirmed": ("Reply recorded", f"Turn {call['turn'] + 1} followed this result."),
                 "unconfirmed": ("Reply unconfirmed", "The request was written but no later reply was recorded."),
                 "unsent": ("Result not sent", "The trial stopped before this result was passed on."),
                 "unknown": ("Delivery unknown", "The recording cannot establish dispatch.")}[call["dispatch"]]
     detail = ("Scripted run. The replies were fixed in advance." if scripted else
               "A reply cannot establish which data influenced the answer.")
-    stages.append(_stage(delivery[0], delivery[1], detail))
-    if summary[0] != scope:
-        summary.insert(0, scope)
-    summary = " · ".join([*summary, delivery[0]])
-    # Carry the full sequence into the CLI, noscript and Evidence, keeping Compare concise.
-    evidence = [stages[0]["title"], requested, request, summary, stages[1]["detail"],
-                stages[2]["detail"], f"Field limit {header['field_limit']:,} characters",
-                stages[3]["title"], stages[3]["detail"]]
-    return dict(steps=stages, summary=summary, evidence=" · ".join(evidence), limit=header["field_limit"])
+    return _stage(delivery[0], delivery[1], detail)
+
+
+def _mcp_card(page, call, header, scripted, shortened):
+    from ..tasks import mcp_visibility
+    kind = "MCP sample" if page["tool"] == "sample_rows" else "MCP page"
+    request = _count(page["limit"], "row") if "limit" in page else "Default limit"
+    offset = f"Offset {page['offset']}." if "offset" in page else "No offset requested."
+    response = f"Server reported {page['total']} total." if "total" in page else "No measured total."
+    kept, rows = page["rows_kept"], page["rows"]
+    detail = mcp_visibility.describe(page)
+    if shortened:
+        detail += " · Recorded before the saved excerpt was shortened"
+    if "values_kept" in page:
+        detail += " · Field selected by the external tracking file"
+    stages = [_stage(request, kind, offset),
+              _stage(_count(rows, "row"), "Server marked partial" if page["partial"] else "Returned by MCP",
+                     response + " This call alone cannot establish full coverage."),
+              _stage(f"{kept} of {rows}", "Complete rows in preview", detail, [kept, rows, "rows", "beyond cutoff"]),
+              _delivery(call, scripted)]
+    summary = detail + " · " + stages[-1]["value"]
+    evidence = " · ".join([kind, request, offset, summary, stages[-1]["title"], stages[-1]["detail"]])
+    return dict(steps=stages, summary=summary, evidence=evidence, limit=header["field_limit"])
 
 
 def attach(row, trial, view, header):
@@ -96,7 +123,14 @@ def attach(row, trial, view, header):
             if call["state"] == "ran":
                 call["dispatch"] = "unknown"
             continue
+        if "mcp_page" in step:
+            from ..tasks import mcp_visibility
+            call["measurement"] = mcp_visibility.preview(step["mcp_page"])
+            call["visibility"] = _mcp_card(step["mcp_page"], call, header, view["model"]["provider"] == "scripted",
+                                           "data" in step.get("cut", []))
         if "coverage" in step:
+            from .. import access
+            call["measurement"] = access.measured(step["coverage"], header, step["requests"])
             call["visibility"] = _card(step["coverage"], call, header, view["model"]["provider"] == "scripted")
 
 

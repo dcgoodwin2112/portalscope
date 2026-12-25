@@ -5,6 +5,7 @@ Each mutation is applied to a temporary copy of the test inputs, so the working
 tree is never changed and mutations run in parallel.
 """
 
+import ast
 import json
 import os
 import shutil
@@ -53,20 +54,64 @@ def check(mutation):
         return "killed" if run_tests(tmp, mutation.get("tests", [])) != 0 else "SURVIVED"
 
 
+def importing_tests(modules):
+    """Follow static imports of shared fixtures defined inside other test modules."""
+    users = {}
+    for path in (ROOT / "tests").rglob("*.py"):
+        owner = ".".join(path.relative_to(ROOT).with_suffix("").parts)
+        for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+            if isinstance(node, ast.Import):
+                sources = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                base = node.module or ""
+                if node.level:
+                    prefix = owner.split(".")[:-node.level]
+                    base = ".".join([*prefix, base]).rstrip(".")
+                sources = [base, *(base + "." + alias.name for alias in node.names)]
+            else:
+                continue
+            for source in sources:
+                users.setdefault(source, set()).add(owner)
+    pending = list(modules)
+    while pending:
+        for owner in users.get(pending.pop(), ()):
+            if owner not in modules:
+                modules.add(owner)
+                pending.append(owner)
+
+
 def changed_since(ref, mutations) -> set:
     """Ids of the mutations a change since `ref` can have affected: those of a
     source file that changed, those whose tests changed, and those that are new
     or were rewritten."""
     git = lambda *args: subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    files = set(git("diff", "--name-only", ref).split())
+    files = set(git("diff", "--name-only", "--no-renames", "-z", ref, "--").split("\0"))
+    files.update(git("ls-files", "--others", "--exclude-standard", "-z", "--", "src", "tests", "tools").split("\0"))
+    # unittest accepts modules, classes and methods. Match at a dotted
+    # boundary so editing test_a.py does not also select test_ab.
+    modules = {name[:-3].replace("/", ".") for name in files if name.endswith(".py")}
+
+    def affected(test):
+        return any(test == module or test.startswith(module + ".") for module in modules)
+
     try:
         before = {m["id"]: m for m in json.loads(git("show", f"{ref}:tests/mutations.json"))}
     except (subprocess.CalledProcessError, ValueError):
         before = {}
-    tests_changed = any(name.startswith("tests/") for name in files)
+    inputs = {name for name in files if name.startswith("tests/") and name != "tests/mutations.json"}
+    # Shared fixtures, package initializers and helpers can affect any named group.
+    if any(not Path(name).match("test_*.py") for name in inputs):
+        return {m["id"] for m in mutations}
+    tests_changed = bool(inputs)
+    if tests_changed:
+        try:
+            importing_tests(modules)
+        except (SyntaxError, OSError):
+            # A partial dependency graph is unsafe for incremental checks.
+            return {m["id"] for m in mutations}
     return {m["id"] for m in mutations if m["file"] in files or before.get(m["id"]) != m
             # no tests named means the whole suite: any change under tests/ can have affected it
-            or (any(module.replace(".", "/") + ".py" in files for module in m["tests"]) if m.get("tests") else tests_changed)}
+            or (any(affected(test) for test in m["tests"]) if m.get("tests") else tests_changed)}
 
 
 def main(argv):
