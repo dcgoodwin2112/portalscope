@@ -1,9 +1,6 @@
 # Changelog
 
-## 0.11.0 · Development preview
-
-This is a source checkpoint for review. The previous published
-pre-release is [0.10.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.10.0).
+## [0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · GitHub pre-release
 
 ### For publishers
 
