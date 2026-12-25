@@ -839,6 +839,25 @@ class Terminal(unittest.TestCase):
             preview = self.call(*real,"--dry-run")
             self.assertEqual(preview["bounds"][0]["protocol"],"source-choice/3")
             self.call(*real,code=2)
+            from unittest.mock import patch
+            from opendata_agent_check.workspace import source_tools
+            reply = source_tools.providers.Reply(stop="tool",calls=(
+                source_tools.providers.Call("test-id","catalogue",{"private-key":"private-value"}),))
+            with patch.object(source_tools.Model,"complete",return_value=reply) as mock:
+                rejected = self.call(*real,"--consent",preview["approval"])["id"]
+            mock.assert_called_once()
+            denied = self.call("show",rejected,"--compact")["run"]
+            self.assertEqual(denied["catalogueIssue"]["code"],"extra-arguments")
+            self.assertFalse(denied["score"]["supported"])
+            advice = self.call("optimize",rejected)["publisher"]
+            self.assertEqual((advice["stage"],advice["titleEffect"]),("entry","untested"))
+            self.assertEqual(denied["publisher"]["stage"],"entry")
+            self.assertIn(advice["message"],self.call("report",rejected)["content"])
+            self.assertNotIn("private-value",str(advice))
+            self.assertEqual(self.call("optimize",rid)["publisher"]["stage"],"control")
+            report = self.call("report",rejected)["content"]
+            self.assertIn(denied["catalogueIssue"]["message"],report)
+            self.assertNotIn("private-value",str(denied)+report)
             self.call(*args,"--rotation",2,"--model","registered","--agent-model","registered",
                       "--consent",preview["approval"],code=2)
             structured = self.call(*staged)
@@ -900,6 +919,7 @@ class Terminal(unittest.TestCase):
         result = self.call("impact", file)["assessment"]
         self.assertEqual(result["decision"],"incomparable")
         self.assertEqual(result["groups"][0]["edit"]["assigned"],8)
+        self.assertIsNone(result["groups"][0]["edit"]["discovery"])
         self.assertFalse(self.portal.hits)
         rendered = self.call("impact", file, "--format","html","--save")
         self.assertIn("Publisher decision", rendered["content"])
@@ -914,7 +934,7 @@ class Terminal(unittest.TestCase):
 
     scenarios = {
         "impact": {"sourceImpact":"impact"},
-        "source_choice": {"findSource":"find-source"},
+        "source_choice": {"findSource":"find-source","read":"optimize"},
         "payment_diagnostics": {"procurement":"procurement","paymentStudy":"payments","report":"report","read":"show"},
         "optimization": {"start":"scan","read":"optimize","studyPlan":"plan","procurement":"procurement","report":"report"},
         "placement": {"procurement":"procurement","read":"compare","paymentStudy":"payments","report":"report"},

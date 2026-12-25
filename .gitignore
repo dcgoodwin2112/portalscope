@@ -9,3 +9,6 @@ build/
 smoke/
 results-*/
 v/
+
+# Local research snapshots, portal runtimes and credentials
+/private/

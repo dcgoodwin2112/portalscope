@@ -1309,3 +1309,115 @@ Settled by the owner on 2026-12-12: an opt-in transcript, not a timeline of what
   command without migrating workspace data or changing either portal.
 
 - **2026-12-20. Keep structured source choice opt-in.** Source-choice/3 uses two staged functions. A missing action, a wrong table and a provider fault require different handling. Leave the text default in place for providers without tool support. Require matching protocols for linked baselines and one method throughout each impact report. To reverse, disable new structured launches while retaining receipt validation and display for existing records. Keep the synthetic schema diagnostic separate from installed trials.
+
+- **2026-12-20. Compare title cues on equal-length cards.** Keep office and series names in every arm. Replace neutral wording with record type or inclusive ISO dates. Both facts remain in descriptions, so this measures the incremental effect of the title. Score the actual source even when counts tie. Reverse by retiring `tools.catalogue_cues` and its optional public-question override. Historical runs and installed behavior are unchanged.
+
+- **2026-12-20. Separate catalogue entry from title choice.** Use an isolated first-turn diagnostic and matched period tests on local synthetic data. Keep first-try results and never infer absence of a tool call from failure to validate it. Show fixed rejection reasons for new structured trials with no additional disclosure or retry. To reverse, disable new diagnostic recording, keep existing receipt validation and show the generic no-valid-request message. Prior experiments are frozen at their recorded revisions.
+
+- **2026-12-21. Distinguish filtering from agent choice.** Compare simulated shortlists against matched full lists. Keep a guaranteed-target diagnostic separate from deployable filters. Count removals against end-to-end support, preserve the called denominator and compare with blind policies. Retire the checkout command to reverse. No portal or workspace settings change.
+
+- **2026-12-21. Keep discovery diagnostics separate from grading.** A finished source test can explain its stage without testing an edit. Matched publisher reports use actual displayed indices, separate entry and selection and distinguish both-exposed pairs from the full decision. Suppress diagnostic details for either pool when the group is unreliable. Keep the existing seals and decision logic. To reverse, withdraw source advice and the added discovery fields and panels. No receipt migration is needed.
+
+- **2026-12-21. Keep ranking research separate from portal search.**
+  The calibrated field parser always ranks the target first. It cannot
+  establish general model discrimination. Competition lists require
+  the answer key. Keep all three research commands in the checkout,
+  with no change to workspace selection, grading or stored evidence.
+  Retire the commands to reverse. Use fresh protocols for held-out
+  language, real publisher edits or model-issued native searches.
+
+- **2026-12-21. Require a staging comparison before advising a description
+  edit.** Real native queries exposed nonempty wrong results and a
+  plausible no-edit alternative. No staging site, approved fields or
+  restoration authority have been supplied. Park external reads and
+  writes. The [proposal](phases/catalogue-staging.md) requires an
+  isolated copy, owner-approved wording and rollback verification.
+  Keep untreated controls to measure the practical edit including
+  timestamp changes. Defer an active control for a term-specific study.
+  Withdraw the proposal if the publisher cannot isolate the copy or
+  the wording would misdescribe its data.
+
+- **2026-12-21. Keep the description comparison local and distinguish
+  search rank from agent accuracy.** The owner approved disposable local
+  copies for the proposed edit. CKAN improved on both comparisons.
+  Exclude the initial DKAN attempt permanently after its automatic
+  timestamp change. Retain the new timestamp-checked study as exploratory
+  only. Reverse on each copy and verify public metadata, index and data
+  before disposal. Keep original sites unchanged. Revisit publisher
+  guidance after recency and wording controls and an agent test.
+
+- **2026-12-21. Require evidence of a retrieval gap before recommending
+  a description change.** In the [controlled local comparison](phases/description-discovery.md),
+  DKAN gained supported answers on a matching plural phrase. CKAN
+  gained first places for a fixed query while the agents already
+  answered everything. Keep both sets of measures. Preserve the
+  excluded stale-index CKAN attempt separately. The synchronized
+  follow-up is exploratory. Retain existing metadata by default and
+  revisit on held-out questions against a no-edit recovery option.
+  Reversal restored original text on the copies. Retire the lab
+  module and offline example together if this protocol is withdrawn.
+  No deployment or original-site rollback is required.
+
+- **2026-12-21. Keep recovery optional and score source mistakes.**
+  The [matched search study](phases/recovery-window.md) found
+  comparable support on the edited DKAN offices with a singular
+  retry or the topical edit. A general rewrite led to wrong reads,
+  and a longer CKAN list helped mainly with fixed broad queries.
+  Keep both controls in checkout research. Withhold installed
+  defaults and metadata automation pending held-out verification.
+  Revert the isolated lab changes and examples together if retired.
+  No installed settings or original portal records need reversal.
+
+- **2026-12-21. Verify scope before a read and keep recovery experimental.**
+  The [verification study](phases/verified-recovery.md) prevented
+  wrong selections on fixed queries when the target fell outside the
+  window. The check depends on synthetic public wording. A second
+  search with a larger limit can change which DKAN records appear.
+  Preserve the initial query and fail closed on inconsistent prefixes.
+  Reconsider after held-out source checks and ranking diagnostics.
+  The tools are checkout-only. Retire the study helpers and replay
+  together if withdrawn. No site or installed setting needs reversal.
+
+- **2026-12-21. Keep the [source-transfer experiment](phases/source-transfer.md) in the checkout.** The retry relies on a templated subject and scope. The verifier prevented wrong reads on constructed lists but rejected useful paraphrases. Use unchanged ranking for all primary results. Retain the secondary sort as a diagnostic only. Reverse by retiring the lab helpers or promoting an opt-in policy after independent confirmation. Preserve the frozen flags.
+
+- **2026-12-21. Keep the [correction and verification changes](phases/query-correction.md) as experiments.** Contract correction gains concentrated in one model and site. File checks require a trusted ledger. The paging patch needs a unique field on the actual index. Retain deployed defaults. Reverse after an authorized publisher test or remove the lab helpers and retain the study results.
+
+- **2026-12-21. Freeze a small CMS hospital aggregate snapshot.** Six paired national and state tables plus 15 catalogue-only alternatives allow source selection tests without repeated public traffic. Keep the original files, source links and credentials private. To change the selection, review a new manifest and revalidate both copies independently. The existing snapshot stays fixed.
+- **2026-12-21. Run the real-data portals sequentially.** Concurrent startup exhausted Docker memory. The checkout switch command stops one group before starting the other and requires full readback. Reverse only after a capacity check and explicit isolation tests. Parking both leaves the synthetic sites available.
+
+- **2026-12-21. Pair search phrases and separate subject probes.** Reuse each validated model phrase across local portals. This isolates query wording from ranking differences. Keep the post hoc short-subject diagnostic separate from independent scores. Only identical ordered inputs share a continuation within a pass. A new protocol can generate site-specific queries or independent continuations with separate usage and denominators.
+
+- **2026-12-21. Separate a search length request from actual truncation.** Keep the existing validator for paired model prompts so invalid calls stay visible. A separate no-retry prefix comparison measures length on eligible phrases. Shared query and selection inputs count once in usage. To test a hard length cap, freeze a new tool contract and compare it with the unchanged control on fresh questions. Keep these study records untouched.
+
+- **2026-12-21. Test two different search limits on the same fresh questions.** The clipped policy preserves the leading terms of an approved proposal. The word-field policy lets the agent choose the single word retained after a miss. Keep both in research commands. Neither changes installed search defaults. Freeze another matched control before transferring either to the workspace.
+- **2026-12-21. Keep unrelated transit hits visible.** The fixed negative probe matched two psychiatric entries on CKAN even though bus ridership is absent from the catalogue. Preserve the first preflight, accept only the independently verified order for this snapshot, and remove absence from accuracy on both portals. A new snapshot requires its own reviewed probe and expected results.
+
+- **2026-12-21. Treat source checking as experimental.** All six wrong structured choices were blocked, but 14 supported paths were also lost. The [local verification comparison](phases/cms-relevance.md) preserves separate decisions for invalid, uncertain and mismatched replies. No installed default change. Keep the current reader and revert the checkout-only tools if retiring the study.
+- **2026-12-21. Separate card edits and index changes.** Compare native saves on isolated cold copies. A CKAN no-change reindex shifted four ordered lists. Keep its original comparison invalid and use the two agreeing post-save controls for a separate diagnostic. Never pool it with DKAN. To return to the original catalogue park the copies and start the verified original lab.
+
+- **2026-12-21. Recommend searchable measure names and keep verifier defaults unchanged.** The [local replication](phases/cms-confirmation.md) repeated the discovery and supported-answer gains on both portals. Check rankings after publication and retain source verification. Gemma accepted four wrong CKAN sources on edited descriptions with the new verifier. Keep the combined check and malformed-only repair in research commands. Park the replica and revert the checkout changes to retire this experiment.
+- **2026-12-21. Preserve verified first choices in research.** The [matched study](phases/cms-first-search.md) improved support without new wrong choices. Keep the stricter prompt experimental because of lost correct sources. Confirm the exploratory deterministic checks separately. Roll back by reverting the phase branch changes. The original labs and installed defaults remain unchanged.
+- **2026-12-21. Retain outcome matching in research and hold the combined veto.** The [fresh comparison](phases/cms-outcomes.md) blocked eight wrong uses with outcome matching alone and preserved all supported answers. Low topic overlap rejected relevant readmission records. Keep the apparent fix exploratory pending a new matched test. Revert the checkout-only phase to retire it without changing installed policies.
+- **2026-12-21. Keep targeted search in the lab.** In the [paired study](phases/cms-targeted.md) all support gains came from GPT-OSS reporting missing files. Prefer outcome plus geography as the next comparator. The overlap exception tied that simpler rule on portal totals. Keep provenance for automatic status checks separate from agent answers. To retire this study, revert its checkout-only tools, tests and documentation and preserve the private archive. No installed change or publisher action is needed.
+- **2026-12-21. Preserve strict missing-file grades and keep procedure checks experimental.** The [matched comparison](phases/cms-file-procedure.md) fixed Gemma’s status label but left an invalid field citation. Global prompt changes also lost valid missing-cell answers. Prefer a separate fileless response contract for testing. To retire the study revert this branch’s checkout-only tools, tests and documentation and retain the private receipts. No installed or portal change is needed.
+- **2026-12-21. Keep the compact schema experimental and reject blanket source vetoes.** The [fixed-route study](phases/cms-status-scope.md) showed fewer correct labels despite more usable answers for Gemma. A second check cost 57 supported replies. Separate the reader’s file observation from the agent’s answer in future comparisons. Reverse by retiring the checkout-only study tools, tests and docs and keeping the private archive. No installed or portal changes require rollback.
+- **2026-12-21. Keep file observations separate and preserve verification defaults.** The [reader and warning study](phases/cms-notices.md) resolved 46 additional cases through local file notices. Neither model changed a flagged choice on the portal lists. A retrospective blanket acceptance of uncertain proposals would admit two wrong Broad records. Compare an evidence recheck and one bounded new search in research first. Retire this checkout-only study by reverting the phase tools, tests and docs while retaining the sealed archive. No portal or installed settings changed.
+- **2026-12-21. Keep the conflict hold and additional search experimental.** The [evidence recheck](phases/cms-recheck.md) recovered the right source for every attempted new keyword on familiar rankings. A deterministic screen also admitted incompatible sources on independent synthetic examples. Retain existing defaults. Test fresh local material with negative controls before adoption. Revert the checkout-only study tools, tests and documentation to retire this experiment. Preserve the private archives. No portal changes are required.
+- **2026-12-21. Preserve malformed-only repair as a research option.** The [unfamiliar catalogue](phases/unfamiliar-recovery.md) repeated Gemma’s answer gains, but forced repairs admitted incompatible records even after screening. The targeted search recovered every detected assigned conflict. It had no natural opportunity in this sample. Keep original installed defaults. Retire these checkout-only modules, tests and docs by reverting the phase commits, parking the separate local copies and preserving private receipts. No source portal rollback is necessary.
+- **2026-12-22. Reject the blanket scope check and keep prompt repair experimental.** The [competing-title study](phases/coverage-transfer.md) prevented wrong uses on missing targets but lost the same two age-specific answers in every group. Test explicit conflicts separately from unfamiliar wording. Measure missing candidates before changing selection. Revert the checkout-only study tools, tests and docs to retire this comparison. Preserve private receipts and keep the copied projects parked. Installed defaults and source portals remain unchanged.
+- **2026-12-22. Use the semantic check as the next local research comparator.** The [matched experiment](phases/semantic-recovery.md) stopped wrong uses on missing targets in every group and retained all supported answers. Subject fallback improved one repeated question. Defer general deployment until unfamiliar series are tested. Revert the checkout-only phase commits to retire this study. Keep the coverage copies parked and preserve both private archives. No installed behavior or source portal needs rollback.
+- **2026-12-22. Keep subject fallback unchanged and investigate grouping evidence.** On [unfamiliar records](phases/unseen-transfer.md), only Gemma benefited from semantic checking, with one age-range ambiguity. All remaining unsupported numbers involved missing breakdowns. The [exploratory fallback](phases/unseen-subject.md) changed no final selection. Preserve both as local research capabilities. Revert these checkout-only tools, tests and docs to retire the experiment, park the copies and retain private receipts. No source portal or installed defaults need rollback.
+
+- **2026-12-22. Validate answerable groups before adoption.** The [paired comparison](phases/grouping-evidence.md) preserved eight previously blocked choices and stopped 16 unsupported numbers. All gains were on a familiar panel. Keep the new rules in checkout research and count malformed value replies separately. The older 21 value statuses included six malformed replies. Retire this experiment by reverting its local research code and tests while keeping private receipts and the historical correction. No installed or source portal rollback is needed.
+
+- **2026-12-22. Preserve strict paired citations and keep the new verifier experimental.** The [grouped transfer study](phases/group-transfer.md) recovered multi-measure sources, but Gemma submitted 16 additional replies lacking full support. The reader now uses parallel arrays to satisfy the bounded source adapter. Preserve the original and corrected receipts separately. Retire the study by reverting its checkout-only modules and documentation while retaining the private evidence. No original portal or installed settings need rollback.
+
+- **2026-12-22. Keep field lists and diagnostic rechecks experimental.** In the [citation study](phases/citation-recovery.md) GPT-OSS lost citations on two recurring questions and Gemma gave more numbers on incomplete files. A neutral retry tied targeted support on the new questions. Test field semantics before expanding retries. Retire this study by reverting its checkout-only tools, tests and documentation, keeping the separate copies stopped and preserving the private evidence. Original portals and installed defaults remain unchanged.
+
+- **2026-12-22. Keep column hints and the first-answer guard experimental.** The [matched column study](phases/column-study.md) improved field selection with descriptive labels. The guard blocked correct recoveries and still allowed a prior-year result. Preserve model refusals separately from host decisions and test row-level checks next. Retire this experiment by reverting the checkout-only study changes, leaving the copies parked and retaining the private receipts. No installed settings or original portal data need rollback.
+
+- **2026-12-22. Prefer evidence checks for annual pairs in local research.** In the [row study](phases/row-evidence.md), row verification retained all 51 supported recoveries and first answers and blocked all 29 numerical submissions on incomplete inputs. Separate strict JSON decisions falsely refused 24 complete inputs. Keep constrained decisions diagnostic, expose holds separately, and challenge the narrow verifier before adoption. Roll back by retiring the checkout-only modules, tests and docs while preserving private receipts and leaving the copies parked. Original portals and installed defaults were unchanged.
+
+- **2026-12-22. Keep reference repair experimental.** In the [citation recovery study](phases/reference-recovery.md), locked claims and strict schema improved Gemma citations on the archive only. The two fresh correct holds involved a single question. GPT-OSS had no recovery opportunity. Keep neutral rechecking and evidence verification as local controls. Separate response parsing from citation choice before another comparison. Roll back by retiring the checkout-only modules, tests and documentation while preserving the private receipts and parked copies. No installed defaults, original portal data or external sites changed.
+
+- **2026-12-22. Close 0.11 locally and retain existing defaults.** The [verification studies](phases/verification-close.md) found no supported gains from one-fence parsing or numeric-only fields. The matched follow-up exposed order-sensitive Gemma answers and GPT-OSS refusals under one structured template. Keep these checks in the checkout lab. Show lost and gained answers separately in future work. Begin the [Observatory workflow review](phases/observatory-review.md) ahead of 0.12. Keep 0.11i deferred. The [validation record](phases/0.11-validation.md) separates local checks from release gates. To roll back, retire the new research commands and tests and restore the prior guide and plan from 3e1b3e2. Preserve the sealed archives. No portal or model configuration changed.

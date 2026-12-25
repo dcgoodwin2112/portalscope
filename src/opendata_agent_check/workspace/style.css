@@ -332,3 +332,12 @@ progress.d-bad::-webkit-progress-value{background:var(--o)}progress.d-bad::-moz-
 .source-steps .passed strong{color:var(--a)}
 .source-steps .missed strong{color:var(--o)}
 @media(max-width:780px){.source-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.discovery-diagnostic details{border-top:1px solid var(--e);padding-top:13px}
+.discovery-breakdown{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:30px;margin:20px 0}
+.discovery-breakdown h3{margin-bottom:10px}
+.discovery-breakdown meter{display:block;width:100%;height:12px;accent-color:var(--a)}
+.stage-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;margin-top:5px}
+.stage-total span{color:var(--mut);font-size:14px}
+.stage-total b{color:var(--a)}
+@media(max-width:950px){.discovery-breakdown{grid-template-columns:1fr;gap:18px}}

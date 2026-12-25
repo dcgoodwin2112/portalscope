@@ -176,7 +176,7 @@ def execute(api, a, emit):
     if a.op == "optimize":
         advice = api.read(a.id)["run"].get("publisher")
         if not advice:
-            raise Problem("Choose a finished portal check or supported native discovery study.")
+            raise Problem("Choose a finished portal check, source test or supported native discovery study.")
         if a.candidate is None:
             return dict(id=a.id,publisher=advice)
         for p in advice.get("proposals",[]):

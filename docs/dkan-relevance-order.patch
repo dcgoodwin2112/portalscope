@@ -1,0 +1,10 @@
+--- a/modules/dkan_metastore/modules/dkan_metastore_search/src/QueryBuilderTrait.php
++++ b/modules/dkan_metastore/modules/dkan_metastore_search/src/QueryBuilderTrait.php
+@@ -157,4 +157,7 @@
+     if (empty($sorts)) {
+       $query->sort('search_api_relevance', Query::SORT_DESC);
++      if (in_array('nid', $fields, TRUE)) {
++        $query->sort('nid', Query::SORT_ASC);
++      }
+     }
+     foreach ($sorts as $index => $sort) {

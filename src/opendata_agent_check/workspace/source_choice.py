@@ -165,18 +165,19 @@ def seal(key, settings, view):
     return selection.digest([contract, key, settings, {k:v for k,v in view.items() if k != "proof"}])
 
 
+def verified(row):
+    try:
+        s, v = row["settings"], row["view"]
+        return (s.get("protocol") in (VERSION, ROTATED, STRUCTURED)
+                and (s["protocol"]==STRUCTURED) == (s.get("method")=="structured")
+                and v.get("proof") == seal(row["id"], s, v))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
 def restore(row):
-    if row["state"] == "finished":
-        v = row.get("view") or {}
-        try:
-            s = row["settings"]
-            valid = (s.get("protocol") in (VERSION, ROTATED, STRUCTURED)
-                     and (s["protocol"]==STRUCTURED) == (s.get("method")=="structured")
-                     and v.get("proof") == seal(row["id"], s, v))
-        except (KeyError, TypeError, ValueError):
-            valid = False
-        if not valid:
-            row.update(state="failed", error="Source test changed. Run the test again.", view=None)
+    if row["state"] == "finished" and not verified(row):
+        row.update(state="failed", error="Source test changed. Run the test again.", view=None)
 
 
 class FixedModel(providers.OpenAICompatible):
@@ -251,6 +252,28 @@ METRICS = dict(source="Target chosen", receipt="Target count delivered", factual
                format="Required format", supported="Supported answer")
 
 
+def reviewable(view, identity):
+    """Only explain complete, internally consistent receipts with a known target."""
+    try:
+        p, records, size = view["target"], view["records"], view["size"]
+        if (view.get("complete") is not True or type(p) is not int or type(size) is not int
+                or not 1 <= p <= size or not 2 <= size <= 8 or len(records) != size):
+            return False
+        positions = [i for i,r in enumerate(records,1) if (r["key"],r["resource"]) == identity]
+        stage, chosen = view["stage"], view["chosen"]
+        if (positions != [p] or stage not in ("start","catalogue","answer")
+                or view["delivered"] is not (stage=="answer")
+                or (stage=="answer" and (type(chosen) is not int or not 1 <= chosen <= size))
+                or (stage!="answer" and chosen is not None)):
+            return False
+        score = view["score"]
+        return (all(type(score[k]) is bool for k in METRICS)
+                and score["source"] == (chosen==p) and score["receipt"] == score["source"]
+                and score["supported"] == (score["receipt"] and score["factual"] and score["format"]))
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
 def compare(before, after):
     """Compare individual observations. Do not infer a treatment effect."""
     a, b = before["settings"], after["settings"]
@@ -282,9 +305,12 @@ def summary(row, baseline=None, delta=None):
         lines.append(f"## {name} · {method}")
         lines.append("Structured catalogue and read functions" if protocol==STRUCTURED else "Text catalogue and JSON read")
         if v.get("stage"):
-            if v.get("outcome") == "length":
+            issue = source_tools.catalogue_issue(run)
+            if v.get("outcome") == "length" and not issue:
                 lines.append("Response reached the token limit.")
-            lines.append("Catalogue requested · " + ("Yes" if v["stage"]!="start" else "No"))
+            lines.append("Valid catalogue request · " + ("Yes" if v["stage"]!="start" else "No"))
+            if issue:
+                lines.append(issue["message"] + " Dataset titles were not shown.")
             lines.append("Valid table read requested · " + ("Yes" if v["stage"]=="answer" else "No"))
         if run["state"] != "finished":
             lines.append("Incomplete trial. No grade." if v.get("started") else "No verified trial. No grade.")

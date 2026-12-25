@@ -5,6 +5,7 @@ from .engine import IDENTIFIER, Problem
 
 FORMAT = "portalscope/impact/1"
 BLOCKS = ("A1", "B1", "B2", "A2")
+PAIRS = ((0,1),(3,2))
 METRICS = ("catalogue", "read", *source.METRICS, "unsupportedCorrect")
 MODELS = {"google/gemma-4-e2b":"Gemma 4 E2B", "openai/gpt-oss-20b":"GPT-OSS 20B",
           "scripted":"Scripted control"}
@@ -77,7 +78,7 @@ def tally(grid, metric):
     bits = [[outcome(v, metric) for v in row] for row in grid]
     totals = [sum(column) for column in zip(*bits)]
     changes = []
-    for left, right in ((0,1),(3,2)):
+    for left, right in PAIRS:
         changes.append(dict(gained=[i+1 for i,x in enumerate(bits) if x[left] < x[right]],
                             lost=[i+1 for i,x in enumerate(bits) if x[left] > x[right]],
                             net=totals[right]-totals[left]))
@@ -90,6 +91,89 @@ def verdict(edit, control):
     threshold = max(1, abs(a-d), abs(b-c), abs(e-h), abs(f-g), *(abs(p["net"]) for p in control["pairs"]))
     nets = [p["net"] for p in edit["pairs"]]
     return ("benefit" if min(nets) > threshold else "harm" if max(nets) < -threshold else "inconclusive"), threshold
+
+
+def placement(grid, target):
+    """Require complete displayed positions. Rotation numbers are not target positions."""
+    if not target:
+        return False
+    for row in grid:
+        if not all(source.reviewable(v,target[:2]) for v in row):
+            return False
+        if len({v["target"] for v in row}) != 1:
+            return False
+    return {row[0]["target"] for row in grid} == set(range(1,len(grid)+1))
+
+
+def diagnostic(grid, target):
+    if not placement(grid,target):
+        return None
+    size = len(grid)
+    views = [v for row in grid for v in row]
+    def band(position):
+        d = 2*position - size - 1
+        return "early" if d<0 else "late" if d>0 else "middle"
+
+    def counts(rows):
+        shown = sum(outcome(v,"catalogue") for v in rows)
+        read = sum(outcome(v,"read") for v in rows)
+        chosen = sum(outcome(v,"source") for v in rows)
+        supported = sum(outcome(v,"supported") for v in rows)
+        return dict(assigned=len(rows), shown=shown, beforeEntry=len(rows)-shown, noRead=shown-read,
+                    wrongTable=read-chosen, chosen=chosen, answerMiss=chosen-supported, supported=supported)
+
+    positions = {name:counts([v for v in views if band(v["target"])==name])
+                 for name in ("early","middle","late")}
+    for name,columns in (("reference",(0,3)),("comparison",(1,2))):
+        for place,group in positions.items():
+            subset = counts([r[j] for r in grid for j in columns if band(r[j]["target"])==place])
+            group[name] = dict(chosen=subset["chosen"],shown=subset["shown"])
+    # Compare each repeat with its own reference. The control follows the same block order.
+    pairs = []
+    for a,b in PAIRS:
+        matched = [(r[a],r[b]) for r in grid if outcome(r[a],"catalogue") and outcome(r[b],"catalogue")]
+        pairs.append(dict(assigned=size, shownBoth=len(matched),
+                          gained=sum(outcome(x,"supported")<outcome(y,"supported") for x,y in matched),
+                          lost=sum(outcome(x,"supported")>outcome(y,"supported") for x,y in matched)))
+    total = counts(views)
+    early, late = positions["early"], positions["late"]
+    coverage = sum(p["shownBoth"] for p in pairs)
+    if not coverage:
+        advice = "No pair saw both catalogues. Check entry before evaluating titles."
+    elif coverage < 2*size:
+        advice = "Some pairs missed a catalogue. Review entry failures before interpreting changes."
+    elif any(early[k]["chosen"] != late[k]["chosen"] for k in ("reference","comparison")):
+        advice = "Early and late counts differ. Repeat with a different ordering of the other cards."
+    elif total["noRead"]:
+        advice = "Check rejected reads and the interaction method."
+    elif total["wrongTable"]:
+        advice = "Review how the titles distinguish competing tables."
+    elif total["answerMiss"]:
+        advice = "Inspect count accuracy and answer format after the correct read."
+    else:
+        advice = "All answers were supported. This sample has no room for improvement."
+    return dict(**total, positions=positions, pairs=pairs, guidance=advice)
+
+
+def diagnostic_lines(d):
+    if d is None:
+        return ["Discovery details unavailable. Check matching, receipt stages and target positions."]
+    lines = [f"Discovery · {d['beforeEntry']} of {d['assigned']} stopped before seeing titles, "
+             f"{d['noRead']} saw titles without a valid read, {d['wrongTable']} read a different table, "
+             f"{d['answerMiss']} read the target without supporting the answer, {d['supported']} supported."]
+    def rate(x):
+        return f"{x['chosen']}/{x['shown']}" if x["shown"] else "not shown"
+    for name,group in d["positions"].items():
+        if group["assigned"]:
+            if not group["shown"]:
+                lines.append(f"- {name.title()} · target never shown ({group['assigned']} assigned)")
+                continue
+            lines.append(f"- {name.title()} · target chosen {group['chosen']} of {group['shown']} shown "
+                         f"({group['assigned']} assigned) · A {rate(group['reference'])} · B {rate(group['comparison'])}")
+    for n,p in enumerate(d["pairs"],1):
+        lines.append(f"- Same position, B{n} vs A{n} · both catalogues shown in {p['shownBoth']} of "
+                     f"{p['assigned']} pairs · {p['gained']} gained support, {p['lost']} lost support")
+    return [*lines,d["guidance"]]
 
 
 def evaluate(w, group, titles):
@@ -158,11 +242,17 @@ def evaluate(w, group, titles):
                 problems.add("Data, identity, order or metadata outside allowed changes")
         summary[arm] = dict(assigned=size*4, started=started, graded=graded, requests=requests,
                             tokens=tokens, missingUsage=missing_usage, uncertain=uncertain,
-                            metrics={k:tally(grid,k) for k in METRICS})
+                            metrics={k:tally(grid,k) for k in METRICS}, discovery=diagnostic(grid,identity))
     if any(a and b and max(a)>min(b) for a,b in zip(times,times[1:])):
         problems.add("Interleaved or reversed publication blocks")
     if len(pools)==2 and pools[0].intersection(pools[1]):
         problems.add("Control shares datasets with edit pool")
+    if problems or any(pool["discovery"] is None for pool in summary.values()):
+        for pool in summary.values():
+            pool["discovery"] = None
+    elif model=="scripted":
+        for pool in summary.values():
+            pool["discovery"]["guidance"] = "Scripted first-card control. No model behavior measured."
     decision, floor = verdict(*(summary[k]["metrics"]["supported"] for k in ("edit","control")))
     return dict(model=MODELS.get(model,"Other local model"),
                 method=("unknown" if common is None else "structured" if common[0]==source.STRUCTURED else "text"),
@@ -209,13 +299,14 @@ def lines(result):
         for arm, name in (("edit","Title test"),("control","Unchanged control")):
             t = g[arm]
             out.append(f"### {name} · {g['size']} assigned per block")
-            for metric, label in (("catalogue","Catalogue requested"),("read","Table read"),*source.METRICS.items(),
+            out.extend(diagnostic_lines(t["discovery"]))
+            for metric, label in (("catalogue","Valid catalogue request"),("read","Table read"),*source.METRICS.items(),
                                   ("unsupportedCorrect","Correct number without target evidence")):
                 counts = " / ".join(map(str,t["metrics"][metric]["totals"]))
                 out.append(f"- {label} · {counts}")
             if not g["issues"]:
                 for i,p in enumerate(t["metrics"]["supported"]["pairs"],1):
-                    out.append(f"- B{i} vs A{i} · {len(p['gained'])} gained, {len(p['lost'])} lost")
+                    out.append(f"- All assigned, B{i} vs A{i} · {len(p['gained'])} gained, {len(p['lost'])} lost")
             out.append(f"{t['started']} started, {t['graded']} graded of {t['assigned']} assigned. "
                        f"Recorded usage · {t['requests']} requests, {t['tokens']} reported tokens. "
                        f"Missing token usage flags · {t['missingUsage']}. "
@@ -223,8 +314,11 @@ def lines(result):
         if not g["issues"]:
             out.append(f"Decision threshold · at least {g['threshold']+1} net changes per pair in the same direction.")
     out += ["## How to use this result",
+            "Discovery counts use actual target positions across all four blocks. Early and late split the list evenly, "
+            "with the middle shown separately for odd sizes. Rotation also changes the order of other cards. "
+            "Pairs shown both catalogues are a selected subset. Use all assigned slots for the overall decision.",
             "A supported answer requires the target, its verified count, the correct number and the required JSON format. "
-            "A trial that never requested the catalogue could not see the titles.",
+            "Without a valid catalogue request, the model could not see the titles.",
             "Both paired differences must exceed one position, repeat variation in both pools and either control gap. "
             "Small groups, order effects and ceiling or floor effects limit interpretation. A neutral result does not establish equivalence.",
             "Check failed or incomplete runs before changing a portal. These trials measure a curated catalogue with a bounded reader."]

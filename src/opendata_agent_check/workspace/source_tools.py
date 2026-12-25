@@ -54,6 +54,51 @@ def action(reply, name):
     return call.arguments if call.name == name else None
 
 
+def catalogue_failure(reply):
+    """Classify a rejected first turn only. Never retain provider-supplied strings."""
+    if reply.stop == "length":
+        return "length"
+    if reply.calls and reply.stop != "tool":
+        return "unexpected-stop"
+    if not reply.calls:
+        return "plain" if reply.text.strip() else "empty"
+    if len(reply.calls) != 1:
+        return "multiple"
+    if reply.text.strip():
+        return "mixed"
+    call, = reply.calls
+    if call.name != "catalogue":
+        return "wrong-action"
+    return "invalid-arguments" if call.arguments is None else "extra-arguments"
+
+
+_FAILURES = {
+    "extra-arguments": "The model called the catalogue function with extra arguments. It takes none.",
+    "invalid-arguments": "The catalogue call did not supply a valid empty argument object.",
+    "plain": "The model replied in text instead of calling the catalogue function.",
+    "empty": "The model returned no text or function call.",
+    "multiple": "The model made multiple calls. Only one catalogue call is allowed.",
+    "mixed": "The model included text alongside a function call.",
+    "wrong-action": "The model called a different function before opening the catalogue.",
+    "length": "The model reached the token limit before making a valid catalogue request.",
+    "unexpected-stop": "The catalogue call ended unexpectedly.",
+}
+
+
+def catalogue_issue(row):
+    """Only fixed labels from finished, unexposed trials may cross reporting boundaries."""
+    view = row.get("view") or {}
+    if row["state"] != "finished" or view.get("stage") != "start":
+        return None
+    code = view.get("catalogueFailure") if row["settings"].get("protocol") == VERSION else None
+    # Older structured receipts can identify a length stop without the newer code.
+    if code is None and view.get("outcome") == "length":
+        code = "length"
+    if type(code) is str and code in _FAILURES:
+        return dict(code=code, message=_FAILURES[code])
+    return dict(code="unknown", message="No valid catalogue request was recorded.")
+
+
 def message(role, value, **extra):
     return dict(role=role, text=json.dumps(value, ensure_ascii=False), **extra)
 
@@ -86,7 +131,10 @@ def challenge(url, question, records, target, ask):
     score = source_score.score(records[target-1]["rows"], target, chosen, chosen is not None, text)
     outcome = ("length" if reply.stop=="length" else "access-failed" if stage=="start" else
                "invalid-read" if stage=="catalogue" else "answer" if text.strip() else "invalid-answer")
-    return dict(stage=stage, chosen=chosen, delivered=chosen is not None, score=score, outcome=outcome)
+    result = dict(stage=stage, chosen=chosen, delivered=chosen is not None, score=score, outcome=outcome)
+    if stage == "start":
+        result["catalogueFailure"] = catalogue_failure(reply)
+    return result
 
 
 def control(history, tools):

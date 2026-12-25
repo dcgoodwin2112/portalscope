@@ -1,0 +1,97 @@
+name: portalscope-real
+networks:
+  front:
+  default:
+    internal: true
+volumes:
+  ckdata:
+  pg_real:
+  solrdata:
+  mysql:
+services:
+  db:
+    pull_policy: never
+    image: oac-ckan-db:latest
+    env_file: pg.env
+    volumes: ["pg_real:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  solr:
+    mem_limit: 448m
+    environment:
+      SOLR_JAVA_MEM: "-Xms64m -Xmx160m"
+      SOLR_OPTS: "-XX:ActiveProcessorCount=2"
+    pull_policy: never
+    image: ckan/ckan-solr:2.10-solr9
+    volumes: ["solrdata:/var/solr"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8983/solr/"]
+      interval: 5s
+      timeout: 4s
+      retries: 45
+  redis:
+    pull_policy: never
+    image: redis:6
+  ckan:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 464m
+    environment:
+      UWSGI_WORKERS: "1"
+    platform: linux/amd64
+    pull_policy: never
+    image: oac-ckan-ckan:latest
+    env_file: ck.env
+    depends_on:
+      db: {condition: service_healthy}
+      solr: {condition: service_healthy}
+      redis: {condition: service_started}
+    volumes: ["ckdata:/var/lib/ckan"]
+  dkdb:
+    stop_grace_period: 45s
+    command: ["--performance-schema=OFF","--innodb-buffer-pool-size=64M","--max-connections=32"]
+    pull_policy: never
+    image: mysql:8.0
+    env_file: mysql.env
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 4s
+      retries: 45
+  dkan:
+    stop_grace_period: 30s
+    mem_limit: 448m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    pull_policy: never
+    image: ddev/ddev-webserver:v1.25.2-oac-dkan-built
+    depends_on:
+      dkdb: {condition: service_healthy}
+    healthcheck: {disable: true}
+    entrypoint: ["/usr/bin/php8.3", "-d", "memory_limit=512M", "-S", "0.0.0.0:18580", "-t", "/var/www/html/docroot", "/var/www/html/docroot/.ht.router.php"]
+    environment:
+      PHP_CLI_SERVER_WORKERS: "3"
+    working_dir: /var/www/html/docroot
+    volumes:
+      - ./site:/var/www/html:ro
+      - ./site/docroot/sites/default/files:/var/www/html/docroot/sites/default/files
+  gateway:
+    pull_policy: never
+    image: oac-ckan-nginx:latest
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    volumes: ["./gateway.conf:/etc/nginx/nginx.conf:ro"]
+    networks: [default, front]
+    ports: ["127.0.0.1:18580:18580"]
+    depends_on: [dkan]
+  ckfront:
+    pull_policy: never
+    image: oac-ckan-nginx:latest
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    volumes: ["./ckfront.conf:/etc/nginx/nginx.conf:ro","./published:/published:ro"]
+    networks: [default, front]
+    ports: ["127.0.0.1:18581:18581"]
+    depends_on: [ckan]

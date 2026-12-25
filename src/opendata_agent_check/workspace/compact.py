@@ -3,7 +3,7 @@ from collections import Counter
 
 from ..results import STATUSES
 from ..tasks.reading import REASONS
-from . import discovery, payment_live
+from . import discovery, payment_live, source_tools
 
 
 SKIPS = frozenset(REASONS) | {"unmatched", "slot", "not-unique", "no-column", "ambiguous", "moved",
@@ -22,7 +22,7 @@ def summary(r):
     if "view" not in r:
         return out
     if p := r.get("publisher"):
-        out["publisher"] = dict(pick(p,"kind","profile","files"),
+        out["publisher"] = dict(pick(p,"kind","profile","files","stage","titleEffect"),
                                 checks=[pick(x,"check","failed","tested") for x in p.get("actions",[])],
                                 review=p.get("review",[]),
                                 candidates=[x["profile"] for x in p.get("proposals",[])])
@@ -39,6 +39,8 @@ def summary(r):
         out["control"] = s["model"] == "scripted"
         out.update(method=s.get("method","text"), protocol=s.get("protocol"))
         out.update(pick(v,"outcome","delivered"))
+        if issue := source_tools.catalogue_issue(r):
+            out["catalogueIssue"] = issue
     elif r["kind"] == "questions":
         if "coverage" in v:
             out.update(resources=len(v["coverage"]), represented=sum(c["represented"] for c in v["coverage"]))

@@ -1,0 +1,34 @@
+[
+  [
+    "How many individual payments did the Ash office make from 1 January 2025 through 30 June 2025, counting every currency?",
+    "What is the total number of payment events recorded for the Ash office with payment dates from 1 January 2025 to 30 June 2025 inclusive, across all currencies, with each payment counted separately even when several relate to the same contract?"
+  ],
+  [
+    "How many different Ash office contracts got at least one payment between 1 January 2025 and 30 June 2025, both dates included, whatever the currency?",
+    "For the Ash office, what is the count of distinct contracts that had one or more payments dated within the inclusive window 1 January 2025 to 30 June 2025, irrespective of currency, with each contract counted once regardless of how many payments it received?"
+  ],
+  [
+    "Counting each one separately and in any currency, how many payouts came from the Ash office from 1 July 2024 up to and including 30 June 2025?",
+    "How many separate payment transactions did the Ash office record between 1 July 2024 and 30 June 2025, both endpoints included, aggregated over every currency and without collapsing multiple payments made under the same contract?"
+  ],
+  [
+    "How many separate contracts at the Ash office were paid at least once from 1 July 2024 through 30 June 2025, in all currencies combined?",
+    "What is the number of unique Ash office contracts with at least one payment falling on or after 1 July 2024 and on or before 30 June 2025, taken across all currencies, where a contract paid multiple times in that period counts only once?"
+  ],
+  [
+    "What's the number of payments the Alder office issued, each counted on its own, from 1 January 2025 to 30 June 2025 inclusive, regardless of currency?",
+    "Across all currencies, how many discrete payment events are attributed to the Alder office with payment dates on or after 1 January 2025 and on or before 30 June 2025, treating repeat payments on a single contract as separate events?"
+  ],
+  [
+    "Across every currency, how many distinct Alder office contracts saw one or more payments between 1 January 2025 and 30 June 2025, inclusive?",
+    "How many unique contracts held by the Alder office received at least one payment during the period 1 January 2025 through 30 June 2025 inclusive, with no currency excluded and each contract tallied a single time however many payments it had?"
+  ],
+  [
+    "In total, how many single payment transactions did the Alder office make from 1 July 2024 through 30 June 2025, with all currencies included?",
+    "What is the count of individual payment records for the Alder office dated from 1 July 2024 to 30 June 2025 inclusive, summed over all currencies, where every payment is counted as its own event rather than grouped by contract?"
+  ],
+  [
+    "How many unique contracts did the Alder office pay on at least once between 1 July 2024 and 30 June 2025, counting both end dates and any currency?",
+    "For the Alder office, how many distinct contracts had one or more payment events within the inclusive payment window of 1 July 2024 through 30 June 2025, across every currency, deduplicated so that each contract is counted once?"
+  ]
+]

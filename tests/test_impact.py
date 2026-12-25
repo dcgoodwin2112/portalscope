@@ -33,6 +33,154 @@ class Matching(unittest.TestCase):
     def assess(self):
         return impact.assess(self,self.plan)["groups"][0]
 
+    def populate(self, size=4):
+        for arm,matrix in self.plan["groups"][0].items():
+            del matrix[size:]
+            for rotation,ids in enumerate(matrix):
+                for key in ids:
+                    row = self.records[key]
+                    v = row["view"]
+                    base = impact.canonical(v,rotation+1)[:size]
+                    target = (-rotation)%size + 1
+                    v.update(records=base[rotation:]+base[:rotation],size=size,target=target)
+                    self.mark(key,"good" if target==1 else "other")
+
+    def mark(self, key, status):
+        row = self.records[key]
+        v = row["view"]
+        p = v["target"]
+        stage = {"blocked":"start","no-read":"catalogue"}.get(status,"answer")
+        hit = status in ("good","wrong-count","wrong-format")
+        chosen = p if hit else p%v["size"]+1 if stage=="answer" else None
+        v.update(stage=stage,chosen=chosen,delivered=stage=="answer",
+                 score=dict(source=hit,receipt=hit,supported=status=="good",
+                            factual=status!="wrong-count",format=status!="wrong-format"))
+        v["proof"] = source_choice.seal(key,row["settings"],v)
+
+    def test_asymmetric(self):
+        self.populate()
+        ids = self.plan["groups"][0]["edit"][1]
+        self.mark(ids[1],"good")
+        self.mark(ids[3],"good")
+        d = self.assess()["edit"]["discovery"]
+        self.assertEqual([(v["gained"],v["lost"]) for v in d["pairs"]],[(1,0),(0,1)])
+        row = self.records[ids[1]]
+        v = row["view"]
+        for change in (dict(stage="invalid",delivered=False,chosen=None),
+                       dict(chosen=None,stage="catalogue",delivered=True),
+                       dict(chosen=0),dict(chosen=False),dict(chosen=1.0)):
+            candidate = v|change|dict(score=dict(source=False,receipt=False,factual=True,format=True,supported=False))
+            self.assertFalse(source_choice.reviewable(candidate,("edit0","edit0")))
+        self.assertFalse(source_choice.reviewable(v,("edit0","edit1")))
+        missed = v | dict(score=v["score"] | dict(receipt=False,supported=False))
+        self.assertFalse(source_choice.reviewable(missed,("edit0","edit0")))
+        for field in ("records","score","target"):
+            self.assertFalse(source_choice.reviewable(v|{field:None},("edit0","edit0")))
+
+    def test_positions(self):
+        self.populate()
+        g = self.assess()
+        d = g["edit"]["discovery"]
+        self.assertIn("Early and late",d["guidance"])
+        self.assertEqual((d["positions"]["early"]["chosen"],d["positions"]["late"]["chosen"]),(4,0))
+        self.assertEqual(d["positions"]["middle"]["assigned"],0)
+        self.assertEqual((d["assigned"],d["wrongTable"],d["supported"]),(16,12,4))
+        # The second rotation has its target last. Pair A2 with B2 in that order.
+        matrix = self.plan["groups"][0]["edit"]
+        for ids,statuses in zip(matrix,[
+                ("good","other","good","other"), ("other","good","blocked","good"),
+                ("wrong-count","wrong-format","no-read","other"), ("blocked","good","other","good")]):
+            for key,status in zip(ids,statuses):
+                self.mark(key,status)
+        g = self.assess()
+        d = g["edit"]["discovery"]
+        self.assertEqual([d[k] for k in ("assigned","shown","beforeEntry","noRead","wrongTable","answerMiss","supported")],
+                         [16,14,2,1,5,2,6])
+        self.assertEqual(d["pairs"],[dict(assigned=4,shownBoth=3,gained=1,lost=1)]*2)
+        self.assertEqual(d["positions"]["late"]["chosen"],4)
+        self.assertEqual(d["positions"]["late"]["comparison"],dict(chosen=2,shown=3))
+        self.assertEqual(d["positions"]["early"]["shown"],7)
+        self.assertIn("Some pairs",d["guidance"])
+        report = " ".join(impact.lines(impact.assess(self,self.plan)))
+        self.assertIn("both catalogues shown in 3 of 4 pairs",report)
+        self.assertIn("target chosen 4 of 7 shown",report)
+        self.assertNotIn(self.plan["titles"][0][0],report)
+        self.assertEqual(g["control"]["discovery"]["supported"],4)
+
+    def test_middle(self):
+        self.populate(3)
+        d = self.assess()["edit"]["discovery"]
+        self.assertEqual([v["assigned"] for v in d["positions"].values()],[4,4,4])
+        self.assertEqual([v["chosen"] for v in d["positions"].values()],[4,0,0])
+        self.assertIn("Middle · target chosen 0 of 4", " ".join(impact.diagnostic_lines(d)))
+
+    def test_untested(self):
+        self.populate()
+        matrix = self.plan["groups"][0]["edit"]
+        for status,message in [("blocked","No pair"),("no-read","rejected reads"),("other","competing tables"),
+                               ("wrong-format","answer format"),("good","no room")]:
+            for ids in matrix:
+                for key in ids:
+                    self.mark(key,status)
+            self.assertIn(message,self.assess()["edit"]["discovery"]["guidance"])
+
+    def test_invalid_history(self):
+        self.populate()
+        ids = self.plan["groups"][0]["control"][0]
+        for change in (dict(target=[1]),dict(target=None),dict(target=True),dict(target=2),dict(chosen=2),
+                       dict(chosen=True),dict(stage="other"),dict(delivered=False)):
+            for key in ids:
+                row = self.records[key]
+                v = row["view"]
+                v.update(change)
+                v["proof"] = source_choice.seal(key,row["settings"],v)
+            g = self.assess()
+            self.assertEqual((g["decision"],g["threshold"]),("inconclusive",1))
+            self.assertIsNone(g["edit"]["discovery"])
+            self.assertIsNone(g["control"]["discovery"])
+            self.setUp()
+            self.populate()
+        key = ids[0]
+        self.records[key]["view"]["proof"]="bad"
+        self.assertIsNone(self.assess()["edit"]["discovery"])
+        self.assertIn("unavailable",impact.diagnostic_lines(None)[0])
+
+    def test_single_review(self):
+        from opendata_agent_check.workspace import publisher
+        self.populate()
+        key = self.plan["groups"][0]["edit"][0][0]
+        row = self.records[key]
+        for status,stage in [("blocked","entry"),("no-read","read"),("other","selection"),
+                             ("wrong-count","count"),("wrong-format","format"),("good","supported")]:
+            self.mark(key,status)
+            advice = publisher.recommendation(row)
+            self.assertEqual((advice["stage"],advice["titleEffect"]),(stage,"untested"))
+            self.assertNotIn(row["settings"]["url"],str(advice))
+        for key in ("stage","target","score","chosen","delivered"):
+            other = deepcopy(row)
+            del other["view"][key]
+            other["view"]["proof"] = source_choice.seal(other["id"],other["settings"],other["view"])
+            self.assertIsNone(publisher.recommendation(other))
+        for key in ("receipt","supported","source","format"):
+            other = deepcopy(row)
+            other["view"]["score"][key] = False
+            other["view"]["proof"] = source_choice.seal(other["id"],other["settings"],other["view"])
+            self.assertIsNone(publisher.recommendation(other))
+        for field in ["view","settings"]:
+            other = dict(row)
+            del other[field]
+            self.assertIsNone(publisher.recommendation(other))
+        other = deepcopy(row)
+        other["view"]["proof"]="unverified"
+        self.assertIsNone(publisher.recommendation(other))
+        for k,r in self.records.items():
+            r["settings"]["model"]="scripted"
+            r["view"]["proof"]=source_choice.seal(k,r["settings"],r["view"])
+        self.assertIn("No model behavior",self.assess()["edit"]["discovery"]["guidance"])
+        self.assertEqual(publisher.recommendation(row)["stage"],"control")
+        row["state"]="failed"
+        self.assertIsNone(publisher.recommendation(row))
+
     def test_gain(self):
         g = self.assess()
         self.assertEqual((g["decision"],g["threshold"]),("benefit",1))
@@ -40,6 +188,7 @@ class Matching(unittest.TestCase):
         self.assertEqual(pair,dict(gained=[1,2], lost=[], net=2))
         self.assertEqual(g["edit"]["metrics"]["unsupportedCorrect"]["totals"],[4,2,2,4])
         self.assertEqual(g["control"]["assigned"],16)
+        self.assertIn("Valid catalogue request"," ".join(impact.lines(impact.assess(self,self.plan))))
 
     def test_structured(self):
         for n,(key,row) in enumerate(self.records.items()):

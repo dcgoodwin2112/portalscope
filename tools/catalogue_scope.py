@@ -100,12 +100,14 @@ def local(slot):
     return model(fetcher.model_channel(),q.MODELS[slot["model"]],retries=0)
 
 
-def run(slot, snapshots, provider):
+def run(slot, snapshots, provider, *, question=None):
     if slot["arm"] in ARMS["diagnostic"]:
         provider.constrain = slot["arm"]=="schema"
         result = old.trial(slot | dict(method="tool"),snapshots,provider)
         return result | dict(category=provider.category)
     payload, records, target = old.inputs(slot,snapshots)
+    if question is not None:
+        payload["question"] = question
     meter = q.Meter()
     deadline = time.monotonic()+q.source.SECONDS
 
