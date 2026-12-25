@@ -51078,5 +51078,239 @@
     "tests": [
       "tests.test_terminal.Terminal.test_intervention"
     ]
+  },
+  {
+    "id": "decision-zero",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if not controls:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-one",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if controls == 1:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-partial",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "method[\"coverage\"] != \"complete\"",
+    "new": "False",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-identical",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if identical:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-excluded",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if any(r[\"correct\"] is None for r in method[\"runs\"]):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-manual",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if not method[\"planned\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-empty",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if not planned:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-matched",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if matched:",
+    "new": "if True:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-unmatched",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "pair['unmatched_correct']",
+    "new": "0",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-over",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if pair[\"exceeded\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-low",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if not pair[\"covered\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-baseline",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "gate[\"baseline\"] != data[\"baseline\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-method",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "pair[\"method\"] != method[\"method\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-planned",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "pair[\"planned\"] != method[\"planned\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-incompatible",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "gate[\"decision\"] == \"incompatible\"",
+    "new": "False",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-eligible",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "m[\"evidence\"] == \"observed\"",
+    "new": "True",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-private",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "result['platform']",
+    "new": "result['baseline']",
+    "tests": [
+      "tests.test_decision"
+    ]
+  },
+  {
+    "id": "decision-gate",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "regression.assess(w, edited, min_coverage, max_losses)",
+    "new": "regression.assess(w, edited, min_coverage, 45)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-stamp",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "data[\"fingerprint\"], gate]",
+    "new": "data[\"fingerprint\"]]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-history",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "data[\"fingerprint\"], gate]",
+    "new": "change, gate]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-preview",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if expected is None and persist:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-stale",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if expected is not None and result[\"fingerprint\"] != expected:\n                raise Problem(\"Limits,",
+    "new": "if False:\n                raise Problem(\"Limits,",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-library",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "\"Decision report\", \"Controlled comparison\"",
+    "new": "\"Controlled comparison\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-none",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "minimum = 0 if allow_uncontrolled else 1",
+    "new": "minimum = 1",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-button",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "cmd = add(operation, \"edited\")",
+    "new": "cmd = add(operation, \"other\")",
+    "tests": [
+      "tests.test_terminal.Terminal.test_decision"
+    ]
+  },
+  {
+    "id": "decision-caution",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if data[\"identical\"] else \"\"",
+    "new": "if False else \"\"",
+    "tests": [
+      "tests.test_decision"
+    ]
   }
 ]

@@ -89,7 +89,8 @@ class Actions:
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
-                            regression=self.regression, variation=self.variation, intervention=self._web_intervention, suitability=self.suitability,
+                            regression=self.regression, variation=self.variation, intervention=self._web_intervention,
+                            decision=self._web_decision, suitability=self.suitability,
                             performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
@@ -378,6 +379,24 @@ class Actions:
             if persist:
                 sources = [result[k] for k in ("origin","source","baseline","scan","repeat")]
                 result["report_id"] = self._snapshot(performance.lines(result), sources)
+            return result
+
+    def _web_decision(self, edited, controls, restored, change, min_coverage, max_losses, persist=False, expected=None):
+        if expected is None and persist:
+            raise Problem("Preview the decision report before saving.")
+        return self.decision(edited, controls, restored, change, min_coverage, max_losses, persist, expected)
+
+    def decision(self, edited, controls, restored, change, min_coverage, max_losses, persist=False, expected=None):
+        from . import decision
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the decision report.")
+        with self.w.lock:
+            result = decision.assess(self.w, edited, controls, restored, change, min_coverage, max_losses)
+            if expected is not None and result["fingerprint"] != expected:
+                raise Problem("Limits, history or evidence changed. Preview the report again.")
+            if persist:
+                sources = [result["baseline"], *result["repeats"]]
+                result["report_id"] = self._snapshot(decision.lines(result), sources)
             return result
 
     def _web_intervention(self, edited, controls, restored, change, persist=False, expected=None):

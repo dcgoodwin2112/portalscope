@@ -2,6 +2,9 @@
 
 ## In development · 0.12.0
 
+* Create a decision report in Evaluations or with `workspace decision`.
+  Read the regression check alongside the available control evidence,
+  including unmatched answers and excluded methods. Save HTML or Markdown.
 * Compare a declared portal change with one to three saved controls using
   Evaluations or `workspace intervention`. Inspect the run order, gains,
   losses and largest observed control change for each method.

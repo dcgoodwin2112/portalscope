@@ -100,7 +100,7 @@ async function route(){
     workspaceActivity(my);
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
-    if(path==="variation"||path==="intervention"){variationPage(id,my,path==="intervention");return}
+    if(["variation","intervention","decision"].includes(path)){variationPage(id,my,path);return}
     if(path==="performance"){await performancePage(id,my,base);return}
     if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
     if(path==="starter"){await starterPage(id,my);return}
@@ -180,7 +180,7 @@ async function route(){
   }catch(e){if(my===epoch)error(e)}
 }
 function currentSection(path,id){
-  if(path==="performance"||path==="variation"||path==="intervention")return "evaluations";
+  if(["performance","variation","intervention","decision"].includes(path))return "evaluations";
   const kind=byId(id)?.kind;
   if(["tools","discovery","guidance","evidence","impact","find-source"].includes(path)||
       (["run","new"].includes(path)&&["source","discovery","procurement"].includes(kind)))return "tools";
@@ -1059,7 +1059,8 @@ function reportLibrary(rows){
   const search=$("#report-filter"),decision=$("#report-decision");
   function displayRows(){
     const query=search.value.trim().toLowerCase();
-    const filtered=rows.filter(r=>(!decision.value||r.check?.decision===decision.value)&&
+    const filtered=rows.filter(r=>(!decision.value||r.check?.decision===decision.value||
+      (decision.value==="decision-report"&&r.title==="Decision report"))&&
       [r.title,reportLabel(r),r.id,...r.sources,r.created,r.check&&limitsText(r.check)].join(" ").toLowerCase().includes(query));
     $("#report-count").textContent=filtered.length+" of "+rows.length;
     put($("#report-library"),filtered.length?filtered.map(reportCard):html`<p class="empty">${rows.length?"No matching reports.":"No reports saved yet."}</p>`);
@@ -1075,14 +1076,16 @@ function reportRows(){return [...index.reports].sort((a,b)=>b.created.localeComp
 function reports(){
   const rows=reportRows();
   const ready=sorted().filter(r=>r.state==="finished"&&r.kind!=="questions");
-  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#impact">Review title tests →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
+  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#evaluations">Decision reports in Evaluations →</a><a class="btn" href="#impact">Review title tests →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
     ${ready.length?html`<details class="panel pad" ${rows.length?"":"open"}><summary>New report from a finished run</summary><form id="report-form" class="space"><label>Finished run<select id="report-run">${options(ready)}</select></label>
       <label>Baseline<select id="report-base"></select></label>
       <button class="primary">Preview report →</button></form></details>`:html`<a href="#new">Start a portal check →</a>`}
     <div class="row space report-controls"><h2>Saved reports</h2><span class="tag" id="report-count" role="status"></span>
       <input type="search" class="right" id="report-filter" placeholder="Find a report or run" aria-label="Find reports by evaluation, platform, limits or ID">
-      <select id="report-decision" aria-label="Filter by saved decision"><option value="">All reports</option>
-        ${Object.entries(decisionTitles).map(([key,text])=>html`<option value="${key}">${text}</option>`)}</select></div>
+      <select id="report-decision" aria-label="Filter by report type or regression result"><option value="">All reports</option>
+        <option value="decision-report">Decision reports</option>
+        <optgroup label="Standalone regression checks only">
+        ${Object.entries(decisionTitles).map(([key,text])=>html`<option value="${key}">${text}</option>`)}</optgroup></select></div>
     <div class="panel sub" id="report-library"></div>`);
   if(ready.length){
     const run=$("#report-run"), base=$("#report-base");

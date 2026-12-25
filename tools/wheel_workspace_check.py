@@ -118,6 +118,12 @@ def exercise(binary, platform):
             assert controlled["roles"] == ["Baseline", "Control 1", "Edited"]
             assert all(m["contrast"]["larger"] is None for m in controlled["methods"])
             assert "Controlled comparison" in call("saved-report", controlled["report_id"])["content"]
+            decision = call("decision", edited, "--control", repeated, "--change", "other",
+                            "--min-coverage", "100", "--max-losses", "0", "--save")
+            assert decision["gate"]["decision"] == "within-limits"
+            assert [m["evidence"] for m in decision["methods"]] == ["single", "single"]
+            exported = call("saved-report", decision["report_id"], "--format", "html")["content"]
+            assert "Decision report" in exported and "One control" in exported and edited not in exported
             preset = call("save-profile", "Portable CSV", "--format", "csv", "--access", "api")
             fit = call("suitability", first, "--format", "csv", "--access", "api", "--save")
             assert fit["checked"] and fit["report_id"] and sum(fit["counts"].values()) == fit["checked"]

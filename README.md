@@ -23,7 +23,7 @@ in the CLI. Review the question selection, portal access and limits,
 then compare each repeat with the same baseline. Use a
 [regression check](src/opendata_agent_check/workspace/guide.md#check-a-named-repeat-for-regressions)
 to set limits on coverage and lost answers for each method. The check
-runs offline and can save a separate decision report.
+runs offline and can save a separate regression report.
 
 Before testing an edit, [measure repeat variation](src/opendata_agent_check/workspace/guide.md#measure-variation-without-a-portal-edit)
 in Evaluations or with `portalscope workspace variation REPEAT_ID`.
@@ -35,6 +35,11 @@ After an edit, [compare a portal change](src/opendata_agent_check/workspace/guid
 in Evaluations or use `portalscope workspace intervention EDIT_ID --change title --control CONTROL_ID`.
 Add a second unchanged or restored run to see whether the edited score
 moved farther from baseline than either control.
+
+To explain the results, [create a decision report](src/opendata_agent_check/workspace/guide.md#create-a-decision-report)
+in Evaluations or use `portalscope workspace decision EDIT_ID --change title --min-coverage 100 --max-losses 0`.
+Include controls when available. The report shows whether the edited run
+meets the limits and how much evidence supports a comparison with controls.
 
 To test a dataset title change, [compare repeated source choices](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
 against unchanged data in the CLI or open **Review title tests** from

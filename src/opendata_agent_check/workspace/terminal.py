@@ -89,12 +89,18 @@ def options(argv):
     cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
     cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
     from .intervention import CHANGES
-    cmd = add("intervention", "edited")
-    cmd.description = "Compare one edited repeat against one to three declared controls, offline."
-    cmd.add_argument("--change", choices=CHANGES, required=True)
-    cmd.add_argument("--control", action="append", default=[], help="Unchanged repeat before the edit. Repeatable.")
-    cmd.add_argument("--restored", action="append", default=[], help="Repeat after restoration. Repeatable.")
-    cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
+    for operation in ("intervention", "decision"):
+        cmd = add(operation, "edited")
+        if operation == "decision":
+            cmd.description = "Review an edited repeat against per-method limits with zero to three controls. No gate exit."
+            cmd.add_argument("--min-coverage", type=int, required=True, help="Minimum matched percent per method (1–100).")
+            cmd.add_argument("--max-losses", type=int, required=True, help="Maximum lost attempts per method (0–45).")
+        else:
+            cmd.description = "Compare one edited repeat against one to three declared controls, offline."
+        cmd.add_argument("--change", choices=CHANGES, required=True)
+        cmd.add_argument("--control", action="append", default=[], help="Unchanged repeat before the edit. Repeatable.")
+        cmd.add_argument("--restored", action="append", default=[], help="Repeat after restoration. Repeatable.")
+        cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
     cmd = add("variation")
     cmd.description = "Compare a fixed baseline with one to four saved repeats you believe had no portal edits."
     cmd.add_argument("repeats", nargs="+", metavar="REPEAT")
@@ -381,6 +387,8 @@ def dispatch(api, a, emit):
         return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
     if a.op == "performance":
         return api.performance(a.repeat, a.scan, a.profile, a.save)
+    if a.op == "decision":
+        return api.decision(a.edited, a.control, a.restored, a.change, a.min_coverage, a.max_losses, a.save)
     if a.op == "intervention":
         return api.intervention(a.edited, a.control, a.restored, a.change, a.save)
     if a.op == "variation":

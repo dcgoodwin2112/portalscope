@@ -897,6 +897,119 @@ class Terminal(unittest.TestCase):
         self.assertNotIn(private, str(bad))
         self.assertEqual(bad["sources"], [])
 
+    def test_decision(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace.engine import Problem
+        from unittest.mock import patch
+        import time
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        # Baseline 1/2. Pre-edit 2/2. Edited 1/2 with both attempts switched. Restored 1/2.
+        fake.script[:] = [openai_reply("ANSWER: " + x) for x in ("7", "9", "7", "7", "9", "7", "7", "9")]
+        baseline = a.trial(attempts=2)["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Private experiment")["id"]
+            repeats = []
+            for _ in range(3):
+                time.sleep(1.02)  # Evidence timestamps have one-second precision.
+                plan = self.call("evaluate", eid, "--dry-run")
+                token = plan["approval"]
+                repeats.append(self.call("evaluate", eid, "--request-id", plan["request_id"],
+                                         "--approve", token, "--consent", token)["id"])
+            pre, edited, post = repeats
+            hits = len(a.portal.hits)
+            limits = ["--min-coverage", 100, "--max-losses", 0]
+            before = self.call("regression", edited, *limits, "--gate", code=1)
+            args = ["decision", edited, "--change", "title", *limits]
+            solo = self.call(*args)
+            self.assertIn("Variation unassessed", solo["evidence"])
+            self.assertEqual(solo["methods"][0]["evidence"], "unassessed")
+            self.assertIsNone(solo["methods"][0]["contrast"]["gap"])
+            one = self.call(*args, "--control", pre)
+            self.assertEqual(one["methods"][0]["evidence"], "single")
+            self.assertIn("Insufficient", one["evidence"])
+            restored = self.call(*args, "--restored", post)
+            self.assertEqual((restored["controls"], restored["restored"]), (1, 1))
+            self.assertEqual(restored["methods"][0]["evidence"], "single")
+            self.assertEqual(restored["caution"], "")
+            full = [*args, "--control", pre, "--restored", post]
+            result = self.call(*full, "--save")
+            self.assertEqual(result["gate"], solo["gate"])
+            self.assertEqual(dict(result["gate"], gate=True), before)
+            self.assertEqual(result["verdict"], "Regression")
+            self.assertEqual(result["methods"][0]["evidence"], "observed")
+            self.assertEqual(result["methods"][0]["runs"][2]["net"], 0)
+            self.assertEqual(result["methods"][0]["contrast"]["gap"], 0)
+            self.assertEqual(self.call("regression", edited, *limits, "--gate", code=1), before)
+            snap = result["report_id"]
+            entry, = self.call("list", "--kind", "report")["reports"]
+            self.assertEqual(entry["title"], "Decision report")
+            self.assertEqual(entry["sources"], [baseline, *repeats])
+            self.assertNotIn("check", entry)
+            for fmt in ("markdown", "html"):
+                text = self.call("saved-report", snap, "--format", fmt)["content"]
+                for label in ("Regression check · Regression", "1 gained · 1 lost", "Loss limit exceeded",
+                              "Maximum losses 0", "All selected runs", "Restored 1", "Dataset title",
+                              "2 of 2 attempts matched", "Changed correctness at least once", "never cancel"):
+                    self.assertIn(label, text)
+                for secret in (*repeats, baseline, eid, token, a.url, "Private experiment", "ANSWER:",
+                               "local-test", before["fingerprint"][:16], result["fingerprint"][:16]):
+                    self.assertNotIn(secret, text)
+            web = a.api.actions["decision"]
+            params = [edited, [pre], [post], "title", 100, 0]
+            fingerprint = result["fingerprint"]
+            self.assertEqual(web(*params)["fingerprint"], fingerprint)
+            with self.assertRaisesRegex(Problem, "Preview"):
+                web(*params, True)
+            with self.assertRaises(Problem):
+                a.api.decision(*params, "false")
+            for i, v in ((1, []), (2, []), (3, "fields"), (4, 90), (5, 1)):
+                modified = params.copy()
+                modified[i] = v
+                with self.assertRaisesRegex(Problem, "changed"):
+                    web(*modified, True, fingerprint)
+            with patch.dict(a.w.records, extra=dict(evaluationRun=eid, state="finished")):
+                with self.assertRaisesRegex(Problem, "changed"):
+                    web(*params, True, fingerprint)
+            self.assertEqual(list(a.w.reports), [snap])
+            self.assertEqual(web(*params, True, fingerprint)["gate"], result["gate"])
+            for bad in (["--control", post], ["--restored", pre], ["--control", baseline],
+                        ["--control", pre]*4, ["--min-coverage", 0], ["--change", "private"]):
+                self.call(*args, *bad, code=2)
+            tasks = a.w.docs[post]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][:1]):
+                partial = web(*params)
+                self.assertEqual(partial["gate"], result["gate"])
+                self.assertEqual(partial["methods"][0]["common"], 1)
+                self.assertEqual(partial["methods"][0]["evidence"], "incomplete")
+            for coverage, losses in ((True, 0), (100.0, 0), (100, False), (100, 46)):
+                with self.assertRaises(Problem):
+                    web(*params[:4], coverage, losses)
+            tasks = a.w.docs[edited]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][1:]):
+                missing = self.call(*args, "--save")
+                self.assertEqual(missing["gate"]["decision"], "insufficient")
+                self.assertEqual(missing["methods"][0]["evidence"], "incomplete")
+                pair, = missing["gate"]["methods"]
+                self.assertEqual((pair["unmatched_correct"], pair["lost"]), (1, 0))
+                for fmt in ("html", "markdown"):
+                    text = self.call("saved-report", missing["report_id"], "--format", fmt)["content"]
+                    self.assertIn("Previously correct without a match · 1", text)
+                    for secret in (edited, baseline, eid, missing["fingerprint"][:16], missing["gate"]["fingerprint"][:16],
+                                   a.w.lookup(edited)["digest"][:16], a.w.lookup(baseline)["digest"][:16]):
+                        self.assertNotIn(secret, text)
+            self.assertEqual(len(a.portal.hits), hits)
+            self.assertEqual(len(fake.requests), 8)
+            self.call("retire-evaluation", eid, "--confirm", eid)
+            self.call(*full, code=2)
+            self.assertIn("Decision report", self.call("saved-report", snap)["content"])
+
     def test_intervention(self):
         from .test_workspace_agents import LiveAgents
         from .provider_fake import openai_reply
@@ -2035,6 +2148,7 @@ class Terminal(unittest.TestCase):
         self.assertFalse(self.portal.hits)
 
     scenarios = {
+        "decision": {"decision": "decision"},
         "intervention": {"intervention": "intervention"},
         "variation": {"variation": "variation"},
         "starter": {"starter": "starter"},

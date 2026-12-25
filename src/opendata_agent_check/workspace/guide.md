@@ -1228,6 +1228,68 @@ values null. Any net counts shown still describe the shared subset.
 A larger change does not
 establish cause or statistical significance. Regression limits stay fixed.
 
+### Create a decision report
+
+Open **Evaluations → Review → Create decision report**. Choose the
+change category, designate one edited repeat and optionally mark up to
+three controls. Use the same ordering and restoration checks as
+[Compare a portal change](#compare-a-portal-change). Choose limits
+before looking at scores. The form starts at 100% matched coverage
+and zero losses. These are editable report settings. They do not
+change any automated check.
+
+In these examples `ps_work` means `portalscope workspace --workspace
+"$WORKSPACE"`. Use `ps_work evaluations --compact` to find the repeat
+IDs for one active evaluation. The CLI requires both limits. Preview
+without controls, then include a pre-edit control and a repeat after
+restoring the original title if you have them.
+
+```sh
+ps_work decision "$EDIT" --change title --min-coverage 100 --max-losses 0
+ps_work decision "$EDIT" --change title --control "$PRE" --restored "$POST" \
+  --min-coverage 100 --max-losses 0 --save
+# Set REPORT to data.report_id from the saved result.
+ps_work saved-report "$REPORT" --format html --out decision.html
+ps_work saved-report "$REPORT" --format markdown --out decision.md
+```
+
+**Regression check** compares the baseline with the edited run only.
+Read `data.gate.decision` and `data.gate.methods`. Each method must
+meet both limits. Missing grades reduce coverage. Previously correct
+attempts with no match are listed separately. One gain and one loss
+leave the total unchanged but exceed a zero-loss limit. Exit zero means
+the report succeeded, even for a regression. Use `workspace regression
+--gate` for an automated stop.
+
+**Control evidence** describes shared attempts across the baseline and
+every selected run. A missing control grade can reduce this denominator
+while the regression check still has full coverage. Read `data.controls`
+first. Zero means variation is unassessed for the entire report. Then read
+`data.methods[].evidence` for each method. Exclusions, incomplete evidence
+and duplicate files take precedence over the control count in that order.
+
+| Evidence | What you can say |
+|---|---|
+| `unassessed` | No controls were selected. Variation remains unknown. |
+| `single` | One control provides a comparison. There is no range. |
+| `observed` | Two or three controls show an observed range. It is not a confidence interval. |
+| `incomplete` | At least one planned slot lacks a verified shared grade. |
+| `duplicate` | Identical result files may represent repeated evidence. |
+| `excluded` | There are no automatic questions or a method cannot be compared. Read its reason. |
+
+Portable MCP results may omit the launch details required to verify the
+same program, even when attempts finished. Keep that method separate.
+An edited score outside the observed range cannot establish what
+caused the difference. PortalScope cannot verify the edit, the restoration or how
+runs were chosen. Review the counts before sharing small samples.
+
+Choose **Save decision report** and find it under **Reports → Decision
+reports**. The separate regression filters cover standalone regression
+checks only. Browser saves check the preview against the current evidence.
+CLI saves compute a fresh report. Exported reports omit private run
+IDs and names. Keep the workspace JSON private. Saved copies remain
+readable after retirement.
+
 ### Check a named repeat for regressions
 
 Use a finished repeat ID from an active evaluation. In these examples

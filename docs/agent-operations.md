@@ -46,6 +46,11 @@ with the owner's coverage and loss limits. Use the repeat run ID.
 `--save` records a snapshot. Inspect `data.decision` even on exit 0.
 Only add `--gate` when a nonpassing decision should stop automation.
 
+For a declared edit, [create a decision report](../src/opendata_agent_check/workspace/guide.md#create-a-decision-report)
+with `workspace decision` and the same limits. Use only operator-identified
+controls. Read `data.gate.decision` separately from each method's evidence.
+A successful report command can describe a regression.
+
 Example instruction for a fresh session in this checkout:
 
 > Run a readiness scan of the supplied HTTPS portal. Sample five datasets
