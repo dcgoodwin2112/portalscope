@@ -31,7 +31,7 @@ serve() {  # state: the portal in that state, on the port the first one was give
   [ -n "$base" ] || { echo "the fixture portal ($1) did not say where it is" >&2; exit 1; }
   port="${base##*:}"
 }
-tool() { (cd "$work" && "$bin/opendata-agent-check" "$@"); }
+tool() { (cd "$work" && "$bin/portalscope" "$@"); }
 ask() {  # name, MCP call cap: the task run on the portal as it now is. What it printed is kept, less the port.
   tool tasks "$base/" --allow-private --interval 0 --questions "$work/questions/questions.json" \
       --provider scripted --model "$work/script.json" --trials 2 --max-requests 1000 --mcp-max-calls "$2" --mcp-max-requests 480 \

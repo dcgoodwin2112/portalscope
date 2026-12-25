@@ -93,7 +93,7 @@ class Page(Written):
         text = " ".join(seen.text)
         self.assertLessEqual(seen.tags, TAGS)
         self.assertIn(("content", tracepage.CSP), seen.attributes)
-        for words in ("Trace of a task run", "Question 1", "fetch, attempt 1", "the model called", "/api/1/search", "GET http://127.0.0.1",
+        for words in ("PortalScope · AI Agent Observatory", "Trace of a task run", "Question 1", "fetch, attempt 1", "the model called", "/api/1/search", "GET http://127.0.0.1",
                       "ANSWER: 7", "Answer read from the last reply", "not run", "as private as the portal", "a scripted stand-in"):
             self.assertIn(words, text, words)
         self.assertNotIn("elsewhere.test", page)  # the call that was refused: its arguments are in no file

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@POLICY@">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where did the smallest grant go? · PortalScope</title>
+<style>@STYLE@</style></head><body>
+<main class="grant-story">
+<div class="top flex">
+ <div class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(-36 14 14)"/><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(36 14 14)"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg><span>PortalScope<small>AI Agent Observatory</small></span></div>
+ <span class="cap">Digital Twin</span>
+ <button class="outline" id="present" hidden aria-pressed="false"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 3h16M3 3v10h12V3M9 13v4m-3 0h6"/></svg><span id="present-label">Present</span></button>
+</div>
+<article>
+ <div class="cap kicker">DKAN &nbsp; · &nbsp; GPT-OSS 20B &nbsp; · &nbsp; FY 2025 synthetic grants &nbsp; · &nbsp; 16 Dec 2026</div>
+ <noscript>
+  <h1>Where did the smallest grant go?</h1>
+  <p>In four trials DKAN rejected the request for 10,000 rows and returned all 202 on a retry for 500.
+  After adding field guidance, PortalScope passed on only the first 20,000 of 35,213 characters. GPT-OSS answered $16,500 four times (0/4 correct).</p>
+  <p>The reconstruction fits 113 complete amounts. Their minimum is $16,500 on row 20.
+  The true minimum, $13,000 on row 188, ends at character 32,524, beyond the cutoff.
+  With aggregate tools available, GPT-OSS received the minimum and answered $13,000 in all four trials (4/4 correct).</p>
+  @STATIC@
+ </noscript>
+ <div id="story" hidden>
+  <h1 id="headline" aria-live="polite"></h1>
+  <nav aria-label="Story steps">
+   <button><b>01</b> Response</button><button><b>02</b> Preview</button>
+   <button><b>03</b> Reveal</button><button><b>04</b> Compare</button>
+  </nav>
+  <div class="exhibit">
+   <section id="plot">
+    <div class="flex plothead"><h2 id="plotname"></h2><span class="cap" id="plotkey"></span></div>
+    <svg id="field" role="img" aria-labelledby="plotname" aria-describedby="plotdesc"></svg>
+    <div class="flex plotfoot"><span id="axis"></span><span id="count"></span></div>
+    <div id="sandbox" hidden>
+     <div class="flex">
+      <label for="limit">Preview length <span id="mode"></span></label>
+      <output id="length" for="limit"></output>
+     </div>
+     <input id="limit" type="range" min="0" step="1">
+     <div class="flex presets">
+      <button id="reset">Recorded limit</button><button id="before">Before row 188’s amount</button>
+      <button id="include">Include it</button><button id="full">Full response</button>
+     </div>
+    </div>
+   </section>
+   <section id="scores" hidden>
+    <h2>Recorded answers <span>· four trials per setup</span></h2>
+    <div class="scorepair">
+     <div><div class="cap">Fetch + guidance</div><strong>0/4</strong> correct
+      <p>$16,500 every time</p><div class="marks" aria-hidden="true">× × × ×</div></div>
+     <div><div class="cap">Plus aggregate tools</div><strong>4/4</strong> correct
+      <p>$13,000 every time</p><div class="marks" aria-hidden="true">✓ ✓ ✓ ✓</div></div>
+    </div>
+    <p>All four tool trials delivered the minimum. In one, GPT-OSS asked for the maximum first.</p>
+   </section>
+   <aside>
+    <div class="cap" id="kind"></div>
+    <div role="status" aria-atomic="true">
+     <div id="number"></div>
+     <p id="subtitle"></p>
+    </div>
+    <p id="explain"></p>
+    <p id="note"></p>
+   </aside>
+  </div>
+  <div class="flex controls">
+   <button class="outline" id="prev">← Back</button>
+   <span class="keys">Use ← → to step through the story</span>
+   <button class="go" id="next"></button>
+  </div>
+ </div>
+ <details>
+  <summary>Evidence and limits</summary>
+  <p><b>Recorded.</b> In two rounds with two attempts per setup, GPT-OSS 20B was asked for the minimum amount_usd across all awards.
+   Each baseline request for 10,000 rows failed (HTTP 400). Each retry for 500 succeeded (HTTP 200).
+   After adding field guidance, PortalScope limited the tool’s data field to 20,000 characters per message. This was a client setting, separate from DKAN’s row limit and the model’s context window.</p>
+  <p><b>Reconstructed.</b> Replaying both retry forms on the unchanged synthetic source reproduced the recorded lengths.
+   We count an amount when its closing quote fits, even if the record continues. The preview includes G-2025-0020 ($16,500) but misses G-2025-0188 ($13,000).
+   The plot follows award ID order. The cutoff explains what was available to read. It cannot establish the model’s reasoning.</p>
+  <p><b>What if?</b> Moving the slider recalculates the lowest complete amount in the preview. It runs no model and changes no grades.
+   The comparison uses separate trials with five PortalScope aggregate tools available on the same fixture. It measures this case only.</p>
+ </details>
+</article>
+</main>
+<script id="run" type="application/json">@DATA@</script>
+<script>@SCRIPT@</script>
+</body></html>

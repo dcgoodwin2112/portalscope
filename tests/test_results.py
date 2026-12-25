@@ -100,6 +100,8 @@ class Documents(unittest.TestCase):
         self.assertEqual([(f["status"], f["reason"]) for f in document["findings"]],
                          [("refused", None), ("not-tested", "refused-earlier")])
         self.assertFalse(document["run"]["complete"])
+        self.assertTrue(report.startswith("# PortalScope · Portal checks"))
+        self.assertIn("AI Agent Observatory", report)
         self.assertLess(report.index("## Limits of this run"), report.index("## Findings"))
         self.assertIn("The run is incomplete", report)
         self.assertIn("load the same page in your own browser", report)

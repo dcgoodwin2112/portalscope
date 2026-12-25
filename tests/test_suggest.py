@@ -98,7 +98,7 @@ class Drafts(Case):
         self.assertEqual((sorted(files), notes), ([suggest.LLMS_DRAFT, suggest.ROBOTS_DRAFT], []))
         draft = files[suggest.ROBOTS_DRAFT]
         day = document["run"]["started"][:10]
-        self.assertTrue(draft.startswith(f"# DRAFT lines for robots.txt, written by opendata-agent-check {suggest.__version__} "
+        self.assertTrue(draft.startswith(f"# DRAFT lines for robots.txt, written by PortalScope {suggest.__version__} "
                                          f"from a run of https://portal.test on {day}.\n# Not a recommendation of whom to admit"), draft)
         self.assertIn("(CKAN, installed at /: the operator's word (--platform, --base-path), not detected by the run)", draft)
         self.assertEqual(draft.split("\n\n", 1)[1].splitlines(), suggest.robots_lines("ckan", ""))
@@ -155,7 +155,7 @@ class Drafts(Case):
         absent = next(f for f in document["findings"] if f["id"] == "access.llms-txt")
         absent["status"] = "fail"
         llms = suggest.drafts(document)[0][suggest.LLMS_DRAFT]
-        self.assertTrue(llms.startswith("<!-- DRAFT of an llms.txt, written by opendata-agent-check "), llms)
+        self.assertTrue(llms.startswith("<!-- DRAFT of an llms.txt, written by PortalScope "), llms)
         for line in ("serve the file at https://portal.test/llms.txt -->", "# TODO: the portal's name", "This portal runs DKAN. Its API",
                      "- `https://portal.test/api/1/datastore/query/TABLE_ID?limit=100&offset=0`: rows of a table",
                      "- [API description](https://portal.test/api/1): machine-readable, published by the portal",
@@ -255,7 +255,7 @@ class Command(Case):
         self.assertEqual(os.listdir(out), [suggest.LLMS_DRAFT])
         # The file, as well as its directory; both drafts; nothing replaced, and nothing half-written.
         code, stdout, stderr = cli(["suggest", run + "/results.json", "--out", out, "--platform", "ckan", "--base-path", "/"])
-        self.assertEqual((code, stdout, stderr), (2, "", f"opendata-agent-check: the output directory already holds {suggest.LLMS_DRAFT}\n"))
+        self.assertEqual((code, stdout, stderr), (2, "", f"portalscope: the output directory already holds {suggest.LLMS_DRAFT}\n"))
         self.assertEqual(os.listdir(out), [suggest.LLMS_DRAFT])
         both = str(self.dir / "both")
         code, stdout, stderr = cli(["suggest", run, "--out", both, "--platform", "ckan", "--base-path", "/"])
@@ -273,7 +273,7 @@ class Command(Case):
         for path, said in ((self.saved({"schema_version": "0.5"}, "broken"), "the run: a file does not match the results schema, version 0.5"),
                            (str(self.dir / "absent"), "the run: a results file could not be read")):
             code, stdout, stderr = cli(["suggest", path, "--out", str(self.dir / "never")])
-            self.assertEqual((code, stdout, stderr), (2, "", f"opendata-agent-check: {said}\n"))
+            self.assertEqual((code, stdout, stderr), (2, "", f"portalscope: {said}\n"))
         # A file the reader accepts, of an older schema or of a task run.
         real = suggest.load
         self.addCleanup(setattr, suggest, "load", real)
@@ -281,7 +281,7 @@ class Command(Case):
                              ({"tasks": {"conditions": []}}, "the run is a task run; suggest reads a check run")):
             suggest.load = lambda path, which, change=change: dict(copy.deepcopy(document), **change)
             code, stdout, stderr = cli(["suggest", "anything", "--out", str(self.dir / "never")])
-            self.assertEqual((code, stdout, stderr), (2, "", f"opendata-agent-check: {said}\n"))
+            self.assertEqual((code, stdout, stderr), (2, "", f"portalscope: {said}\n"))
         self.assertFalse((self.dir / "never").exists())
 
     def test_nothing_to_draft_writes_nothing(self):

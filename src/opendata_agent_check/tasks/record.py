@@ -8,7 +8,7 @@ from itertools import combinations
 from urllib.parse import urlsplit
 
 from .. import __version__
-from . import judge as judging, shown
+from . import judge as judging, quality, shown
 
 COMPLETED = ("correct", "wrong", "no-answer")  # a trial that ran to an outcome a grader gave
 _WORD = re.compile(r"[A-Za-z0-9:._\-]{1,64}\Z")
@@ -81,9 +81,10 @@ def pairs(result) -> list:
 
 
 def section(result, *, model, options, questions_sha256, redactor, judge=None, hosted=None, local=False, profile=None,
-            model_id=None, judge_id=None, model_limits=None) -> dict:
+            model_id=None, judge_id=None, model_limits=None, answer_formats=None) -> dict:
     """The `tasks` member of results. `hosted` is "provider" (its own address) or "operator" (a base URL
     the operator gave); a scripted model has neither."""
+    formats = answer_formats or {}
     scripted = model.provider == "scripted"
     used = dict(result.used)
     if scripted:
@@ -103,7 +104,7 @@ def section(result, *, model, options, questions_sha256, redactor, judge=None, h
         "judge": None if judge is None else {"name": "scripted" if judge.provider == "scripted" else
                                              redactor.text(str(judge.name), limit=100),
                                              "id": word(judge_id), "version": judging.JUDGE_VERSION, "max_tokens": judging.MAX_TOKENS},
-        "prompt_version": shown.PROMPT_VERSION, "tool_version": __version__,
+        "prompt_version": shown.run_version(formats.values()), "tool_version": __version__,
         "questions_file": {"sha256": word(questions_sha256), "questions": len(result.questions)},
         # A profile's name and version are plain words by its format; one the redactor would change is not written.
         "profile": None if profile is None else {
@@ -118,14 +119,28 @@ def section(result, *, model, options, questions_sha256, redactor, judge=None, h
         "bounds": dict(result.bounds), "used": used,
         "conditions": conditions,
         "questions": [{"id": word(a.question), "template": word(a.template), "status": word(a.status), "reason": word(a.reason),
-                       "fingerprint": word(a.fingerprint)} for a in result.questions],
+                       "fingerprint": word(a.fingerprint),
+                       **({"answer_format": formats[a.question], "prompt_version": shown.version(formats[a.question])}
+                          if formats.get(a.question) in (shown.LINE, shown.KEYED) else {})} for a in result.questions],
         "trials": [{name: (word(value) if isinstance(value, str) else value) for name, value in asdict(trial).items()
-                    if name in _TRIAL} for trial in result.trials],
+                    if name in _TRIAL or (name == "answer_quality" and value is not None)} for trial in result.trials],
         "skipped": [{"question": word(s.question), "condition": word(s.condition), "attempt": s.attempt, "reason": word(s.reason)}
                     for s in result.skipped],
         "ended": word(result.ended),
         "counts": counts(result), "pairs": pairs(result),
     }
+
+
+def grouped_lines(tasks):
+    """Same recorded checks for the CLI and report, even without a private trace."""
+    indexed = {q["id"]: (i, q) for i, q in enumerate(tasks["questions"], 1) if "answer_format" in q}
+    for trial in tasks["trials"] + tasks["skipped"]:
+        if trial["question"] in indexed:
+            number, q = indexed[trial["question"]]
+            checks = trial.get("answer_quality", {})
+            yield (f"Q{number} · {trial['condition']} · attempt {trial['attempt']} · {q['answer_format']} · "
+                   f"prompt {q['prompt_version']} · {trial.get('outcome', 'skipped')} · "
+                   f"facts {quality.status(checks.get('facts'))} · format {quality.status(checks.get('format'))}")
 
 
 def incomplete(tasks, origins=None) -> list:
@@ -172,7 +187,9 @@ def report(document, cell) -> list:
            f"{address}"
            f"{', local' if model['local'] else ''}; sampling settings not set; at most {model['max_tokens']} tokens a reply)")
     lines = [
-        "# opendata-agent-check task report",
+        "# PortalScope · Agent tests",
+        "",
+        "**AI Agent Observatory**",
         "",
         "## What this run was, and its limits",
         "",
@@ -202,6 +219,11 @@ def report(document, cell) -> list:
         "- A question's fingerprint in `results.json` lets a reader test a guess at its answer. Do not share results "
         "from hand-written questions whose answers must stay private.",
     ]
+    grouped = list(grouped_lines(tasks))
+    if grouped:
+        lines += ["", "## Grouped answers", "",
+                  "The grade, factual agreement and format are separate. JSON requires exactly one integer count per key.",
+                  "", *("- " + line for line in grouped), ""]
     why = incomplete(tasks, document["origins"])
     if why:
         lines.append("- **The run is incomplete:** " + "; ".join(why) + ". Trials that were scheduled and not run are counted "

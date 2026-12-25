@@ -1,0 +1,23 @@
+{
+  "format": "portalscope/questions/1",
+  "questions": [
+    {
+      "table": "Program spending by quarter, fiscal year 2023 (CSV)",
+      "column": "outlays_usd",
+      "operation": "sum",
+      "question": "What were total program outlays in fiscal year 2023?"
+    },
+    {
+      "table": "Program spending by quarter, fiscal year 2023 (CSV)",
+      "column": "outlays_usd",
+      "operation": "maximum",
+      "question": "What was the largest single outlay in this table?"
+    },
+    {
+      "table": "Program spending by quarter, fiscal year 2023 (CSV)",
+      "column": "outlays_usd",
+      "operation": "average",
+      "question": "What was the average outlay per row?"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ Write the commands down before the first run. Do not change a setting after look
 ## 3. Run: before, after, before
 
 ```bash
-opendata-agent-check tasks URL --questions questions.json --provider P --model M --trials 4 \
+portalscope tasks URL --questions questions.json --provider P --model M --trials 4 \
   --max-requests 1000 --mcp-max-calls 448 --mcp-max-requests 480 --max-tokens 2500000 \
   --mcp ENDPOINT --profile NAME --out before-1
 ```
@@ -36,8 +36,8 @@ Then make the change and run into `after`; undo it and run into `before-2`. The 
 ## 4. Compare over the same pairs
 
 ```bash
-opendata-agent-check compare before-1 after --common-with before-2
-opendata-agent-check compare before-1 before-2 --common-with after
+portalscope compare before-1 after --common-with before-2
+portalscope compare before-1 before-2 --common-with after
 ```
 
 `--common-with` keeps only the question-and-attempt pairs every named run completed, so both comparisons count the same trials. For each condition `compare` prints:
@@ -73,6 +73,6 @@ python -m opendata_agent_check.tasks.exposure after /llms.txt
 
 ## On the fixture
 
-`tools/fixture_portal.py dkan PORT mcp STATE` serves one portal in three states that differ in one finding each and in no data: `bare`, `llms` (`access.llms-txt` passes), `home` (`access.api-link` passes). Two more are `home` with another body at the address the link names: `home-compact` (a short description written for the fixture) and `home-dkan` (the body a DKAN install serves there); the script below starts `bare`, `llms` and `home` only. `bash tools/validation_check.sh BIN` (`BIN`: the directory holding an installed `opendata-agent-check` and its `python`) runs this page's commands against them with a scripted model, which cannot react to what it reads: it checks the commands and the printed lines, not an effect.
+`tools/fixture_portal.py dkan PORT mcp STATE` serves one portal in three states that differ in one finding each and in no data: `bare`, `llms` (`access.llms-txt` passes), `home` (`access.api-link` passes). Two more are `home` with another body at the address the link names: `home-compact` (a short description written for the fixture) and `home-dkan` (the body a DKAN install serves there); the script below starts `bare`, `llms` and `home` only. `bash tools/validation_check.sh BIN` (`BIN`: the directory holding an installed `portalscope` and its `python`) runs this page's commands against them with a scripted model, which cannot react to what it reads: it checks the commands and the printed lines, not an effect.
 
 One such experiment, with a real model, written up: [validation-fixture.md](validation-fixture.md).

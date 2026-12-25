@@ -277,7 +277,7 @@ class PlantedInAnMcpServer(PlantedSecrets):
                          f"http://u:{secret(29)}@[bad/mcp"):
             with self.subTest(endpoint=endpoint[:8]):
                 outputs = self.run_cli(self.argv(portal, "/", "--mcp", endpoint), expect_code=2, expect_files=False)
-                self.assertIn("opendata-agent-check:", outputs["stderr"])
+                self.assertIn("portalscope:", outputs["stderr"])
         self.assertEqual(portal.hits, [])
 
 

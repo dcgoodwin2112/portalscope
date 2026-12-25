@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@POLICY@">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why did Gemma report zero awards? · PortalScope</title>
+<style>@STYLE@</style></head><body>
+<main class="grant-story zero">
+<div class="top flex">
+ <div class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(-36 14 14)"/><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(36 14 14)"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg><span>PortalScope<small>AI Agent Observatory</small></span></div>
+ <span class="cap">Digital Twin</span>
+ <button class="outline" id="present" hidden aria-pressed="false"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 3h16M3 3v10h12V3M9 13v4m-3 0h6"/></svg><span id="present-label">Present</span></button>
+</div>
+<article>
+ <div class="cap kicker">DKAN &nbsp; · &nbsp; Gemma 4 E2B &nbsp; · &nbsp; FY 2025 synthetic grants &nbsp; · &nbsp; 16 Dec 2026</div>
+ <noscript>
+  <h1>Why did Gemma report zero awards?</h1>
+  <p>In round 3, attempt 2, Gemma returned four zeroes in valid JSON on its first turn.
+   It made no tool call. The recording cannot explain why it chose zero.</p>
+  <p>In a separate trial, round 4, attempt 1, one grouped calculation reached the next turn.
+   Gemma returned 45, 54, 45 and 58 for Competitive, Continuation, Cooperative agreement and Formula.
+   The source contains 202 awards. Across eight DKAN JSON attempts all passed the format check,
+   but only five received the result and matched the source.</p>
+  @STATIC@
+ </noscript>
+ <div id="story" hidden>
+  <h1 id="headline" aria-live="polite"></h1>
+  <nav aria-label="Story steps">
+   <button><b>01</b> Answer</button><button><b>02</b> Trace</button>
+   <button><b>03</b> Source</button><button><b>04</b> Compare</button>
+  </nav>
+  <div class="exhibit">
+   <section id="plot">
+    <div id="answer">
+     <div class="flex"><h2>How many awards of each type?</h2><span class="flag">✓ Valid JSON</span></div>
+     <div id="object" aria-label="Reconstructed submission"></div>
+     <div class="flex meta"><span>Round 3 · Attempt 2</span><span>Four required keys · Four integers</span></div>
+    </div>
+    <div id="trace" hidden>
+     <h2>Same question, same tools, separate attempts</h2>
+     <div class="routes" id="routes"></div>
+     <p class="meta">Select either attempt to inspect its path.</p>
+    </div>
+    <div id="source" hidden>
+     <div class="flex"><h2>202 awards in the source table</h2><button class="outline" id="all">All types</button></div>
+     <div id="types" role="group" aria-label="Highlight awards by type"></div>
+     <div id="awards" role="img" aria-label="202 awards in award ID order"></div>
+     <p class="meta" id="mapkey"></p>
+    </div>
+   </section>
+   <section id="scores" hidden>
+    <h2>Which answers would you accept?</h2>
+    <div class="seg" role="group" aria-label="Simulated acceptance rule">
+     <button id="format">Format only</button><button id="verified">Require verified counts</button>
+    </div>
+    <div id="attempts" role="group" aria-label="Inspect an attempt"></div>
+    <div id="inspection" role="status"></div>
+    <p class="meta">Select a trial to check its counts. Each pair is one round.</p>
+   </section>
+   <aside>
+    <div class="cap" id="kind"></div>
+    <div role="status" aria-atomic="true">
+     <div id="number"></div>
+     <p id="subtitle"></p>
+    </div>
+    <p id="explain"></p>
+    <p id="note"></p>
+   </aside>
+  </div>
+  <div class="flex controls">
+   <button class="outline" id="prev">← Back</button>
+   <span class="keys">Use ← → to step through the story</span>
+   <button class="go" id="next"></button>
+  </div>
+ </div>
+ <details>
+  <summary>Evidence and limits</summary>
+  <p><b>Recorded experiment.</b> These are reconstructions of local Gemma 4 E2B attempts on the same
+   synthetic DKAN table. The question included a table ID. The client offered ordinary fetch and five
+   aggregate operations. We asked for JSON without enforcing it on the model server.</p>
+  <p><b>Two independent recordings.</b> In round 3, attempt 2, the first model reply contained four zeroes.
+   No tool call preceded it. In round 4, attempt 1, a grouped count query returned all four values.
+   A second model reply confirmed delivery and matched the verified counts. The trace cannot establish
+   motivation or prove how the model used the result.</p>
+  <p><b>Source and simulation.</b> Each mark represents a synthetic grant in award ID order.
+   The comparison covers only the eight Gemma JSON attempts on DKAN. It asks how two proposed
+   acceptance rules would treat them. It does not change any trial or predict what a retry would do.</p>
+ </details>
+</article></main>
+<script id="run" type="application/json">@DATA@</script>
+<script>@SCRIPT@</script>
+</body></html>

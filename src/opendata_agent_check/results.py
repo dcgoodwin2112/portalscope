@@ -359,7 +359,9 @@ class Results:
             return "\n".join(lines)
         run = document["run"]
         lines = [
-            "# opendata-agent-check report",
+            "# PortalScope · Portal checks",
+            "",
+            "**AI Agent Observatory**",
             "",
             "## Limits of this run",
             "",

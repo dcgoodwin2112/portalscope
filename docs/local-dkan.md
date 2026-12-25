@@ -32,7 +32,7 @@ DKAN's dataset schema takes a publisher's `subOrganizationOf` as a name, where D
 ## Run
 
 ```bash
-opendata-agent-check check https://oac-dkan.ddev.site/ --allow-private --ca-file "$(mkcert -CAROOT)/rootCA.pem" \
+portalscope check https://oac-dkan.ddev.site/ --allow-private --ca-file "$(mkcert -CAROOT)/rootCA.pem" \
   --interval 0.2 --sample 19 --max-requests 300 --validate --out results
 ```
 
@@ -44,11 +44,11 @@ Expected of the sample as loaded (each a seeded case, named in `manifest.json` b
 
 ```bash
 python3 tools/dkan_state.py ../oac-dkan robots=closed-api llms=off api-link=off json-ld=off
-opendata-agent-check check ... --out before
-opendata-agent-check suggest before --platform dkan --base-path / --out drafts
+portalscope check ... --out before
+portalscope suggest before --platform dkan --base-path / --out drafts
 python3 tools/dkan_state.py ../oac-dkan robots=closed-api robots=drafts/robots-draft.txt llms=drafts/llms-draft.txt api-link=on json-ld=on
-opendata-agent-check check ... --out after
-opendata-agent-check compare before after
+portalscope check ... --out after
+portalscope compare before after
 ```
 
 `robots=closed-api` adds the `Disallow: /api/` a stock CKAN ships, so the first run stops at the API and `suggest` has lines to draft. The script's own help lists every state.
@@ -76,8 +76,8 @@ Ten runs of the two sites on 12 December 2026 (as loaded, API closed, after `sug
 The module's endpoint is `/mcp`; a visitor needs the permission `access mcp server`. Over stdio, `drush mcp:server ACCOUNT` runs the server as that account. Give either to an account that holds no write permission of the module's: here the anonymous role for the endpoint, and an account `mcp_reader` whose one role holds that permission alone. Run from the site's directory, so that `ddev` finds it:
 
 ```bash
-opendata-agent-check check https://oac-dkan.ddev.site/ ... --mcp https://oac-dkan.ddev.site/mcp --profile dkan_mcp_server
-opendata-agent-check check https://oac-dkan.ddev.site/ ... --mcp-command ddev --mcp-arg drush --mcp-arg mcp:server --mcp-arg mcp_reader --profile dkan_mcp_server
+portalscope check https://oac-dkan.ddev.site/ ... --mcp https://oac-dkan.ddev.site/mcp --profile dkan_mcp_server
+portalscope check https://oac-dkan.ddev.site/ ... --mcp-command ddev --mcp-arg drush --mcp-arg mcp:server --mcp-arg mcp_reader --profile dkan_mcp_server
 ```
 
 Remove the site with `ddev delete -O oac-dkan`.

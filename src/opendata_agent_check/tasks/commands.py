@@ -16,9 +16,11 @@ from ..redact import MARK
 from ..results import OUTPUT_FILES, TRACE_FAILED, TRACE_FILE, TRACE_PAGE, TRACE_WRITTEN, Results
 from ..run import Options, Run
 from ..sample import MAX_SAMPLE
-from . import providers, questions as q, record
+from . import coverage, grouped, providers, questions as q, record
 from .runner import CONDITIONS, MAX_TRIALS, Options as TaskOptions, TaskRun
 from .trace import Trace
+from .shown import run_version
+from .visibility import Tracker, configuration
 from .solver import Limits as TrialLimits
 from .scripted import MAX_BYTES as SCRIPT_BYTES, ScriptError, Scripted
 
@@ -169,6 +171,20 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
     if args.profile is not None and args.mcp is None and args.mcp_command is None:
         raise UrlError("--profile needs --mcp or --mcp-command: a profile is paired with one server")
     # 2. The files the operator named.
+    data_spec = None
+    if getattr(args, "track_data", None) is not None:
+        if not args.trace:
+            raise UrlError("--track-data requires --trace")
+        data_spec = coverage.configuration(_read(args.track_data, 4096, "--track-data"))
+        if data_spec is None:
+            raise UrlError("--track-data needs a table_id and an optional public column")
+    spec = None
+    if getattr(args, "track_guidance", None) is not None:
+        if not args.trace:
+            raise UrlError("--track-guidance requires --trace")
+        spec = configuration(_read(args.track_guidance, 4096, "--track-guidance"))
+        if spec is None:
+            raise UrlError("--track-guidance needs source table or dataset and one public phrase or control")
     data = _read(args.questions, q.MAX_FILE_BYTES, "--questions")
     document = jsonio.as_dict(jsonio.loads(data, limit=q.MAX_FILE_BYTES, exact=True))
     entries = document.get("questions")
@@ -226,6 +242,7 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
     try:
         # Read whole, as the file of the platform it says it is for: a file that is not sound asks nothing of the portal.
         questions = q.load(data, origin=str(fetcher.origin), platform=portal.get("platform"), redactor=redactor)
+        questions = grouped.configure(questions, portal["platform"], getattr(args, "answer_format", "line"))
     except q.QuestionsError as error:
         raise UrlError(f"--questions: {error}") from None
     try:
@@ -294,7 +311,11 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
         raise UrlError("--questions: the questions file was made for another portal or platform")
     # 6. The bounds, said before a model or a server is asked anything.
     # Kept only when asked for: the one output of a task run that holds what was said.
-    trace = Trace(redactor, fetcher.log) if getattr(args, "trace", False) else None
+    tracker = Tracker(spec, run.adapter.platform, run.adapter.written_path) if spec and run.adapter else None
+    data_tracker = (coverage.Tracker(data_spec, run.adapter.platform, run.adapter.written_path, fetcher.origin)
+                    if data_spec and run.adapter else None)
+    formats = {question.id: question.answer_format for question in questions}
+    trace = Trace(redactor, fetcher.log, tracker, data_tracker, run_version(formats.values())) if getattr(args, "trace", False) else None
     task = TaskRun(run, model, questions, TaskOptions(conditions=conditions, attempts=args.trials, guidance=args.guidance,
                                                       max_tokens=args.max_tokens, max_seconds=args.max_seconds,
                                                       trial=TrialLimits(max_tokens=args.reply_tokens)), judge=judge,
@@ -328,7 +349,7 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
         result, model=model, judge=judge, options=task.options, questions_sha256=hashlib.sha256(data).hexdigest(),
         redactor=redactor, hosted=None if scripted else "provider" if args.base_url is None else "operator",
         local=bool(args.model_local), profile=paired,
-        model_limits=model_limits,
+        model_limits=model_limits, answer_formats=formats,
         model_id=record.identity(args.provider, args.model, args.base_url, script=script),
         judge_id=None if judge is None else record.identity(args.provider, args.judge_model, args.base_url)))
     if task._client is not None:
@@ -350,6 +371,8 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
         say(f"{condition}: {row['correct']} correct of {row['completed']} completed; "
             + (f"{row['ungraded']} not graded, " if row["ungraded"] else "") + f"{cut} cut short, {row['skipped']} skipped"
             + (f"; closed ({state['closed']})" if state["closed"] else ""))
+    for line in record.grouped_lines(written):
+        say(line)
     if written["ended"]:
         say(f"The run ended early: {written['ended']}.")
     if trace is not None and results.trace_note == TRACE_FAILED:
@@ -358,5 +381,5 @@ def tasks(args, say, redactor, load_profile, environ=None) -> int:
     say(f"Wrote results.json, requests.jsonl{', trace.jsonl' if kept else ''} and report.md to {args.out}")
     if kept:
         say("trace.jsonl holds portal data and model text, and with them the answers a model got right: "
-            "share it as you would the data. A page of it: opendata-agent-check trace " + str(args.out))
+            "share it as you would the data. A page of it: portalscope trace " + str(args.out))
     return 0

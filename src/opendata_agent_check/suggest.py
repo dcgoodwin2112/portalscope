@@ -125,7 +125,7 @@ def drafts(document, platform=None, base=None) -> tuple:
 
     notes, files = [], {}
     state = (document.get("origins") or {}).get(origin) or {}
-    made = f"written by opendata-agent-check {__version__} from a run of {origin} on {day}"
+    made = f"written by PortalScope {__version__} from a run of {origin} on {day}"
     by = (f"{PLATFORMS[platform]}, installed at {base or '/'}: the operator's word (--platform, --base-path), not detected by the run"
           if told else f"{PLATFORMS[platform]}, installed at {base or '/'}, as the run detected") if routes else ""
 

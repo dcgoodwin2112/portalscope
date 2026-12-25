@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@POLICY@">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why did Gemma miss the largest grant? · PortalScope</title>
+<style>@STYLE@</style></head><body>
+<main class="grant-story maximum">
+<div class="top flex">
+ <div class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(-36 14 14)"/><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(36 14 14)"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg><span>PortalScope<small>AI Agent Observatory</small></span></div>
+ <span class="cap">Digital Twin</span>
+ <button class="outline" id="present" hidden aria-pressed="false"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 3h16M3 3v10h12V3M9 13v4m-3 0h6"/></svg><span id="present-label">Present</span></button>
+</div>
+<article>
+ <div class="cap kicker">CKAN &nbsp; · &nbsp; Gemma 4 E2B &nbsp; · &nbsp; FY 2025 synthetic grants &nbsp; · &nbsp; 16 Dec 2026</div>
+ <noscript>
+  <h1>Why did Gemma miss the largest grant?</h1>
+  <p>Gemma received 80 of 202 awards in eight pages of ten. All 80 amounts fit. It answered $977,000,
+  the largest amount in those pages, on row 14. The true maximum was $991,500 on row 88, a difference of $14,500.</p>
+  <p>Page 9 was never requested in this attempt. The trial allowed eight calls. The page warning gave a way
+  to fetch all 202 rows in one call. Across four trials with warnings, two answers were wrong and two attempts
+  reached limits (0/4). With five aggregate tools also available, Gemma used one maximum call each time (4/4).</p>
+  @STATIC@
+ </noscript>
+ <div id="story" hidden>
+  <h1 id="headline" aria-live="polite"></h1>
+  <nav aria-label="Story steps">
+   <button><b>01</b> Answer</button><button><b>02</b> Pages</button>
+   <button><b>03</b> Reveal</button><button><b>04</b> Compare</button>
+  </nav>
+  <div class="exhibit">
+   <section id="plot">
+    <div class="flex plothead"><h2 id="plotname"></h2><span class="cap" id="plotkey"></span></div>
+    <div id="legend"><span>Received</span><span id="added-key">What if?</span><span id="pin-key"></span></div>
+    <div id="map">
+     <div class="matrix-label">Page number · read down each column</div>
+     <div id="matrix" role="img" aria-labelledby="plotname" aria-describedby="mapdesc legend"></div>
+     <div class="flex plotfoot" id="mapdesc"></div>
+    </div>
+    <div id="pages" hidden>
+     <div id="page-list" role="group" aria-label="Recorded calls"></div>
+     <div class="flex plotfoot"><span id="rows"></span><span id="offset"></span></div>
+     <ol id="bars" aria-label="Ten returned awards"></ol>
+    </div>
+    <div id="sandbox" hidden>
+     <div class="flex">
+      <label for="limit">Rows included <span id="mode"></span></label>
+      <output id="length" for="limit"></output>
+     </div>
+     <input id="limit" type="range" step="1">
+     <div class="flex presets">
+      <button id="reset">Recorded 80</button><button id="before">Row 87</button>
+      <button id="include">Row 88</button><button id="ninth">Page 9</button><button id="full">All 202</button>
+     </div>
+    </div>
+   </section>
+   <section id="scores" hidden>
+    <h2>Same table, different tools <span>· four trials each</span></h2>
+    <div class="scorepair">
+     <div><div class="cap">Pages + warning</div><strong>0/4</strong> correct
+      <p>Two wrong answers<br>Two limit stops</p><div class="marks" aria-hidden="true">× – × –</div></div>
+     <div><div class="cap">Plus aggregate tools</div><strong>4/4</strong> correct
+      <p>One max call<br>per attempt</p><div class="marks" aria-hidden="true">✓ ✓ ✓ ✓</div></div>
+    </div>
+    <p>Both setups offered compact records and page warnings. A direct maximum query skipped the pages entirely.</p>
+   </section>
+   <aside>
+    <div class="cap" id="kind"></div>
+    <div role="status" aria-atomic="true">
+     <div id="number"></div>
+     <p id="subtitle"></p>
+    </div>
+    <p id="explain"></p>
+    <p id="note"></p>
+   </aside>
+  </div>
+  <div class="flex controls">
+   <button class="outline" id="prev">← Back</button>
+   <span class="keys">Use ← → to step through the story</span>
+   <button class="go" id="next"></button>
+  </div>
+ </div>
+ <details>
+  <summary>Evidence and limits</summary>
+  <p><b>Recorded · CKAN, round 2, attempt 1.</b> Gemma 4 E2B was asked for the largest amount across all 202 awards.
+   Eight calls returned ten records each at offsets 0 through 70. All 80 amounts reached subsequent turns without clipping.
+   Each page carried a warning with the total and suggested requesting 202 rows at offset zero. Gemma submitted $977,000.</p>
+  <p><b>Source check.</b> These synthetic awards follow the study’s award ID order.
+   G-2025-0014 was the largest grant received. G-2025-0088 was the largest in the table.
+   The map reconstructs coverage, not the model’s reasoning. Exploring extra rows changes no recorded grades.</p>
+  <p><b>Four attempts per setup.</b> With warnings alone, Gemma answered $977,000 twice.
+   One other attempt hit the output limit after receiving all 202 records. Another hit the tool limit after eight pages.
+   With five PortalScope aggregate tools added, all four attempts called max directly and returned $991,500.
+   The client changed. The local CKAN site and grants stayed the same.</p>
+ </details>
+</article>
+</main>
+<script id="run" type="application/json">@DATA@</script>
+<script>@SCRIPT@</script>
+</body></html>

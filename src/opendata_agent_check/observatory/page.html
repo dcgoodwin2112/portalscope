@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@POLICY@">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PortalScope · AI Agent Observatory</title>
+<style>@STYLE@</style></head><body>
+<main>
+<div class="top flex">
+ <div class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(-36 14 14)"/><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(36 14 14)"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg><span>PortalScope<small>AI Agent Observatory</small></span></div>
+ <div class="tabs" role="group" aria-label="Saved tests"><button id="check">Portal checks</button><button id="trial">Agent tests</button></div>
+ <button class="outline" id="present"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 3h16M3 3v10h12V3M9 13v4m-3 0h6"/></svg><span id="present-label">Present</span></button>
+</div>
+<noscript>Interactive replay needs JavaScript. Refer to the text summary or original run report.@STATIC@</noscript>
+<section class="hero">
+ <div class="flex"><span id="identity" class="cap"></span><span id="context" class="muted"></span></div>
+ <div id="warning" class="warn"></div>
+ <div class="flex" id="filters"></div>
+ <h2 id="title"></h2>
+ <div id="summary"></div>
+</section>
+<section class="stage">
+ <div id="detail"></div>
+ <div id="caption" class="caption" aria-live="polite"></div>
+</section>
+<section class="data" id="table" aria-label="Run details"></section>
+<footer id="footer" class="muted"></footer>
+</main>
+<script id="run" type="application/json">@DATA@</script>
+<script>@SCRIPT@</script>
+</body></html>

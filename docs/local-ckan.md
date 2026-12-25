@@ -44,14 +44,14 @@ docker compose -p oac-ckan up -d --build
 4. **Run.**
 
    ```bash
-   opendata-agent-check check https://localhost:8443/ --allow-private --ca-file ckan-san.crt --out results
+   portalscope check https://localhost:8443/ --allow-private --ca-file ckan-san.crt --out results
    ```
 
 5. **With an MCP server.** `ckan-mcp-server` 0.4.147 over stdio, installed separately with npm. It refuses a loopback portal unless told otherwise, and needs the certificate; both are passed by name. Give the host as a list: a variable whose whole value is `localhost` would have that word masked wherever the report prints it.
 
    ```bash
    export CKAN_PRIVATE_HOSTS="localhost,127.0.0.1" NODE_EXTRA_CA_CERTS="$PWD/ckan-san.crt"
-   opendata-agent-check check https://localhost:8443/ --allow-private --ca-file ckan-san.crt --sample 10 \
+   portalscope check https://localhost:8443/ --allow-private --ca-file ckan-san.crt --sample 10 \
      --mcp-command node --mcp-arg /path/to/node_modules/@aborruso/ckan-mcp-server/dist/index.js \
      --mcp-env CKAN_PRIVATE_HOSTS --mcp-env NODE_EXTRA_CA_CERTS --profile ckan-mcp-server --out results
    ```
@@ -72,7 +72,7 @@ The same catalogue the local DKAN is loaded with ([local-dkan.md](local-dkan.md)
 ```bash
 python3 tools/ckan_fed_sample.py ckan-token ckan-local.crt sample-out            # --replace to load again
 python3 tools/ckan_state.py robots=open data-json=sample-out/data.json
-opendata-agent-check check https://localhost:8443/ --allow-private --ca-file ckan-local.crt \
+portalscope check https://localhost:8443/ --allow-private --ca-file ckan-local.crt \
   --interval 0.2 --sample 19 --max-requests 300 --validate --out results
 ```
 
@@ -82,10 +82,10 @@ The loader makes the organisation `doe`, uploads each CSV file, puts its rows in
 
 ```bash
 python3 tools/ckan_state.py robots=stock llms=off
-opendata-agent-check check ... --sample 5 --out before
-opendata-agent-check suggest before --platform ckan --base-path / --out drafts
+portalscope check ... --sample 5 --out before
+portalscope suggest before --platform ckan --base-path / --out drafts
 python3 tools/ckan_state.py robots=drafts/robots-draft.txt llms=drafts/llms-draft.txt
-opendata-agent-check check ... --sample 5 --out after
+portalscope check ... --sample 5 --out after
 ```
 
 ## Under a path

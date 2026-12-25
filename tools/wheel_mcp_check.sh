@@ -23,7 +23,7 @@ check() {  # platform profile-name expected-calls
   done
   [ -n "$base" ] || { echo "the $1 fixture portal did not say where it is" >&2; exit 1; }
   received() { "$bin/python" -c 'import json, sys, urllib.request; print(len(json.load(urllib.request.urlopen(sys.argv[1] + "/__calls", timeout=10))["calls"]))' "$base"; }
-  (cd "$work" && "$bin/opendata-agent-check" check "$base/" --allow-private --interval 0 --sample 7 \
+  (cd "$work" && "$bin/portalscope" check "$base/" --allow-private --interval 0 --sample 7 \
       --mcp "$base/mcp" --out "$work/$1-list" >/dev/null)
   [ "$(received)" = 0 ] || { echo "$1: the list-only run called a tool" >&2; exit 1; }
   # The walk asks about the first two sampled datasets: the list-only run's sample is reused with the two
@@ -36,7 +36,7 @@ document["sample"]["datasets"].sort(key=lambda entry: (entry["key"] not in wante
 assert [entry["key"] for entry in document["sample"]["datasets"][:2]] == list(wanted)
 json.dump(document, open(sys.argv[2], "w"))
 PY
-  (cd "$work" && "$bin/opendata-agent-check" check "$base/" --allow-private --interval 0 --same-sample "$work/$1-sample.json" \
+  (cd "$work" && "$bin/portalscope" check "$base/" --allow-private --interval 0 --same-sample "$work/$1-sample.json" \
       --mcp "$base/mcp" --profile "$2" --out "$work/$1-walk" >/dev/null)
   got="$(received)"
   [ "$got" = "$3" ] || { echo "$1: the server received $got tool calls, not $3" >&2; exit 1; }

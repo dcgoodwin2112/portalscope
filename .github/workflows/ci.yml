@@ -44,7 +44,8 @@ jobs:
       - run: |
           python -m venv /tmp/bare
           /tmp/bare/bin/pip install dist/*.whl
-          cd /tmp && /tmp/bare/bin/opendata-agent-check --version
+          cd /tmp && /tmp/bare/bin/portalscope --version
+          test "$(/tmp/bare/bin/portalscope --version)" = "$(/tmp/bare/bin/opendata-agent-check --version)"
           /tmp/bare/bin/python -c "from opendata_agent_check import dcatus; assert len(dcatus._files('1.1')) == 5 and len(dcatus._files('3.0')) == 26"
       - name: Full check of each fixture portal with the installed wheel
         run: |
@@ -52,7 +53,7 @@ jobs:
             port=$([ "$platform" = dkan ] && echo 8765 || echo 8766)
             python tools/fixture_portal.py "$platform" "$port" &
             sleep 2
-            (cd /tmp && /tmp/bare/bin/opendata-agent-check check "http://127.0.0.1:$port/" --allow-private --interval 0 --sample 7 --out "/tmp/out-$platform")
+            (cd /tmp && /tmp/bare/bin/portalscope check "http://127.0.0.1:$port/" --allow-private --interval 0 --sample 7 --out "/tmp/out-$platform")
             test -s "/tmp/out-$platform/results.json"
             test -s "/tmp/out-$platform/requests.jsonl"
             test -s "/tmp/out-$platform/report.md"
@@ -69,7 +70,7 @@ jobs:
           assert doc["platform"]["name"] == platform
           PY
           done
-          /tmp/bare/bin/opendata-agent-check compare /tmp/out-dkan /tmp/out-ckan | grep -q "the runs detected different platforms"
+          /tmp/bare/bin/portalscope compare /tmp/out-dkan /tmp/out-ckan | grep -q "the runs detected different platforms"
       - name: The shipped profiles are in the wheel
         run: |
           cd /tmp && /tmp/bare/bin/python - "$GITHUB_WORKSPACE" <<'PY'
@@ -89,3 +90,5 @@ jobs:
         run: bash tools/wheel_tasks_check.sh /tmp/bare/bin
       - name: The validation protocol's commands with the installed wheel, on the fixture's states
         run: bash tools/validation_check.sh /tmp/bare/bin
+      - name: Headless studies and worker attachment with the installed wheel
+        run: python tools/wheel_workspace_check.py /tmp/bare/bin

@@ -150,7 +150,7 @@ class Cli(unittest.TestCase):
                       ["--allow-origin", "https://e.org/path"]):
             code, _, err = run(["check", base + "/", "--allow-private", "--out", self.out, *extra])
             self.assertEqual(code, 2, extra)
-            self.assertTrue(err.startswith("opendata-agent-check: "), extra)
+            self.assertTrue(err.startswith("portalscope: "), extra)
         for url in ("ftp://e.org/", f"https://exa mple.org/?token={SECRET}", "https://127.1/"):
             code, _, err = run(["check", url, "--out", self.out])
             self.assertEqual(code, 2, url)
@@ -285,7 +285,7 @@ class Cli(unittest.TestCase):
         done = subprocess.run([sys.executable, "-m", "opendata_agent_check", "--version"], capture_output=True, text=True,
                               cwd=root, env={"PYTHONPATH": str(root / "src")})
         self.assertEqual(done.returncode, 0)
-        self.assertTrue(done.stdout.startswith("opendata-agent-check "))
+        self.assertTrue(done.stdout.startswith("PortalScope "))
 
 
 
@@ -344,7 +344,7 @@ class CheckOptions(unittest.TestCase):
         empty = Path(self.tmp.name) / "empty"
         empty.mkdir()
         code, _, stderr, _, _ = self.check("third", "--same-sample", str(empty))
-        self.assertEqual((code, stderr.strip()), (2, "opendata-agent-check: --same-sample: the file could not be read"))
+        self.assertEqual((code, stderr.strip()), (2, "portalscope: --same-sample: the file could not be read"))
         pipe = Path(self.tmp.name) / "pipe" / "results.json"
         pipe.parent.mkdir()
         os.mkfifo(pipe)  # no writer: opened to block, this would wait for one
@@ -417,7 +417,7 @@ class CheckOptions(unittest.TestCase):
                 case = ["--same-sample", str(saved)]
             code, stdout, stderr, _, _ = self.check("bad", *case)
             self.assertEqual((code, stdout), (2, ""), case)
-            self.assertTrue(stderr.startswith("opendata-agent-check:"), case)
+            self.assertTrue(stderr.startswith("portalscope:"), case)
         self.assertEqual(self.portal.count(), 0)
 
     def test_a_dataset_the_earlier_run_could_not_read_is_sampled_afresh_on_replay(self):
@@ -629,7 +629,7 @@ class McpOptions(Cli):
         saved = str(Path(first) / "results.json")
         self.assertEqual(json.loads(Path(saved).read_text())["platform"]["base_path"], "/data")
         code, _, stderr = self.check(base, "--same-sample", saved)
-        self.assertEqual((code, stderr), (2, "opendata-agent-check: --same-sample: that run was of a portal under another path of this host\n"))
+        self.assertEqual((code, stderr), (2, "portalscope: --same-sample: that run was of a portal under another path of this host\n"))
         self.assertFalse((Path(self.out) / "results.json").exists())
         again = str(Path(self.tmp.name) / "again")
         code, _, stderr = run(["check", base + "/data/", "--allow-private", "--interval", "0", "--out", again, "--same-sample", saved])

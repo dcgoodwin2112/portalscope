@@ -278,7 +278,7 @@ class Compare(unittest.TestCase):
             bad.write_text(content)
             code, out, err = cli(["compare", directory, str(bad)])
             self.assertEqual((code, out), (2, ""), content[:40])
-            self.assertIn("opendata-agent-check: the second run:", err)
+            self.assertIn("portalscope: the second run:", err)
         self.assertEqual(cli(["compare", directory, str(Path(self.tmp.name) / "missing")])[0], 2)
         self.assertEqual(cli(["compare", directory])[0], 2)
 

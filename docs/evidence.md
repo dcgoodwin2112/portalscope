@@ -37,5 +37,6 @@ Both generations of the protocol have been spoken to a real server: the `initial
 | 9 and 10 December 2026 | One model through the Anthropic provider, eleven runs | The DKAN fixture portal | Ten in [validation-fixture.md](validation-fixture.md) |
 | 13 December 2026 | Four local models through the OpenAI wire format (LM Studio) | The local CKAN with the sample federal catalogue | `DECISIONS.md`, 13 December |
 | 14 December 2026 | `claude-sonnet-5-5` through the Anthropic provider | The same CKAN, with `ckan-mcp-server` over stdio | `DECISIONS.md`, 14 December |
+| 15 December 2026 | GPT-OSS 20B and Gemma 4 E2B in LM Studio | Local CKAN, FY 2025 grants | [Column guidance results](ckan-guidance-results.md), including two Qwen models that timed out |
 
 No task run has been made on a production portal. What the local runs changed in the tool (two timing faults on the model path, two question templates a model could answer without looking, the reply limit) is in 0.10.0.

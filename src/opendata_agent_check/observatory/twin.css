@@ -1,0 +1,96 @@
+.twin{--peach:#ffbe93;--lilac:#c5afff}
+.sourceHeader{padding:4px 0 10px;border-bottom:1px solid var(--edge)}
+.sourceHeader>.cap{color:var(--sky)}
+.sourceMain{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(305px,1fr);gap:clamp(15px,3cqw,48px);align-items:center;padding:17px 0}
+.sourcePlot{min-width:0}
+.grantMath{display:flex;align-items:center;justify-content:space-around;gap:8px;font:400 clamp(24px,3.2cqw,44px)/1 var(--serif);color:var(--soft)}
+.grantMath>div{display:grid;gap:6px;text-align:center}
+.grantMath strong{font:400 clamp(39px,5.1cqw,76px)/.98 var(--serif);color:var(--type);letter-spacing:-.055em}
+.grantMath>div:last-child strong{color:var(--mint)}
+.grantMath div span{font:500 clamp(12px,1.1cqw,16px)/1.1 system-ui,sans-serif}
+.grantPlot{margin:7px 0 0}
+.grantPlot svg{display:block;width:100%;max-height:233px;overflow:visible}
+.grantPlot figcaption{text-align:center;padding-top:3px}
+.grantPlot text{font-family:var(--mono);font-size:13px;fill:var(--soft)}
+.grantPlot .plotLabel{font-size:12px;letter-spacing:.13em;fill:var(--mint)}
+.grantPlot .plotCount{fill:var(--type);font:30px var(--serif);letter-spacing:-.035em}
+.grantPlot .plotNote{font:16px system-ui,sans-serif}
+.grantPlot .firstPage{fill:#75ebd009;stroke:#75ebd02b}
+.grantPlot .boundary{stroke:var(--soft);stroke-dasharray:3 5;opacity:.55}
+.grantPlot .tick{stroke:currentColor;stroke-width:1.9}
+.grantPlot .mintTick{color:var(--mint)}
+.grantPlot .otherTick{color:var(--sky)}
+.grantPlot .unseen{color:#385269}
+.grantPlot .match0,.pair0{color:var(--peach);fill:currentColor}
+.grantPlot .match1,.pair1{color:var(--lilac);fill:currentColor}
+.grantPlot .arch{stroke:currentColor;stroke-width:2;fill:none}
+.grantPlot .picked{filter:drop-shadow(0 0 5px currentColor)}
+.grantPlot .arch.picked{stroke-width:3}
+.grantPlot .pairLabel{font:600 17px var(--mono)}
+.grantPlot .tick:is(.match0,.match1){stroke-width:3}
+.pairInspector{border:1px solid #405970;border-radius:16px;background:linear-gradient(135deg,#19364b,#112738);padding:17px 20px;min-width:0}
+.pairPicker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pairChoice{border:1px solid var(--edge);padding:10px 5px;border-radius:9px;font-size:clamp(15px,1.48cqw,22px);letter-spacing:-.03em}
+.pairChoice:hover,.pairChoice[aria-pressed=true]{border-color:currentColor;background:#ffffff09}
+.pairChoice span{font-size:13px}
+.award{border-bottom:1px solid var(--edge);padding:9px 0;line-height:1.45}
+.award b{letter-spacing:.01em;font:550 15px var(--mono)}
+.pairNote{margin-top:10px;color:var(--mint);font-size:14px}
+.teaser{display:grid;align-content:center;gap:14px;min-height:250px}
+.teaser h3{font:30px/1.06 var(--serif);letter-spacing:-.03em}
+.teaser p{font-size:16px}
+.sourceCalls{display:flex;align-items:center;gap:5px 18px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:9px}
+.requestLink{font-size:13px;color:var(--sky);text-align:left;padding:5px 0}
+.requestLink:hover{text-decoration:underline}
+.sourceCalls .sub{margin-left:auto}
+@media(min-width:821px) and (max-height:820px){
+ .sourceMain{padding:9px 0}
+ .sourceHeader{padding:1px 0 6px}
+ .grantMath strong{font-size:clamp(40px,4.3cqw,54px)}
+ .grantPlot svg{max-height:179px}
+ .pairInspector{padding:11px 16px}
+ .award{padding:5px 0;line-height:1.35}
+ .pairPicker{margin:6px 0}
+ .pairChoice{padding:6px 3px}
+ .sourceCalls{padding-top:5px;gap:2px 14px}
+ .pairNote{margin-top:6px}
+ .hero:has(+ .stage .twin) h2{font-size:clamp(26px,3.1cqw,40px);margin:5px 0 7px}
+ .hero:has(+ .stage .twin) #summary{font-size:13px}
+ .stage:has(.twin) .caption{padding:8px 0}
+ .stage:has(.twin) .copy h3{font-size:19px}
+}
+@media(max-width:820px){
+ .sourceMain{grid-template-columns:minmax(0,1fr)}
+ .sourceCalls .sub{margin-left:0}
+ .sourceCalls{align-items:flex-start;flex-direction:column}
+ .teaser{min-height:0}
+ .sourceHeader .seg button{padding:8px}
+ .grantPlot .plotLabel,.grantPlot .plotRow{font-size:19px}
+ .grantPlot .pairLabel{font-size:24px}
+ .grantPlot .plotNote{font-size:20px}
+ .grantPlot figcaption{font-size:12px}
+}
+@media(max-width:480px){
+ .grantMath{gap:4px}
+ .grantMath strong{font-size:36px}
+ .grantMath div span{font-size:12px}
+ .sourceHeader .seg button{font-size:12px;padding:8px 6px}
+ .sourceHeader>.cap{letter-spacing:.05em}
+ .grantPlot .plotNote{font-size:22px}
+ .grantPlot .plotLabel,.grantPlot .plotRow{font-size:22px}
+ .grantPlot .pairLabel{font-size:25px}
+ .grantPlot .plotCount{font-size:34px}
+}
+.grantPlot .oneAmount{fill:var(--mint);opacity:.86}
+.grantPlot text.picked{filter:none;font-weight:750}
+@media(min-width:821px) and (max-height:680px){
+ .present .stage:has(.twin) #detail{padding:3px 0}
+ .present .sourceMain{padding:6px 0}
+ .present .grantPlot svg{max-height:146px}
+ .present .sourceHeader{padding:0 0 3px}
+ .present .sourceCalls{padding-top:2px}
+ .present .teaser{min-height:210px}
+ .present .pairInspector{padding:9px 13px}
+ .present .award{padding:4px 0}
+ .present .sourceCalls .cap{font-size:10px}
+}

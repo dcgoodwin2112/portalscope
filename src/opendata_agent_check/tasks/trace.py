@@ -57,7 +57,10 @@ class Trace:
     """The entries of one run, in memory. A method that raises turns the trace off: `failed` is then set, nothing
     more is held, and `dumps` gives None. The run is never the worse for its trace."""
 
-    def __init__(self, redactor, log=None):
+    def __init__(self, redactor, log=None, tracker=None, data_tracker=None, prompt_version=shown.PROMPT_VERSION):
+        self.prompt_version = prompt_version
+        self._data_tracker = data_tracker
+        self._tracker = tracker
         self._redactor, self._log = redactor, log
         self.entries, self.failed, self.full = [], False, False
         self._also = []  # further cleaning only its owner can do: an MCP client's, of the session ids it was given
@@ -153,8 +156,13 @@ class Trace:
     @_guarded
     def asked(self, trial, number, condition, attempt, asked, guidance=None) -> None:
         """A trial begins. `number` is the question's place in the question file: never its id."""
+        self._condition = condition
+        if self._tracker:
+            self._tracker.begin(asked.fields)
         self._trial, self._in_trial, self._trial_cut = trial, 0, False
         entry = {"kind": "asked", "trial": trial, "question": number, "condition": condition, "attempt": attempt, "fields": []}
+        if getattr(asked, "answer_format", None) in (shown.LINE, shown.KEYED):
+            entry.update(answer_format=asked.answer_format, prompt_version=shown.version(asked.answer_format))
         self._member(entry, "sentence", asked.sentence, TEXT)
         for name, value in asked.fields:
             part = {}
@@ -192,6 +200,24 @@ class Trace:
         self._member(entry, "note", result.note or "", SHORT)
         if result.data is not None:
             self._member(entry, "data", result.data, TEXT)
+        if self._tracker and since is not None and entry["name"] == "fetch":
+            observation = self._tracker.observe(entry, call, result, self._log.entries[since:],
+                                                self._condition, self._redactor)
+            if observation:
+                entry["observation"] = observation
+        if self._data_tracker and since is not None and entry["name"] == "fetch":
+            try:
+                facts = self._data_tracker.observe(entry, call, result, self._log.entries[since:],
+                                                   self._condition, self._redactor)
+                # Session identifiers are known to the trace owner alone. A
+                # count or paging parameter can repeat one, even after the
+                # individual text fields were cleaned.
+                if facts and all(self._owner(str(v)) == str(v) for v in facts.values()):
+                    entry["coverage"] = facts
+            except Exception:
+                # An optional measurement failure must not discard the trace or guidance.
+                # An absent observation is unknown, never evidence of zero rows.
+                pass
         self._add(entry)
         return entry
 
@@ -235,8 +261,12 @@ class Trace:
 
     @_guarded
     def _dumps(self, header) -> str:
-        first = dict(header, kind="header", format=FORMAT, prompt_version=shown.PROMPT_VERSION,
+        first = dict(header, kind="header", format=FORMAT, prompt_version=self.prompt_version,
                      caps=dict(CAPS, bytes=MAX_BYTES, trial_entries=TRIAL_ENTRIES))
+        if self._tracker:
+            first["tracking"] = self._tracker.header
+        if self._data_tracker:
+            first["data_tracking"] = self._data_tracker.header
         text = "".join(json.dumps(entry, sort_keys=True, allow_nan=False) + "\n" for entry in [first, *self.entries])
         if len(text.encode("utf-8")) > MAX_BYTES:
             raise ValueError("a trace larger than its reader takes")  # the header outgrew what is kept back for it

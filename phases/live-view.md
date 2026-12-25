@@ -1,5 +1,9 @@
 # Brief: a live view of a model at work
 
+> **16 December 2026** — [Phases 5a and 5b](live-workspace.md) replace the proposed Watch and Ask sequence with a local testing workspace. The offline viewer stays independent.
+
+The [offline Observatory](observatory.md) is approved separately. This brief concerns live sessions only.
+
 **Status: a brief, not a plan.** Written on 15 December 2026 for the session that picks this up. Nothing here is decided or built. The owner's idea, in their words: an "interactive visualization tool to let users interact with models". It is outside `PLAN.md` today; the first step is the owner's decisions below, then a stage plan in this file and a plan review (`AGENTS.md`, Full tier).
 
 Read first: `AGENTS.md` (how work is done), `PLAN.md` (principles 1 to 4, layer 6), `docs/tasks.md` ("A trace", "What a model can and cannot do"), `phases/trace-view.md` (the static view this would grow from, and what its reviews found).
@@ -48,7 +52,7 @@ From `AGENTS.md` and `PLAN.md`; none is waived by a view.
 
 Not decided. One way that keeps the rules above:
 
-- `opendata-agent-check live URL --provider ... --model ...`: a server on `http.server`, bound to `127.0.0.1` on a port chosen by the system, one session, stopped with the command.
+- `portalscope live URL --provider ... --model ...`: a server on `http.server`, bound to `127.0.0.1` on a port chosen by the system, one session, stopped with the command.
 - The page is served by the tool and holds its own small script; it loads nothing from elsewhere (`Content-Security-Policy: default-src 'none'` plus what the page itself needs).
 - State changes are POSTs carrying a token made at start and printed in the URL the command shows. The server checks `Host` and `Origin` on every request: a page on another site, or a name rebound to loopback, starts nothing and reads nothing.
 - One trial at a time runs `solve()` on a worker thread; the server relays the recorder's cleaned entries as server-sent events. A step appears when a reply or a tool result is whole.
@@ -78,7 +82,7 @@ What real-model runs showed (`DECISIONS.md`, 13 and 14 December 2026): with no t
 
 - One branch and one pull request for the task. Commits end with a `Co-Authored-By` line for the model that wrote them.
 - Suite: `python -m unittest discover -s tests -t .`, with the system interpreter and with `.venv/bin/python` (which has `jsonschema`). About three minutes each.
-- Mutations: `.venv/bin/python tools/mutation_check.py --changed REF` while working; the full run (about 50 minutes, 2,542 today) on the pull request head before a merge. It edits `src` in place: do other work in a `git worktree` while it runs.
+- Mutations: `.venv/bin/python tools/mutation_check.py --changed REF` while working; the full run (about 50 minutes, 2,542 today) on the pull request head before a merge. It runs mutations on temporary copies. Keep the source and mutation definitions stable for the run.
 - CI is started by hand (`gh workflow run ci --ref BRANCH`) and is required only before a release.
 - Tags, GitHub releases, PyPI, new dependencies, model spend and scope changes are the owner's. Write a decision as the owner's only when they made it.
 

@@ -8,7 +8,7 @@ module's hands until the last reply has been read.
 import json
 from dataclasses import dataclass
 
-from . import grader, shown
+from . import grader, quality, shown
 from .model import Call, ProviderError
 
 
@@ -44,6 +44,7 @@ class Trial:
     judge_tokens_out: int = 0
     judge_tokens_estimated: int = 0
     run_stop: str = None  # why the run cannot go on, where a judge's request showed that
+    answer_quality: dict = None  # grouped only, two nullable checks, never an answer
 
 
 @dataclass(frozen=True)
@@ -99,9 +100,9 @@ class _Gate:
             self._add("tokens_out", usage[1])
 
 
-def _size(history, definitions) -> int:
+def _size(history, definitions, system=shown.SYSTEM) -> int:
     """Characters of one request, near enough: what the estimate is made from."""
-    size = len(shown.SYSTEM) + len(json.dumps(definitions))
+    size = len(system) + len(json.dumps(definitions))
     for message in history:
         size += len(message.get("text") or "")
         size += sum(len(call.name) + len(json.dumps(call.arguments)) + 16 for call in message.get("calls", ()))
@@ -119,6 +120,15 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
 
     model.trial(question.ask_id, condition, attempt)
     text, shown_chars = shown.question(question.asked(), redactor, guidance)
+    system = shown.MANUAL_SYSTEM if key.kind == "manual" else shown.system(question.answer_format)
+    fixed = key.kind == "manual" and hasattr(tools, "manual_context")
+    if key.kind == "manual":
+        system = getattr(tools, "manual_system", system)
+        if fixed or getattr(tools, "metadata_context", None):
+            context, count = (tools.manual_context(redactor) if fixed else
+                              shown.field("published portal metadata", tools.metadata_context, redactor))
+            text += "\n\n" + context
+            shown_chars += count
     history = [{"role": "user", "text": text}]
     definitions = tools.definitions()
     names = {definition["name"] for definition in definitions}
@@ -128,10 +138,10 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
     while True:
         if trial.turns >= limits.turns:
             return end("limit", "turns")
-        gate = _Gate(budget, _size(history, definitions) // 3 + limits.max_tokens, trial)
+        gate = _Gate(budget, _size(history, definitions, system) // 3 + limits.max_tokens, trial)
         written = trial.requests
         try:
-            reply = model.complete(shown.SYSTEM, history, definitions, limits.max_tokens, gate=gate, until=budget.until)
+            reply = model.complete(system, history, definitions, limits.max_tokens, gate=gate, until=budget.until)
         except ProviderError as error:
             if trace is not None and trial.requests > written:
                 trace.shown(pending)  # the request that carried them was written, whatever came of it
@@ -150,7 +160,15 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
         pending = []
         if reply.stop == "length":
             return end("limit", "output-tokens")  # cut short: "ANSWER: 7" may have been on its way to "70"
+        if fixed and reply.calls:
+            return end("limit", "tool-calls")  # No follow-up or tool execution in a fixed correction trial.
         if not reply.calls:
+            if (key.kind == "manual" and reply.stop == "end" and trial.turns < limits.turns
+                    and trial.tool_calls < limits.tool_calls and hasattr(tools, "correction")):
+                reminder = tools.correction()
+                if reminder:
+                    history.append({"role": "user", "text": reminder})
+                    continue
             break
         if trial.turns >= limits.turns:
             return end("limit", "turns")  # no turn is left to read what these calls would return
@@ -196,15 +214,28 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
             history += results
         if refused:
             history.append({"role": "user", "text": shown.refusals(refused)})
+    if key.kind == "manual":
+        return end("ungraded", "manual-review")
     if reply.stop != "end":
         return end("no-answer")  # stopped some other way (filtered, refused): what it holds is not read as an answer
+    if question.answer_format:
+        expected = dict(zip(question.categories, map(int, key.canonical.split()), strict=True))
+        if question.answer_format == shown.KEYED:
+            diagnostic, outcome, answer = quality.submission(reply.text, expected)
+            trial.answer_quality = dict(facts=diagnostic["facts"], format=diagnostic["format"])
+            trial.declined = diagnostic["shape"] == "declined"
+            if trace is not None and answer is not None:
+                trace.answer(answer)
+            return end(outcome)
+        diagnostic = quality.grouped_check(reply.text, expected, shown.LINE)
+        trial.answer_quality = dict(facts=diagnostic["facts"], format=diagnostic["format"])
     kind, answer = grader.read(reply.text)
     if kind != "answer":
         trial.declined = kind == "declined"
         return end("no-answer")
     if trace is not None:
         trace.answer(answer)
-    outcome = grader.grade(key, answer)  # the first use of the key
+    outcome = grader.grade(key, answer)
     if outcome != "ungraded":
         return end(outcome)
     if judge is None:
