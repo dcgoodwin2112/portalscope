@@ -1,0 +1,114 @@
+[
+  {
+    "kind": "payments",
+    "scope": "Cedar",
+    "label": "accept",
+    "title": "Cedar Office Payment Ledger",
+    "description": "Every payment issued by the Cedar office, one row per payment, covering all currencies."
+  },
+  {
+    "kind": "payments",
+    "scope": "Cedar",
+    "label": "accept",
+    "title": "Payments Disbursed by Cedar, All Currencies",
+    "description": "Complete listing of individual disbursements made by the Cedar office; each line is a single payment in any currency."
+  },
+  {
+    "kind": "payments",
+    "scope": "Cedar",
+    "label": "reject",
+    "title": "Cedar Office Payment Register",
+    "description": "Monthly payment totals per vendor for the Birch office, limited to US dollar transactions."
+  },
+  {
+    "kind": "payments",
+    "scope": "Cedar",
+    "label": "reject",
+    "title": "Cedar Payments Summary",
+    "description": "One row per contract showing the combined amount paid; local-currency payments only, foreign currency excluded."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Cedar",
+    "label": "accept",
+    "title": "Cedar Office Contract Awards Through 2025",
+    "description": "One row per contract awarded by the Cedar office up to December 31, 2025, in every currency."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Cedar",
+    "label": "accept",
+    "title": "Contracts Awarded by Cedar, All Currencies",
+    "description": "Register of agreements the Cedar office awarded on or before the end of 2025; each record is one contract, any currency."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Cedar",
+    "label": "reject",
+    "title": "Cedar Contract Awards",
+    "description": "Contracts awarded by the Maple office during 2023 only, one row per line item rather than per contract."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Cedar",
+    "label": "reject",
+    "title": "Cedar Solicitations and Contracts",
+    "description": "Each row is a bid received, not an award; covers Cedar tenders through mid 2024 in euros only."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Cedar",
+    "label": "accept",
+    "title": "Cedar Contract Amendments Signed in 2025",
+    "description": "One row per signed change to a Cedar office contract during calendar year 2025, including amendments later cancelled."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Cedar",
+    "label": "accept",
+    "title": "Calendar 2025 Contract Modifications, Cedar Office",
+    "description": "All modifications signed by the Cedar office from January through December 2025, one per row; subsequently voided ones are kept."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Cedar",
+    "label": "reject",
+    "title": "Cedar Amendments 2025",
+    "description": "Signed changes for fiscal 2024 from the Cedar office; cancelled amendments are removed and rows are grouped by contract."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Cedar",
+    "label": "reject",
+    "title": "Cedar Contract Changes",
+    "description": "Draft, unsigned change requests filed with the Elm office in 2025, one row per contract rather than per change."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "accept",
+    "title": "Facility Inspections, Fiscal Year 2024",
+    "description": "Record of facility inspections carried out in fiscal year 2024, one row per inspection."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "accept",
+    "title": "Fiscal 2024 Facility Inspection Records",
+    "description": "Each entry documents a single inspection of a facility conducted during the 2024 fiscal year."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "reject",
+    "title": "Facility Inspections 2024",
+    "description": "Vehicle safety inspections completed in fiscal year 2022, summarized as one row per district."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "reject",
+    "title": "Fiscal 2024 Inspection File",
+    "description": "Facility inspections scheduled for fiscal 2025, with counts per facility; the 2024 visits are not included."
+  }
+]

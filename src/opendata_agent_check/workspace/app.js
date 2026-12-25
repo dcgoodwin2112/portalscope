@@ -452,6 +452,7 @@ async function detail(id,baseline,my){
           if(advice){
             put($("#publisher-scan"),html`<details class="panel pad space publisher"><summary>Publisher optimization · Changes ${advice.actions.length} · Review flags ${advice.review?.length||0}</summary>
               <p>${advice.message}</p>
+              <p class="note">Test discovery separately. <a href="#impact">Review matched title tests →</a></p>
               ${[...advice.actions,...(advice.review||[])].map((x,i)=>html`<div class="pub-action"><div><span class="k">${i+1} / ${x.items?"Review":"Fix"} · ${x.check} · ${x.proof}</span>
                 <h3>${x.title}</h3><p>${x.action}</p>
                 ${x.items?html`<p class="mono">Affected records · ${x.items.map(n=>data.run.view.rows.find(f=>f.id===x.check).items[n-1].key).join(", ")}</p>`:""}

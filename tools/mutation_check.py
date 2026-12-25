@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reverse-mutation check: each mutation in tests/mutations.json must make its tests fail.
 
-Each mutation is applied to a temporary copy of `src`, `tests`, `docs` and `tools`, so the working
+Each mutation is applied to a temporary copy of the test inputs, so the working
 tree is never changed and mutations run in parallel.
 """
 
@@ -25,6 +25,10 @@ def run_tests(root, modules):
 
 def copy_tree(tmp):
     """What a test may read: a file missing from the copy fails its test under every mutation, which then all read as killed."""
+    # The offline source-verification test reads these frozen examples.
+    (Path(tmp) / "phases").mkdir()
+    for name in ("source-transfer-cards.json", "source-transfer-confirmation.json"):
+        shutil.copy(ROOT / "phases" / name, Path(tmp) / "phases" / name)
     for name in ("src", "tests", "docs", "tools", "pyproject.toml"):
         source = ROOT / name
         if source.is_dir():
@@ -87,7 +91,7 @@ def main(argv):
     with tempfile.TemporaryDirectory(prefix="oac-mut-") as tmp:
         copy_tree(tmp)  # the baseline runs where the mutants do, so a suite that only passes in the checkout is caught here
         if run_tests(tmp, []) != 0:
-            print("baseline suite fails in a copy of src, tests, docs and tools; fix it before mutating")
+            print("baseline suite fails in isolated copy; fix it before mutating")
             return 2
     with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
         # Any failure reads as killed, so each set of tests a mutation names must pass unmutated when run as the

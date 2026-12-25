@@ -1,5 +1,5 @@
 """Publisher advice from verified findings and matched native study records only."""
-from . import inspections, payment_live as live, payment_reader as reader, payment_readiness as readiness
+from . import source_choice, inspections, payment_live as live, payment_reader as reader, payment_readiness as readiness
 
 # Ordered dependencies. Only check IDs and counts cross the report boundary.
 CHECKS = {
@@ -98,9 +98,35 @@ def edits(before,after):
     return changes
 
 
+def source_review(record):
+    """Keep a single observation separate from matched title evidence."""
+    if not source_choice.verified(record) or not record["settings"].get("model"):
+        return None
+    view, settings = record["view"], record["settings"]
+    if not source_choice.reviewable(view, (settings.get("dataset"), settings.get("resource"))):
+        return None
+    if settings["model"] == "scripted":
+        stage, message = "control", "The scripted control picks the first card. Use a model before evaluating metadata."
+    elif view["stage"] == "start":
+        stage, message = "entry", "Check the catalogue request before editing titles. The model never saw the choices."
+    elif not view["delivered"]:
+        stage, message = "read", "The model saw the titles but made no valid read. Check the read instructions."
+    elif not view["score"]["source"]:
+        stage, message = "selection", "A different table was read. Rotate the target and review the titles of competing tables."
+    elif not view["score"]["factual"]:
+        stage, message = "count", "The target count was delivered. Check the final answer against that count."
+    elif not view["score"]["format"]:
+        stage, message = "format", "The count was correct. Check the response format before editing metadata."
+    else:
+        stage, message = "supported", "The answer was supported. Check other catalogue positions for consistency."
+    return dict(kind="source", stage=stage, message=message, titleEffect="untested")
+
+
 def recommendation(record):
     if record["state"]!="finished":
         return None
+    if record["kind"]=="source":
+        return source_review(record)
     if record["kind"]=="check":
         return scan(record)
     if record["kind"]!="procurement":

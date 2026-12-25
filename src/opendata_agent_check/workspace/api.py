@@ -6,7 +6,7 @@ import time
 
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
-from . import selection
+from . import selection, source_tools
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
 
@@ -28,6 +28,9 @@ def header(record):
 
 def public(record):
     data = header(record) | {k: record.get(k) for k in ("error", "view", "events", "requests", "activity")}
+    if record.get("kind") == "source":
+        if issue := source_tools.catalogue_issue(record):
+            data["catalogueIssue"] = issue
     if advice := publisher.recommendation(data):
         data["publisher"] = advice
     if record.get("kind") == "agent":

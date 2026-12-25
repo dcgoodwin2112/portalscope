@@ -94,11 +94,11 @@ async function sourceDetail(id, baseline, my){
   const {run:r,delta,before}=await api("read",{id,baseline});
   if(my!==epoch)return;
   const s=r.settings,v=r.view||{},finished=r.state==="finished";
-  const verdict=finished?(v.score.supported?"Supported answer":v.score.factual&&!v.score.receipt?"Correct count without target evidence":
+  const verdict=finished?(r.catalogueIssue?"Catalogue access failed":v.score.supported?"Supported answer":v.score.factual&&!v.score.receipt?"Correct count without target evidence":
     v.score.factual?"Correct count, wrong format":"Unsupported answer"):active(r)?"Testing source choice":v.started?"Incomplete trial":"Trial did not start";
   const yes=b=>html`<b class="${b?"ok":"warn"}">${b?"Yes":"No"}</b>`;
   const milestones=finished?[
-    ["Catalogue requested",v.stage!=="start"],
+    ["Valid catalogue request",v.stage!=="start"],
     ["Valid read",v.delivered],
     ["Target evidence",v.score.receipt],
     ["Supported answer",v.score.supported]
@@ -112,7 +112,7 @@ async function sourceDetail(id, baseline, my){
     <p class="sub wrap">${s.model==="scripted"?"Scripted first-card control":s.model} · ${site(r)} · ${date(r.started)}</p>
     <section class="panel pad"><div class="row"><h2 class="wrap">${s.question}</h2>
       ${byId(s.source)?html`<a class="right" href="#run/${s.source}">Source scan →</a>`:""}</div>
-      <p class="note">${s.method==="structured"?"Structured functions":"Text protocol"} · ${s.rotation?"Rotation "+s.rotation:"Shuffled catalogue"} · ${v.written||0} model requests sent · ${r.requests.length} portal requests
+      <p class="note">${s.method==="structured"?"Structured functions":"Text protocol"} · ${s.rotation?"Rotation "+s.rotation:"Shuffled catalogue"} · ${v.written||0} model request${v.written===1?"":"s"} sent · ${r.requests.length} portal requests
       ${s.model==="scripted"?" · No model inference":v.usageMissing?" · Incomplete token usage":" · "+(v.tokens||0)+" reported tokens"}</p>
       ${r.error?html`<p class="warn">${r.error}</p>`:""}
       ${active(r)?html`<p role="status">${r.activity||"Queued"}</p>`:""}</section>
@@ -120,11 +120,13 @@ async function sourceDetail(id, baseline, my){
       ${milestones.map(([label,ok],i)=>html`<li class="${ok?"passed":"missed"}"><span>${i+1} · ${label}</span>
         <strong>${ok?"Yes":"No"}</strong></li>`)}
     </ol>
-    ${v.outcome==="length"?html`<p class="callout">The response reached the token limit.</p>`:""}
+    ${r.catalogueIssue?html`<p class="callout" id="catalogue-issue"><strong>Dataset titles were not shown.</strong>
+      ${r.catalogueIssue.message} Check catalogue access before changing titles.</p>`:""}
+    ${v.outcome==="length"&&!r.catalogueIssue?html`<p class="callout">The response reached the token limit.</p>`:""}
     <div class="split space">
     <section class="panel pad" id="source-receipt">${section("01 / Source choice")}
       <h2>${v.chosen?"Card "+v.chosen+" chosen":"No valid selection"}</h2>
-      <p class="note">${v.stage==="start"?"Catalogue was never requested.":"Catalogue requested."} Random choice has a 1 in ${v.size} chance of selecting the target.</p>
+      <p class="note">${v.stage==="start"?"Cards below are for your review only.":"Catalogue request accepted. Random choice has a 1 in "+v.size+" chance of selecting the target."}</p>
       ${v.records.map(({card,rows},i)=>html`<div class="chosen-item">
         <div class="row"><b class="wrap">${i+1}. ${card.dataset} · ${card.table}</b>
         ${v.target===i+1?html`<span class="tag on">Target</span>`:""}${v.chosen===i+1?html`<span class="tag">Chosen</span>`:""}</div>
@@ -137,6 +139,8 @@ async function sourceDetail(id, baseline, my){
       <tbody>${Object.entries(sourceMetrics).map(([k,name])=>html`<tr><td>${name}</td>${before?html`<td>${yes(before.view.score[k])}</td>`:""}<td>${yes(v.score[k])}</td></tr>`)}</tbody></table>
       ${delta?html`<p class="callout">${delta.comparable?"Same pool · "+delta.changed.length+" measures changed"+(delta.orderChanged?" · Card order changed. Position may explain the difference.":""):"Unmatched · "+delta.why.join(". ")}</p>`:""}
       <p class="note">A supported answer requires the target, its count, the correct number and the requested JSON format. One trial cannot show the effect of a portal change.</p>
+      ${r.publisher?html`<div class="line"></div><h3>Publisher optimization · Title effect untested</h3>
+      <p class="sub">${r.publisher.message}</p><a href="#impact">Review matched title tests →</a>`:""}
       <a href="#compare">Compare runs →</a></section></div>`:""}`);
   if(active(r)){
     on($("#source-stop"),()=>api("stop",{id}));
@@ -147,6 +151,36 @@ async function sourceDetail(id, baseline, my){
     on($("#source-report"),()=>preview({id,baseline:finished?baseline:""}));
     if(byId(s.source)?.state==="finished")planButton($("#source-report"),()=>({id}));
   }
+}
+
+// The server supplies matched denominators, pair counts and guidance to all clients.
+function discoveryPanel(group, index){
+  const d=group.edit.discovery;
+  const title=html`${index+1} · ${group.platform.toUpperCase()} · ${group.model} · ${group.method}`;
+  if(!d)return html`<div class="panel pad space"><h3>${title}</h3>
+    <p class="note">Discovery details unavailable. Check matching, receipt stages and target positions.</p></div>`;
+  const rate=v=>v.shown?v.chosen+"/"+v.shown:"Not shown";
+  const pool=(x)=>html`<div class="discovery-breakdown">
+    <div><h3>Where attempts ended</h3>
+    ${[["Before titles",x.beforeEntry],["No valid read",x.noRead],["Wrong table",x.wrongTable],
+      ["Unsupported after target read",x.answerMiss],["Supported",x.supported]].map(([name,count])=>html`
+      <div class="stage-total"><span>${name}</span><b>${count}</b></div>`)}
+    <p class="note">All ${x.assigned} assigned attempts</p></div>
+    <div><h3>Target chosen when shown</h3>
+    ${Object.entries(x.positions).filter(([,v])=>v.assigned).map(([key,v])=>html`
+      <div class="stage-total"><span>${label(key)}</span><b>${rate(v)}</b></div>
+      ${v.shown?html`<meter aria-label="${label(key)} target choices" min="0" max="${v.shown}" value="${v.chosen}"></meter>`:""}
+      <span class="note">${v.assigned} assigned${v.shown?" · A "+rate(v.reference)+" · B "+rate(v.comparison):""}</span>`)}
+    </div><div><h3>Same position</h3>
+    ${x.pairs.map((p,i)=>html`<div class="stage-total"><span>B${i+1} vs A${i+1}</span><b>${p.shownBoth} / ${p.assigned} pairs</b></div>
+      <p class="note">${p.shownBoth?html`Both shown · ${p.gained} gained support · ${p.lost} lost`:"No shared exposure"}</p>`)}
+    </div></div>`;
+  return html`<section class="panel pad space discovery-diagnostic">
+    <div class="k">${title}</div><p class="sub">${d.guidance}</p>
+    ${pool(d)}
+    <details><summary>Unchanged control · Same titles in all ${group.control.assigned} attempts</summary>
+      <p class="note">${group.control.discovery.guidance}</p>${pool(group.control.discovery)}</details>
+  </section>`;
 }
 
 // Build a local, non-authorizing impact manifest or inspect an existing one.
@@ -218,7 +252,7 @@ function impactSetup(my){
     function context(g){
       if(g.issues.length)return g.issues.join(" · ");
       const m=g.edit.metrics;
-      if(m.catalogue.totals.every(n=>n===0))return "No catalogue request. The titles were never shown.";
+      if(m.catalogue.totals.every(n=>n===0))return "No valid catalogue request. The titles were never shown.";
       if(m.supported.totals.every(n=>n===g.size))return "Every answer supported. No room to improve.";
       return "";
     }
@@ -228,7 +262,11 @@ function impactSetup(my){
       <tbody>${assessment.groups.map(g=>html`<tr><td>${g.platform.toUpperCase()} · ${g.model} · ${g.method}<p class="note">Supported answers</p><p class="note">Unchanged control · ${g.control.metrics.supported.totals.reduce((a,b)=>a+b,0)}/${g.control.assigned}</p></td>
       ${g.edit.metrics.supported.totals.map(n=>html`<td>${n}/${g.size}</td>`)}
       <td>${decisions[g.decision]}<p class="note">${context(g)}</p></td></tr>`)}</tbody></table></div>
-      <section class="panel pad space">${reportBody(markdown)}</section>`);
+      <h2 class="space">Discovery by catalogue position</h2>
+      <p class="note">Positions refer to the target card across all four blocks. Rotations also move competing tables.
+        Same-position gains and losses include only pairs that saw both catalogues. All assigned attempts count toward the decision.</p>
+      ${assessment.groups.map(discoveryPanel)}
+      <details class="panel pad space"><summary>Full publisher decision report</summary>${reportBody(markdown)}</details>`);
     on($("#save-impact"),async()=>{
       const {report_id}=await api("sourceImpact",{file,persist:true});
       if(my===epoch)await preview({id:report_id},true);

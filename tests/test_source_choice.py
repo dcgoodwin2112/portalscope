@@ -178,6 +178,8 @@ class ProviderBoundary(unittest.TestCase):
         row = self.launch(dict(self.prepare(),method="structured"))
         self.assertEqual(row["state"],"finished",row["error"])
         self.assertEqual(row["view"]["outcome"],"invalid-read")
+        self.assertNotIn("catalogueFailure",row["view"])
+        self.assertNotIn("catalogueIssue",row)
         self.assertFalse(row["view"]["delivered"])
         self.assertEqual(len(self.fake.requests),2)
 
@@ -202,6 +204,53 @@ class ProviderBoundary(unittest.TestCase):
             source.restore(row)
             self.assertEqual(row["state"],"finished")
 
+    def test_rejected_catalogue(self):
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace import compact
+        self.fake.script = [openai_reply(calls=[("private-id","catalogue",{"private-field":"private-value"})],
+                                         stop="tool_calls")]
+        row = self.launch(dict(self.prepare(),method="structured"))
+        self.assertEqual(row["state"],"finished")
+        self.assertEqual(len(self.fake.requests),1)
+        view = row["view"]
+        self.assertEqual((view["stage"],view["outcome"],view["delivered"]),("start","access-failed",False))
+        self.assertFalse(view["score"]["supported"])
+        self.assertEqual(view["catalogueFailure"],"extra-arguments")
+        issue = row["catalogueIssue"]
+        self.assertEqual(issue["code"],"extra-arguments")
+        self.assertIn("extra arguments",issue["message"])
+        brief = compact.summary(row)
+        self.assertEqual(brief["catalogueIssue"],issue)
+        report = self.api.preview(row["id"])["markdown"]
+        self.assertIn("Valid catalogue request · No",report)
+        self.assertIn("Dataset titles were not shown",report)
+        self.assertIn(issue["message"],report)
+        for key in ("private-id","private-field","private-value"):
+            self.assertNotIn(key,str([row,brief,report]))
+        view["catalogueFailure"] = "plain"
+        source.restore(row)
+        self.assertEqual(row["state"],"failed")
+
+    def test_unknown_diagnostics(self):
+        from opendata_agent_check.workspace import compact
+        row = dict(kind="source",settings=dict(protocol=source.STRUCTURED,model="local"),state="finished",
+                   view=dict(stage="start",size=2,collision=False,score={},written=1))
+        for bad in ("private",["private"],None):
+            row["view"]["catalogueFailure"] = bad
+            issue = compact.summary(row)["catalogueIssue"]
+            self.assertEqual(issue["code"],"unknown")
+            self.assertNotIn("private",str(issue))
+        del row["view"]["catalogueFailure"]
+        row["view"]["outcome"] = "length"
+        self.assertEqual(compact.summary(row)["catalogueIssue"]["code"],"length")
+        self.assertIn("token limit",compact.summary(row)["catalogueIssue"]["message"])
+        del row["view"]["outcome"]
+        row["view"]["catalogueFailure"] = "extra-arguments"
+        row["settings"]["protocol"] = source.VERSION
+        self.assertEqual(compact.summary(row)["catalogueIssue"]["code"],"unknown")
+        row["state"] = "failed"
+        self.assertNotIn("catalogueIssue",compact.summary(row))
+
     def test_inconsistent_stop(self):
         from .provider_fake import openai_reply
         self.fake.script = [openai_reply(calls=[("foo","catalogue",{})],stop="stop")]
@@ -216,6 +265,22 @@ class ProviderBoundary(unittest.TestCase):
         row = self.launch(dict(self.prepare(),method="structured"))
         self.assertEqual(row["view"]["outcome"],"length")
         self.assertFalse(row["view"]["score"]["supported"])
+        self.assertIn("token limit",self.api.preview(row["id"])["html"])
+
+    def test_text_no_entry(self):
+        from .provider_fake import openai_reply
+        self.fake.script = [openai_reply("private-reply")]
+        row = self.launch(self.prepare())
+        self.assertEqual(row["catalogueIssue"]["code"],"unknown")
+        self.assertNotIn("catalogueFailure",row["view"])
+        self.assertNotIn("private-reply",self.api.preview(row["id"])["markdown"])
+
+    def test_length_after_entry(self):
+        from .provider_fake import openai_reply
+        self.fake.script = [openai_reply(calls=[("foo","catalogue",{})],stop="tool_calls"),
+                            openai_reply(stop="length")]
+        row = self.launch(dict(self.prepare(),method="structured"))
+        self.assertNotIn("catalogueIssue",row)
         self.assertIn("token limit",self.api.preview(row["id"])["html"])
 
     def test_partial(self):

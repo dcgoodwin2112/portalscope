@@ -107,6 +107,7 @@ def exercise(binary, platform):
                 assert again["run"]["method"] == "structured" and again["run"]["score"]["supported"]
                 assert not call("compare",trial["id"],sid,"--attach","--compact")["delta"]["comparable"]
                 assert "Structured catalogue" in call("report",sid,"--attach","--format","html")["content"]
+                assert call("optimize",sid,"--attach")["publisher"]["stage"] == "control"
                 group = {arm: [[""]*4 for _ in range(2)] for arm in ("edit", "control")}
                 (folder/"impact.json").write_text(json.dumps(dict(
                     format="portalscope/impact/1", titles=[["Original", "Edited"]], groups=[group])))

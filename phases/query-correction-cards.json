@@ -1,0 +1,114 @@
+[
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Maple Office Payments Ledger, All Currencies",
+    "description": "Each row is a single payment issued by the Maple office. Payments in every currency are included, with the original currency code and amount recorded for each disbursement."
+  },
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Individual Payment Records for the Maple Office",
+    "description": "Transaction-level file from the Maple office: one line per payment made, with no aggregation. Covers payments denominated in any currency, domestic or foreign."
+  },
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Office Payments, Monthly Totals by Vendor",
+    "description": "Summary of Maple office payments across all currencies. Each row is a vendor's total for one month, not an individual payment; single transactions are not listed."
+  },
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Office Payment Records, Domestic Currency Only",
+    "description": "One row per payment made by the Maple office. Only payments settled in the domestic currency are included; foreign-currency payments are excluded from this file."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Birch",
+    "label": "accept",
+    "title": "Birch Office Contract Awards Through 31 December 2025",
+    "description": "A row for every contract awarded by the Birch office up to and including the last day of 2025. Awards in all currencies are covered, with the currency noted on each record."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Birch",
+    "label": "accept",
+    "title": "Birch Office Register of Awarded Contracts, to Year-End 2025",
+    "description": "Complete listing of Birch office contracts, one record per awarded contract, running through the close of December 2025. Includes contracts valued in any currency."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Birch",
+    "label": "reject",
+    "title": "Birch Office Contract Awards Through Mid-2025",
+    "description": "One row per contract awarded by the Birch office, all currencies. Coverage stops at 30 June 2025; contracts awarded in the second half of 2025 are not included."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Birch",
+    "label": "reject",
+    "title": "Birch Office Contract Line Items Through End of 2025",
+    "description": "Birch office awards through December 2025 in all currencies. Each row is one line item within a contract, so a single contract appears on multiple rows."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Willow",
+    "label": "accept",
+    "title": "Willow Office Amendments Signed in 2025, Including Cancelled",
+    "description": "One row per amendment signed by the Willow office between 1 January and 31 December 2025. Amendments that were subsequently cancelled remain in the file, flagged by status."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Willow",
+    "label": "accept",
+    "title": "Willow Office Amendment Log for Calendar Year 2025",
+    "description": "Every amendment the Willow office signed during the 2025 calendar year, each on its own line. Later-cancelled amendments are retained rather than removed."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Willow",
+    "label": "reject",
+    "title": "Willow Office Active Amendments Signed in 2025",
+    "description": "One row per amendment signed by the Willow office during calendar 2025. Amendments cancelled after signing have been removed, leaving only those still in force."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Willow",
+    "label": "reject",
+    "title": "Willow Office Amendments Signed in Fiscal Year 2025",
+    "description": "One row per Willow office amendment, including those later cancelled. Covers the fiscal year from July 2024 through June 2025, not the calendar year."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "accept",
+    "title": "Facility Inspection File, Fiscal Year 2024",
+    "description": "Facility inspections conducted during fiscal 2024. Each row represents one inspection visit, so a facility visited several times in the year appears once per visit."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "accept",
+    "title": "FY 2024 Facility Inspections, Visit-Level Records",
+    "description": "Visit-by-visit record of facility inspections for the 2024 fiscal year. One line per inspection visit, with visit date, facility type and outcome."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "reject",
+    "title": "Facility Inspection Summary by Facility, Fiscal Year 2024",
+    "description": "Fiscal 2024 facility inspection results rolled up to one row per facility, with visit counts and the latest outcome. Individual visits are not listed separately."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2024",
+    "label": "reject",
+    "title": "Facility Inspection File, Calendar Year 2024",
+    "description": "One row per facility inspection visit carried out from January through December 2024. Compiled on a calendar-year basis and does not follow the 2024 fiscal year."
+  }
+]

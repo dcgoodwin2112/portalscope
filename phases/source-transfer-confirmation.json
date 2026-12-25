@@ -1,0 +1,114 @@
+[
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Maple Payment Ledger",
+    "description": "Every payment issued by Maple, listed one row per payment. Covers all currencies, with the amount, currency, payee and payment date for each."
+  },
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Payments Made by Maple, All Currencies",
+    "description": "A complete record of Maple disbursements in which each row is a single payment. Payments in every currency are included, with amounts shown in the currency paid."
+  },
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Payment Register",
+    "description": "Payments issued by Maple, one row per payment, with payee, amount and date. Only payments made in the domestic currency are included."
+  },
+  {
+    "kind": "payments",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Payments by Month",
+    "description": "Payments made by Maple in all currencies, with one row per calendar month giving the combined value and number of payments issued."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Maple Contract Awards Through 2025",
+    "description": "All contracts awarded by Maple up to 31 December 2025, one row per contract. Includes awards in every currency, with supplier, value and award date."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Register of Contracts Awarded by Maple",
+    "description": "One record for each contract Maple awarded through the end of 2025, whatever the currency. Gives contractor name, award date, contract value and currency."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Contract Awards Register",
+    "description": "All contracts awarded by Maple up to 31 December 2024, one row per contract. Includes awards in every currency, with supplier, value and award date."
+  },
+  {
+    "kind": "contracts",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Contract Awards by Supplier",
+    "description": "Contracts awarded by Maple through the end of 2025 in all currencies, with one row per supplier showing the number of contracts won and their total value."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Maple Contract Modifications Signed in 2025",
+    "description": "Each contract modification Maple signed between 1 January and 31 December 2025, one row per modification. Modifications cancelled afterwards remain listed."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Maple",
+    "label": "accept",
+    "title": "Maple 2025 Contract Amendment Log",
+    "description": "One record per signed amendment to a Maple contract during calendar year 2025. Amendments that were later cancelled are kept in the data and flagged as such."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Contract Modifications, 2025",
+    "description": "Each contract modification Maple signed in calendar year 2025, one row per modification. Modifications that were later cancelled have been removed."
+  },
+  {
+    "kind": "amendments",
+    "scope": "Maple",
+    "label": "reject",
+    "title": "Maple Contract Amendment Log, FY 2025",
+    "description": "One record per signed amendment to a Maple contract during fiscal year 2025, which began 1 July 2024. Amendments later cancelled are kept and flagged."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2023",
+    "label": "accept",
+    "title": "Facility Inspection Records, Fiscal Year 2023",
+    "description": "Records of facility inspections carried out during fiscal year 2023. Each row is one inspection, giving the facility, the inspection date and the outcome."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2023",
+    "label": "accept",
+    "title": "FY 2023 Facility Inspections",
+    "description": "All facility inspections conducted in the 2023 fiscal year, with one record per inspection showing the site inspected, the date of the visit and the findings."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2023",
+    "label": "reject",
+    "title": "Facility Inspection Records, 2023",
+    "description": "Records of facility inspections carried out from 1 January to 31 December 2023. Each row is one inspection, giving the facility, the date and the outcome."
+  },
+  {
+    "kind": "inspections",
+    "scope": "2023",
+    "label": "reject",
+    "title": "Vehicle Inspection Records, Fiscal Year 2023",
+    "description": "Records of fleet vehicle inspections carried out during fiscal year 2023. Each row is one inspection, giving the vehicle, the inspection date and the outcome."
+  }
+]
