@@ -2,6 +2,13 @@
 
 ## In development · 0.12.0
 
+* Fixed intermittent missing scripts when the Observatory first opens on a busy computer.
+* Named evaluations now check the recorded PortalScope version before
+  saving a baseline or launching a repeat. Even a patch version change
+  requires a fresh baseline. Older matched pairs and saved reports remain
+  available. The installed guide covers upgrades and the steps from a
+  readiness finding to a decision report.
+
 * Create a decision report in Evaluations or with `workspace decision`.
   Read the regression check alongside the available control evidence,
   including unmatched answers and excluded methods. Save HTML or Markdown.

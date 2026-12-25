@@ -118,7 +118,7 @@ def comparison(delta):
 def result(data):
     out = pick(data, "id", "state", "steps", "diagnostic", "active", "evaluation", "baseline")
     if "evaluations" in data:
-        out["evaluations"] = [pick(e, "id", "baseline", "source", "runs") for e in data["evaluations"]]
+        out["evaluations"] = [pick(e, "id", "baseline", "source", "runs", "needsNewBaseline") for e in data["evaluations"]]
     if "building" in data:
         out["building"] = pick(data["building"], "id", "source") if data["building"] else None
     if "runs" in data:

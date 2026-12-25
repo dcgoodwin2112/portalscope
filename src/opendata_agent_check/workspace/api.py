@@ -183,6 +183,17 @@ class Actions:
             draft = self.w.draft
             building = dict(id=draft.id, source=draft.source) if draft and draft.id == self.w.active else None
             named = evaluations.listing(self.w)
+            runs = [header(row) for row in self.w.records.values()]
+            # Never echo version strings from saved artifacts. The server repeats
+            # this compatibility check on save, preview and launch.
+            older = {r["id"] for r in runs if r["kind"] == "agent" and r["state"] == "finished"
+                     and evaluations.needs_new_baseline(self.w, r["id"])}
+            for r in runs:
+                if r["id"] in older:
+                    r["needsNewBaseline"] = True
+            for e in named:
+                if e["baseline"] in older:
+                    e["needsNewBaseline"] = True
             active = {e["id"]: e["baseline"] for e in named}
             library = []
             for record in self.w.reports.values():
@@ -195,7 +206,7 @@ class Actions:
                         mcp=[grant.describe() for grant in self.w.mcp.values()],
                         active=None if building else self.w.active, building=building,
                         evaluations=named, specialists=SPECIALISTS, changes=CHANGES,
-                        runs=[header(row) for row in self.w.records.values()],
+                        runs=runs,
                         reports=library)
 
     def read(self, id, baseline="", cursor=None, models=False):

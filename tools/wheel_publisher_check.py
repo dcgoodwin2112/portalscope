@@ -1,0 +1,231 @@
+"""Check an installed publisher workflow against disposable loopback portals.
+
+Run with a wheel's bin directory. Optionally give --previous-bin to seed
+the baseline, first repeat and saved regression check from an older wheel.
+Never use an operator's workspace. No models or external services.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+# Only the fixture server runs in the checkout. The CLI processes below use
+# isolated mode and the wheel in the supplied virtual environment.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests import fixtures  # noqa: E402
+from tests.support import Portal  # noqa: E402
+
+LIMITS = ("--min-coverage", "100", "--max-losses", "0")
+PRIVATE = "Private fixture evaluation"
+CLIENT = """
+import os, pathlib, runpy, sys
+port = int(sys.argv.pop(1))
+def local_only(event, args):
+    if event == 'socket.connect' and args[1] != ('127.0.0.1', port):
+        os._exit(91)
+    if event == 'socket.getaddrinfo' and args[0] != '127.0.0.1':
+        os._exit(92)
+sys.addaudithook(local_only)
+import opendata_agent_check
+assert 'site-packages' in pathlib.Path(opendata_agent_check.__file__).parts
+sys.argv.pop(0)
+runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+
+
+def files(folder):
+    return {p.relative_to(folder): hashlib.sha256(p.read_bytes()).digest()
+            for p in folder.rglob("*") if p.is_file()}
+
+
+def client(binary, folder, store, portal):
+    command = [binary/"python", "-I", "-c", CLIENT, str(portal.port), binary/"portalscope",
+               "workspace", "--workspace", store]
+
+    def call(*args, code=0):
+        result = subprocess.run([*command, *args], cwd=folder, capture_output=True, timeout=90, text=True)
+        if result.returncode != code:
+            raise AssertionError(f"{args[0]} returned {result.returncode}, expected {code}")
+        data = json.loads(result.stdout.splitlines()[-1])
+        assert data["operation"] == args[0] and data["ok"] == (code == 0)
+        return data if code else data["data"]
+    return call
+
+
+def repeat(call, named, url):
+    time.sleep(1.05)  # The workspace records whole seconds.
+    preview = call("evaluate", named, "--local", url, "--dry-run")
+    assert not preview["recipients"]
+    row = call("evaluate", named, "--local", url, "--request-id", preview["request_id"],
+               "--approve", preview["approval"], "--compact")
+    assert row["state"] == "finished" and row["run"]["evaluationRun"] == named
+    return row["id"]
+
+
+def check_link(call, scan, expected):
+    rows = call("show", scan)["run"]["view"]["rows"]
+    finding, = [r for r in rows if r["id"] == "access.api-link"]
+    assert finding["status"] == expected
+
+
+def exercise(current, previous, folder, portal, platform):
+    url = f"http://127.0.0.1:{portal.port}"
+    portal.routes = getattr(fixtures, platform + "_routes")(url)
+    # Publish a local document throughout. Only the homepage link changes.
+    portal.routes["/description.json"] = (200, {"Content-Type": "application/json"}, b'{"openapi":"3.0.0"}')
+    home = (200, {"Content-Type": "text/html"}, fixtures._page("Fixture portal", "<h1>Grants</h1>"))
+    portal.routes["/"] = home
+    store = folder/"store"
+    call = client(current, folder, store, portal)
+    assert "workspace decision" in call("guide")["content"]
+    assert "workspace decision" in call("skill")["content"]
+    starter = call("starter")
+    assert starter["before"]["status"] == "fail" and starter["after"]["status"] == "pass"
+    assert starter["before"]["count"] == starter["after"]["count"] == 3
+    output = ("--format", "html", "--out", "starter.html")
+    call("starter", *output)
+    call("starter", *output, code=2)
+    assert (folder/"starter.html").read_bytes() == call("starter", "--format", "html")["content"].encode()
+    assert not store.exists() and not portal.hits
+
+    seed = folder/"prior" if previous else store
+    start = client(previous or current, folder, seed, portal)
+    start("example", "--out", "study.json")
+    path = folder/"study.json"
+    plan = json.loads(path.read_text())
+    for step in plan["steps"]:
+        step["interval"] = 0  # This disposable fixture only.
+    path.write_text(json.dumps(plan))
+    binding = ("study.json", "--target", url, "--local", url)
+    preview = start("plan", *binding)
+    assert not preview["recipients"] and not portal.hits
+    study = start("run", *binding, "--approve", preview["approval"], "--request-id", secrets.token_hex(16))
+    assert study["state"] == "finished" and portal.hits
+    first, questions, baseline = [s["id"] for s in study["steps"]]
+    check_link(start, first, "fail")
+    named = start("save-evaluation", baseline, PRIVATE)["id"]
+    control = repeat(start, named, url)
+    original = start("regression", control, *LIMITS, "--save")
+    saved = original["report_id"]
+    old_html = start("saved-report", saved, "--format", "html")["content"]
+    assert PRIVATE not in old_html and url not in old_html
+    if previous:
+        outstanding = start("evaluate", named, "--local", url, "--dry-run")
+        untouched = files(seed)
+        shutil.copytree(seed, store)
+    before = files(store)
+    assert call("starter") == starter and files(store) == before
+    assert call("saved-report", saved, "--format", "html")["content"] == old_html
+    assert call("evaluations")["evaluations"][0]["runs"] == [control]
+    assert call("variation", control)["title"] == "Repeat difference"
+
+    if previous:
+        # The new version must read intact old pairs, but a cross-version
+        # launch could never satisfy the regression protocol.
+        old_named = named
+        hits = len(portal.hits)
+        old_gate = call("regression", control, *LIMITS)
+        assert dict(old_gate, report_id=saved) == original
+        entry, = call("evaluations", "--compact")["evaluations"]
+        assert entry["needsNewBaseline"] and entry["source"] == questions
+        before = call("list", "--compact")["runs"]
+        for args in (("evaluate", named, "--local", url, "--dry-run"),
+                     ("evaluate", named, "--local", url, "--request-id", outstanding["request_id"],
+                      "--approve", outstanding["approval"]),
+                     ("save-evaluation", control, "Stale")):
+            error = call(*args, code=2)
+            assert not error["started"] and "new baseline" in error["error"]
+        assert call("list", "--compact")["runs"] == before and len(portal.hits) == hits
+        baseline = call("trials", questions, "--local", url, "--first", "2", "--interval", "0")["id"]
+        named = call("save-evaluation", baseline, PRIVATE + " current")["id"]
+        control = repeat(call, named, url)
+        rejected = call("decision", control, "--change", "api-link", "--control", entry["runs"][0],
+                        *LIMITS, "--save", code=2)
+        assert "same evaluation" in rejected["error"]
+
+    # Reuse the actual selection, server and data at every step.
+    def check_and_repeat(state):
+        scan = call("scan", url, "--local", url, "--baseline", first, "--reuse", "--interval", "0")
+        check_link(call, scan["id"], state)
+        return repeat(call, named, url)
+
+    link = b'<link rel="service-desc" href="/description.json">'
+    portal.routes["/"] = (*home[:2], home[2].replace(b"</head>", link + b"</head>"))
+    edited = check_and_repeat("pass")
+    portal.routes["/"] = home
+    restored = check_and_repeat("fail")
+    hits = len(portal.hits)
+    roles = ("--control", control, "--restored", restored)
+    change = (edited, "--change", "api-link")
+    gate = call("regression", edited, *LIMITS, "--gate")
+    assert gate.pop("gate") and gate["decision"] == "within-limits"
+    variation = call("variation", control, restored, "--save")
+    comparison = call("intervention", *change, *roles, "--save")
+    for extra, state in (((), "unassessed"), (roles[:2], "single")):
+        partial = call("decision", *change, *extra, *LIMITS)
+        assert partial["gate"] == gate
+        assert [m["evidence"] for m in partial["methods"]] == [state, state]
+    result = call("decision", *change, *roles, *LIMITS, "--save")
+    assert result["gate"] == gate
+    assert result["roles"] == comparison["roles"] == ["Baseline", "Control 1", "Edited", "Restored 1"]
+    assert result["platform"] == platform.upper() and result["runner"] == "Scripted check"
+    assert [m["method"] for m in result["methods"]] == ["Direct", "Guided"]
+    for m, v, c in zip(result["methods"], variation["methods"], comparison["methods"], strict=True):
+        assert m["evidence"] == "observed" and m["contrast"] == c["contrast"]
+        assert (m["contrast"]["gap"], m["contrast"]["larger"]) == (0, False)
+        assert m["common"] == v["common"] == m["planned"] == 2
+        assert m["switched"] == v["switched"] == 0 and all(r["shared_correct"] == 2 for r in m["runs"])
+    call("decision", *change, "--control", restored, *LIMITS, "--save", code=2)
+    report = result["report_id"]
+    entries = {r["id"]: r for r in call("list", "--kind", "report", "--compact")["reports"]}
+    assert len(entries) == 4 and entries[report]["title"] == "Decision report"
+    assert entries[report]["sources"] == [baseline, control, edited, restored]
+    exports = {}
+    for record in (variation, comparison, result):
+        for fmt in ("html", "markdown"):
+            key = record["report_id"], fmt
+            text = call("saved-report", key[0], "--format", fmt)["content"]
+            assert record["title"] in text
+            for private in (PRIVATE, url, named, first, questions, baseline, control, edited, restored,
+                            record["fingerprint"][:16], gate["fingerprint"][:16], str(folder)):
+                assert private not in text
+            exports[key] = text
+    call("retire-evaluation", named, "--confirm", named)
+    call("decision", *change, *roles, *LIMITS, "--save", code=2)
+    for (key, fmt), text in exports.items():
+        assert call("saved-report", key, "--format", fmt)["content"] == text
+    assert len(portal.hits) == hits
+    if previous:
+        call("retire-evaluation", old_named, "--confirm", old_named)
+        assert call("saved-report", saved, "--format", "html")["content"] == old_html
+        assert files(seed) == untouched
+    print(platform, "upgrade copy" if previous else "fresh", "link fail/pass/fail, stable answers, reports retained")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("bin", type=Path)
+    parser.add_argument("--previous-bin", type=Path)
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("Run without Python optimization so acceptance assertions are active.")
+    for platform in ("dkan", "ckan"):
+        with tempfile.TemporaryDirectory() as directory:
+            portal = Portal(tls=False)
+            try:
+                exercise(args.bin.absolute(), args.previous_bin and args.previous_bin.absolute(),
+                         Path(directory), portal, platform)
+            finally:
+                portal.close()
+    print("Automated only. Independent publisher and offline fallback timings pending.")
+
+
+if __name__ == "__main__":
+    main()

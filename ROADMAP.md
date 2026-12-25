@@ -26,6 +26,13 @@ and do not imply that a package with that version exists.
 | **0.15 · Distribution** | Try and operate PortalScope from public documentation. | Test installation, example reports, platform guides and agent instructions with new users. Review package publishing separately. |
 | **0.16 · Staging pilot** | A publisher evaluates one reversible change on their own staging environment. | Obtain separate approval, agree request limits, document restoration and measure usefulness and repeat variation. |
 
+## Publisher acceptance
+
+The [local integration](phases/publisher-integration.md) exercises
+onboarding and evaluation reliability together. The release targets
+above remain provisional. Use the [first-use exercise](docs/first-use.md)
+and package checks to decide whether both belong in the next release.
+
 ## Boundaries
 
 Keep the core dependency-free. The product does not edit a live portal,

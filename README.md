@@ -12,8 +12,8 @@ what to fix and test again. See the [roadmap](ROADMAP.md) and [current plan](PLA
 
 Use **New check** to scan a portal. **Questions** opens saved sets
 and trial setup. **Runs** shows live work, **Evaluations** connects
-repeats to a baseline, and **Reports** lets you find saved decisions
-by site, limits and outcome. **Tools** groups specialist studies and
+repeats to a baseline, and **Reports** lets you find decision reports
+or filter standalone regression checks by outcome. **Tools** groups specialist studies and
 evidence review. The [CLI equivalents](src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace)
 use the same workspace.
 
@@ -49,6 +49,25 @@ control variation and gaps in the evidence.
 **0.12.0 in development** · [Published 0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
 
 Verify findings against your own portal before making changes.
+
+## From a finding to a decision
+
+The [publisher workflow](src/opendata_agent_check/workspace/guide.md#from-a-readiness-finding-to-a-decision-report)
+is also in `portalscope workspace guide`. Start with a readiness scan.
+**Before making an edit**, use **Test with an agent** on the finished
+check, verify the questions and save a finished test as an evaluation.
+Repeat unchanged, make one change in your CMS, then repeat again. Use
+**Evaluations → Review → Create decision report** to see what changed
+and how much evidence you have. The synthetic starter stays separate.
+
+### Upgrading an existing workspace
+
+Finish a series before upgrading. A named repeat requires the same
+PortalScope version as its baseline. Historical pairs and saved reports
+remain readable. To continue, [review your saved questions](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade)
+and create a fresh baseline. If the change was already made, restore
+and verify the original state first or limit the new evaluation to
+future changes.
 
 ## Try the Observatory
 

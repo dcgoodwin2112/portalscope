@@ -92,6 +92,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    # A cold page opens a burst of short connections for scripts and CSS.
+    # Queue them even when the accept loop is briefly busy.
+    request_queue_size = 32
     daemon_threads = False  # drain outstanding inbound requests before releasing the workspace lease
 
     def __init__(self, port=0, announce=None):

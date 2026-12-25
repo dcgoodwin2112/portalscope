@@ -66,7 +66,7 @@ form($("#unlock"),async()=>{
 });
 function go(hash){if(location.hash==="#"+hash)route();else location.hash=hash}
 function sorted(){return [...index.runs].sort((a,b)=>Number(active(b))-Number(active(a)) || Number(b.pinned)-Number(a.pinned) || b.started.localeCompare(a.started))}
-function options(rows){return rows.map(r=>html`<option value="${r.id}">${r.pinned?"★ ":""}${short(r.id)} · ${display(r)} · ${typeName(r)} · ${date(r.started)}</option>`)}
+function options(rows){return rows.map(r=>html`<option value="${r.id}">${r.pinned?"★ ":""}${short(r.id)} · ${display(r)} · ${typeName(r)} · ${date(r.started)}${r.needsNewBaseline?" · Different or unknown version":""}</option>`)}
 function byId(id){return index.runs.find(r=>r.id===id)}
 function runPath(r){return "run/"+r.id+"/"+(r.settings.baseline||"")}
 function status(value){return html`<span class="${value}">${value==="pass"?"✓ ":value==="fail"?"× ":""}${label(value)}</span>`}

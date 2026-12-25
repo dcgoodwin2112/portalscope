@@ -40,3 +40,33 @@ and export the CLI report to a different filename. Compare the files
 byte for byte. If the workspace already contains runs, the example is
 available under **Runs → Getting started**. No model approval, portal
 credentials or imported recordings are needed.
+
+## Optional follow-up after both timers stop
+
+Use a separate disposable workspace with a prepared, reversible local
+fixture. Keep it separate from the timed task. Give the publisher a
+verified question set and the fixture address. Agree on limits, unchanged
+controls and the change before inspecting scores. The observer manages the
+fixture and confirms each state. PortalScope never edits the portal.
+
+Ask the publisher to create a named baseline, repeat it without a change,
+test a homepage link edit and repeat after verified restoration. Ask for a
+decision report that someone else can open offline. Let the publisher
+choose the CLI or Observatory. Record where they sought help.
+
+- Can they distinguish a readiness improvement from a change in correct
+  answers? Direct and Guided use a known address in the scripted exercise.
+- Can they explain why the baseline and edited run determine regression
+  while controls help assess variation? Remove the controls in a preview.
+  The same limits apply and the report loses its observed range.
+- Can they distinguish the saved regression check from the decision
+  report, reopen the latter and explain why it cannot prove cause?
+- If given an older workspace, can they read a saved report, identify
+  the need for a fresh baseline and avoid calling an already edited
+  state the original?
+
+For an automated cross-check from the repository, run
+`python tools/wheel_publisher_check.py /path/to/installed/venv/bin`.
+Add `--previous-bin /path/to/previous/venv/bin` for the upgrade case.
+Use clean installations of the current build and 0.11.0. This command
+creates its own temporary sites and workspaces. It does not time people.

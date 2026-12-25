@@ -40,6 +40,11 @@ Find question sets with `workspace list --kind questions --compact` and
 reports with `workspace list --kind report --compact`. Match the repeat
 and limits before exporting the selected report ID.
 
+Before starting a repeat, inspect `workspace evaluations --compact`.
+If `needsNewBaseline` is true, [follow the upgrade instructions](../src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade).
+Older paired results remain readable. A new baseline needs an authorized
+trial and a verified starting state for the change being tested.
+
 For a finished named repeat, use the
 [offline regression check](../src/opendata_agent_check/workspace/guide.md#check-a-named-repeat-for-regressions)
 with the owner's coverage and loss limits. Use the repeat run ID.

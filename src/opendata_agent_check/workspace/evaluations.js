@@ -1,7 +1,7 @@
 "use strict";
 // The server reconstructs the locked trial. The browser only returns the reviewed receipt.
 function evaluationLibrary(){
-  const entries=index.evaluations, tests=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&
+  const entries=index.evaluations, tests=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&!r.needsNewBaseline&&
     byId(r.settings.source)?.state==="finished"&&!entries.some(e=>e.baseline===r.id));
   const first=!entries.length&&tests.length>0;
   put(page,html`<section class="skyline compact panel">${orbit()}<div class="hero-copy"><div class="k">Matched comparisons</div><h1>Evaluations</h1>
@@ -14,6 +14,7 @@ function evaluationLibrary(){
         return html`<div class="eval-row"><div><a class="eval-name" href="#evaluations/${e.id}">${e.name}</a>
           <p class="note">${base.platform?.toUpperCase()} · ${s.model} · ${s.selected.length} selected · ${s.conditions.map(methodName).join(" + ")}</p>
           <p class="note">Baseline ${short(base.id)} · ${date(base.started)} · Repeats ${e.runs.length}</p>
+          ${e.needsNewBaseline?html`<p class="warn">New baseline needed for future repeats</p>`:""}
           ${base.state!=="finished"||byId(e.source)?.state!=="finished"?html`<p class="warn">Baseline or questions unavailable</p>`:""}</div>
           <a class="btn" href="#evaluations/${e.id}" aria-label="Review ${e.name}">Review →</a></div>`;
       }):html`<div class="empty"><h3>Start a repeatable evaluation</h3>
@@ -124,6 +125,8 @@ async function evaluationPage(id,my,selectedRun){
       <a class="btn" href="#intervention/${id}">Compare a portal change →</a>
       <a class="btn" href="#decision/${id}">Create decision report →</a>
       ${performanceLink(item)}</div>
+    ${item.needsNewBaseline?html`<p class="note">Use saved repeats for historical comparisons. Start a new baseline for future runs.</p>`:
+      html`<p class="note">Before editing, repeat the baseline without changes. After editing, repeat again. A decision report combines the regression check with any controls you select.</p>`}
     <div class="split">
       <div class="panel pad"><div class="row"><span class="tag on">Fixed baseline</span><a href="#run/${base.id}">${short(base.id)} ↗</a><span class="mut">${date(base.started)}</span></div>
         <h2 class="sub wrap">${base.settings.url}</h2>
@@ -148,11 +151,20 @@ async function evaluationPage(id,my,selectedRun){
     if(my!==epoch)return;
     const qs=data.run.view?.questions||[];
     manual=qs.some(q=>q.grading?.mode==="manual");
-    put($("#eval-selection"),html`<p class="sub">${base.settings.model} · ${base.settings.conditions.map(methodName).join(" + ")} · <a href="#run/${item.source}">Question set ${short(item.source)} ↗</a></p>
+    put($("#eval-selection"),html`<p class="sub">${base.settings.model} · ${base.settings.conditions.map(methodName).join(" + ")} · ${byId(item.source)?.state==="finished"?html`<a href="#run/${item.source}">Question set ${short(item.source)} ↗</a>`:"Question set unavailable"}</p>
       <div class="line"></div><h2>Selected questions · ${qs.length}</h2><div class="eval-questions">
       ${qs.map((q,i)=>html`<details><summary>Q${i+1} · ${gradingName(q)} · ${topic(q)}</summary>
         ${provenance(q)}${questionText(q)}</details>`)}</div>
       <p class="note">Portal answers are rechecked. Supplied keys stay fixed. Manual reviews stay outside paired scores.</p>`);
+    if(item.needsNewBaseline){
+      put($("#eval-preview"),html`<h2>Start a new baseline after upgrading</h2>
+        <p class="sub">This baseline uses a different or unknown PortalScope version. You can still inspect past repeats and use their reports.</p>
+        <p class="sub">Already made the edit? Restore and verify the original state before testing that change again. Otherwise use the current state only for future changes.</p>
+        <p class="sub">Review the questions and settings, choose <b>No baseline</b> and run a new test. Save the finished test under a new evaluation name.</p>
+        ${byId(item.source)?.state==="finished"?html`<a class="btn space" id="eval-restart" href="#run/${item.source}">Review saved questions →</a>`:
+          html`<a class="btn space" href="#agent">Prepare new questions →</a>`}`);
+      return;
+    }
     plan=await api("evaluationPlan",{id,nonce:nonce()});
     const selected=plan.steps[0].selected;
     if(qs.length!==selected.length||!selected.every(key=>qs.some(q=>q.id===key))){
@@ -271,7 +283,7 @@ function bindRegression(my,selected){
         </section>`)}</div>
         ${d.manual?html`<p>Manual questions outside coverage · ${d.manual}</p>`:""}
         <p>One repeat cannot establish the cause of a change. Unmatched attempts affect coverage only.</p>
-        <button id="reg-save" class="sub">Save decision report</button>
+        <button id="reg-save" class="sub">Save regression report</button>
         <p class="warn" id="reg-error" role="alert"></p>
       </div>`);
       const save=$("#reg-save"), message=$("#reg-error");

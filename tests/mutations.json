@@ -47320,7 +47320,7 @@
   {
     "id": "evaluation-compact",
     "file": "src/opendata_agent_check/workspace/compact.py",
-    "old": "pick(e, \"id\", \"baseline\", \"source\", \"runs\")",
+    "old": "pick(e, \"id\", \"baseline\", \"source\", \"runs\", \"needsNewBaseline\")",
     "new": "e",
     "tests": [
       "tests.test_terminal.Terminal.test_evaluations"
@@ -51311,6 +51311,87 @@
     "new": "if False else \"\"",
     "tests": [
       "tests.test_decision"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-different",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "tasks.get(\"tool_version\") != record.__version__",
+    "new": "False",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-missing",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "tasks.get(\"tool_version\") != record.__version__",
+    "new": "tasks.get(\"tool_version\") is not None and tasks.get(\"tool_version\") != record.__version__",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-save",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "_require_current(w, row)\n        source",
+    "new": "pass\n        source",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-preview",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "_require_current(w, row)\n        url",
+    "new": "pass\n        url",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-preserve-history",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "return plan, pin",
+    "new": "_require_current(w, row)\n    return plan, pin",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-notice",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "r[\"needsNewBaseline\"] = True",
+    "new": "r[\"needsNewBaseline\"] = False",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-summary",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "e[\"needsNewBaseline\"] = True",
+    "new": "e[\"needsNewBaseline\"] = False",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "publisher-upgrade-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "\"source\", \"runs\", \"needsNewBaseline\"",
+    "new": "\"source\", \"runs\"",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "workspace-cold-start",
+    "file": "src/opendata_agent_check/workspace/server.py",
+    "old": "request_queue_size = 32",
+    "new": "request_queue_size = 5",
+    "tests": [
+      "tests.test_workspace.ColdStart"
     ]
   }
 ]

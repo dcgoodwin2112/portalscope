@@ -5,8 +5,23 @@ import unicodedata
 
 from .. import compare, netpolicy
 from ..observatory import clean
+from ..tasks import record
 from . import experiments, studies
 from .engine import Problem, read_file
+
+
+def needs_new_baseline(w, key):
+    """Use the same version the trial writer records and the regression check pairs."""
+    tasks = w.docs.get(key, {}).get("tasks")
+    return not isinstance(tasks, dict) or tasks.get("tool_version") != record.__version__
+
+
+def _require_current(w, row):
+    if needs_new_baseline(w, row["id"]):
+        raise Problem("This test does not match the current PortalScope version. "
+                      "To test an edit already made, first restore and verify the original state. "
+                      "Review the saved questions, run a new baseline and save it under a new name. "
+                      "Existing results and reports remain available.")
 
 
 def entries(w):
@@ -64,6 +79,7 @@ def save(w, baseline, name):
         if any(e["name"].casefold() == name.casefold() for _, e in entries(w)):
             raise Problem("That evaluation name is in use.")
         _, pin = definition(w, row)
+        _require_current(w, row)
         source = row["settings"]["source"]
         experiments.load_set(w, w.lookup(source))
         item = dict(id=secrets.token_hex(8), name=name, source=source, pin=pin)
@@ -90,6 +106,7 @@ def preview(w, id, nonce):
         plan, pin = definition(w, row)
         if pin != item["pin"]:
             raise Problem("Evaluation settings or question revision changed. Create a fresh baseline.")
+        _require_current(w, row)
         url = row["settings"]["url"]
         local = netpolicy.portal_url(url)[0] in w.sites
         if local != w.docs[row["id"]]["run"]["allow_private"]:

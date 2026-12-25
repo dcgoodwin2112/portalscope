@@ -6,17 +6,26 @@ The published baseline is [0.11.0](https://github.com/dcgoodwin2112/portalscope/
 The next proposed release is 0.12.0. Phase IDs below track development
 independently of package versions.
 
-## Current priority · Phase 0.28 · Evaluation reliability
+## Current priority · Publisher acceptance
+
+[Phases 0.27 and 0.28](phases/publisher-integration.md) are together in
+the local 0.12.0 development build. The installed CLI and Observatory
+exercise covers first use, a changed and restored homepage, repeat
+variation, decision reports and an upgrade from 0.11.0. The exercise
+uses temporary DKAN and CKAN fixtures with scripted answers.
+
+Next, observe a [new publisher using the installed package](docs/first-use.md)
+before deciding what to include in the next release. Record any
+assistance and the independent offline time. Review the full branch
+and run manual CI before release. Keep staging pilots separate.
+
+## Phase 0.28 · Evaluation reliability
 
 | Increment | Publisher question | Scope |
 |---|---|---|
 | [0.28a · Repeat variation](phases/repeat-variation.md) | How much do answers change when I expect the same result? | Compare operator-selected repeats offline in both clients. Keep planned attempts, shared coverage, gains and losses visible. |
 | [0.28b · Controlled comparison](phases/controlled-comparison.md) | Did the edited run move more than the unchanged runs? | Compare a declared intervention with unchanged controls on the same eligible attempts. Keep restoration and order visible. |
 | [0.28c · Decision reports](phases/decision-reports.md) | What can I defend in a report? | Distinguish uncertainty, insufficient evidence and method exclusions without changing the regression gate. |
-
-All three increments are implemented locally in the 0.12.0 development
-build. Next, validate the full publisher workflow on the integrated branch
-before release review. The roadmap tracks release targets separately.
 
 ## Phase 0.27 · Onboarding
 

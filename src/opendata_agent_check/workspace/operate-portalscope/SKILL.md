@@ -57,15 +57,28 @@ baseline, repeat and limits. Open the matching report ID with
 `workspace saved-report ID`. Use `workspace capabilities` to find the
 specialist commands under `data.specialists`.
 
-Use `workspace evaluations` to find named tests. For an authorized
+Use `workspace evaluations` to find named tests. If `needsNewBaseline`
+is true, inspect existing evidence or plan a fresh baseline with the
+saved questions. An upgrade does not authorize new runs. For an authorized
 repeat, preview `workspace evaluate ID --dry-run` and use the returned
 request ID and approval together. Follow the installed guide for model
 consent. Inspect the matched comparison against the original baseline.
 For a finished named repeat with owner-defined limits, use the offline
 `workspace regression RUN --min-coverage PERCENT --max-losses COUNT`.
 Read `data.decision` and inspect losses and unmatched attempts per method.
-Add `--save` for a decision report. Use `--gate` only for an explicit
-automation gate.
+Add `--save` for a standalone regression report. Use `--gate` only for an
+explicit automation gate.
+
+For a declared portal change, use `workspace decision EDITED --change KIND
+--min-coverage PERCENT --max-losses COUNT --save` when available. Select
+only operator-identified controls with `--control PRE` or `--restored POST`.
+Never infer roles from scores. Read `data.gate.decision`, `data.controls`
+and each method's evidence separately. No controls means unassessed
+variation. A successful command can report a regression. Use
+`workspace saved-report REPORT_ID --format html --out decision.html`
+with a fresh filename. Keep private JSON out of the portable handoff.
+See the installed guide for `workspace variation` and `workspace intervention` to
+inspect unchanged repeats and controlled comparisons separately.
 
 Keep the workspace and request IDs for recovery. Inspect partial coverage,
 unmatched trials and execution errors before reporting results. Return the

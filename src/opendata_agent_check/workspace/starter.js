@@ -75,7 +75,17 @@ async function starterPage(step,my){
     </div>
     <section class="panel pad starter-next">
       <div><h2>Try it on your portal</h2><p>Check the API link, verify its destination and make any edits in your CMS.
-      Reuse the same sample for the retest. Evaluate agent answers separately.</p></div>
+      Reuse the same sample for the retest. Evaluate agent answers separately.</p>
+      ${done?html`<details class="starter-detail" id="starter-path">
+        <summary>How to test whether answers improve</summary>
+        <ol>
+          <li>Before making an edit, open a finished check and choose <b>Test with an agent</b>. Verify the questions and review the test settings.</li>
+          <li>Finish a test, choose <b>Save evaluation</b> and repeat without changes to get a control.</li>
+          <li>Make one edit in your CMS and repeat. For another control, restore the original state, verify it and repeat again.</li>
+          <li>In <b>Evaluations</b>, choose <b>Review → Create decision report</b>. Check lost answers separately from the control range.</li>
+        </ol>
+        <p>Choose runs and limits before inspecting scores. Scripted answers only test the workflow.</p>
+      </details>`:""}</div>
       <a class="btn" href="#new">Check my portal →</a>
     </section>
     <p class="note">Example results stay out of Runs and Reports. ${done?"Download to keep a copy.":""}</p>

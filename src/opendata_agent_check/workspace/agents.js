@@ -78,7 +78,8 @@ function topic(q){
 function setupTrials(row,copy){
   const questions=row.view.questions, s=copy?.settings||{}, launch=nonce();
   const bases=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&r.settings.url===row.settings.url);
-  const pinned=copy?.state==="finished"?copy:bases.find(r=>r.pinned);
+  const pinned=copy?.state==="finished"?copy:bases.find(r=>r.pinned&&!r.needsNewBaseline);
+  const priorVersion=!!copy?.needsNewBaseline;
   const indexModels=index.models;
   const connection=index.mcp.find(m=>m.origin+"/"===row.settings.url&&m.platform===row.view.platform);
   const procurementIds=row.procurementIds||[];
@@ -108,7 +109,8 @@ function setupTrials(row,copy){
     </section>
     <section class="panel pad preview"><div class="row"><h2 id="settings-heading" tabindex="-1"><span class="ordinal">3</span>Configure trials</h2>
       <button type="button" class="link right" id="to-questions">Back to questions</button></div>
-      ${copy?html`<p class="callout">Rerunning ${short(copy.id)}. Review the model and settings. Private trace capture and model consent reset for every run.</p>`:""}
+      ${priorVersion?html`<p class="callout">These settings come from a different or unknown PortalScope version. No baseline selected. Review the questions and settings before running a new test.</p>`:
+      copy?html`<p class="callout">Rerunning ${short(copy.id)}. Review the model and settings. Private trace capture and model consent reset for every run.</p>`:""}
       <button class="plan-jump" type="button" id="to-estimate"><span id="trial-total"></span><span>Review plan ↓</span></button>
       <label class="sub">Model<select id="agent-model">${indexModels.map(m=>html`<option value="${m}">${m==="scripted"?"Scripted · first page":m}</option>`)}</select></label>
       <div id="model-note" class="note"></div>
@@ -242,7 +244,7 @@ function setupTrials(row,copy){
     return proof.value.replace(/(-result)?$/, "-"+shape+(skeleton.checked?"-skeleton":"")+lookup.value+"$1");
   };
   $("#guidance").value=s.guidance||"adapter";
-  $("#agent-base").value=pinned?.id||"";
+  $("#agent-base").value=priorVersion?"":pinned?.id||"";
   if(s.model&&indexModels.includes(s.model))$("#agent-model").value=s.model;
   else if(s.model)say("The original model is unavailable. This setup uses the scripted probe.");
   let selectedOnly=!!copy||!!row.settings.added;
@@ -423,6 +425,7 @@ function setupTrials(row,copy){
       ${picked?html`<p>${picks.flatMap((b,i)=>b.checked?["Q"+(i+1)]:[]).join(" · ")}</p>`:""}
       ${extra.length?html`<p class="sky">${extra.join(" · ")}</p>`:""}
       ${baseline?html`<p>Baseline ${short(baseline.id)} · ${amount(overlap,"shared non-manual question")} · ${amount(shared.length,"shared method")}</p>
+        ${baseline.needsNewBaseline?html`<p class="warn">Version mismatch. This trial uses your request budget but cannot count as a named repeat of this baseline. Choose No baseline to start a fresh evaluation.</p>`:""}
         ${previous.model!==$("#agent-model").value?html`<p class="warn">Different model. Same-model scores unavailable.</p>`:""}`:""}
       ${hidden?html`<p class="warn">${hidden} selected outside this filter</p>`:""}
       <p>Up to ${fixed||controlled.checked?0:count*8} tool calls · ${count*(controlled.checked?3:fixed?(consistency.checked?2:1):12)*(real?3:1)} ${real?"model requests including retries":"scripted turns"} · 4,096 tokens per reply. One request may exceed the token allowance.</p>`);
@@ -883,6 +886,8 @@ async function agentDetail(row,baseline,my,copy,models=false){
           ${origin?html`<a href="#evaluations/${origin.id}">From evaluation · ${origin.name} →</a>`:""}
           ${origin&&r.state==="finished"?html`<a href="#evaluations/${origin.id}/${id}">Check regression limits →</a>`:""}
           ${saved?html`<a href="#evaluations/${saved.id}">Baseline for ${saved.name} →</a>`:
+            byId(id)?.needsNewBaseline?html`<p>This test uses a different or unknown PortalScope version.</p>
+            ${byId(r.settings.source)?.state==="finished"?html`<a href="#run/${r.settings.source}">Review questions for a new baseline →</a>`:html`<a href="#agent">Prepare new questions →</a>`}`:
             $("#save-config")?html`<p>Keep this test as a fixed baseline for future comparisons.</p>
             <button class="right" id="save-evaluation">Save evaluation</button>`:""}
         </div>`);

@@ -31,6 +31,38 @@ Observatory, run `portalscope serve` and choose **Try the example**.
 In a populated workspace, select **Runs → Getting started** first.
 A real assessment is a separate action with its own authorization.
 
+## From a readiness finding to a decision report
+
+A readiness check shows what a portal exposes. To learn whether agent
+answers change, run a separate evaluation on an authorized portal.
+The starter cannot serve as that baseline. Follow this sequence in
+one workspace. The setup below defines `ps_work` as shorthand for
+`portalscope workspace --workspace "$WORKSPACE"` with the relevant grants.
+
+1. **Before editing**, scan the site. Inspect a finding, then choose
+   **Test with an agent**. Prepare and verify questions that depend on the
+   affected data. In the CLI use `workspace scan`, `workspace questions`
+   and `workspace trials`. Confirm the question set, model, permissions
+   and budget before each launch. Scripted trials test the workflow.
+2. **Fix the baseline.** On the finished test choose **Save evaluation**
+   or run `workspace save-evaluation BASELINE_ID NAME`. Choose coverage
+   and loss limits in advance. Keep your run IDs and role assignments.
+3. **Measure variation.** Repeat without changes using **Evaluations →
+   Review** or `workspace evaluate EVALUATION_ID --dry-run` followed by
+   the reviewed launch. Leave a full second between runs. One control
+   shows a difference. Two or three can show an observed range.
+4. **Test one change.** Edit in your CMS, confirm the change is visible,
+   rerun the readiness check on the same sample and repeat the named
+   evaluation. If you restore the original state, verify it before
+   collecting a restored control. Leave uncertain controls out.
+5. **Interpret and export.** Choose **Create decision report** or run
+   `workspace decision` with the edited repeat ID, category and limits.
+   The regression check uses only the baseline and edited run. The
+   control comparison requires shared evidence across all selected
+   runs. See **Named evaluations** and **Create a decision report**
+   below for commands. A visible link alone cannot establish better
+   agent answers.
+
 ## Optional project skill
 
 From the chosen project, set SKILL_DIR to
@@ -356,13 +388,20 @@ verification object. Use `watch RUN` to follow an active run and
 
 ### Find a saved decision without running a trial
 
+Use `list --kind report --compact` to see **all** saved reports. Look
+for the title `Decision report` and match the ordered `sources` to your
+run IDs. Open the snapshot to confirm the change category, controls and
+limits. Only the separate `Regression check` snapshots carry `check`
+metadata in the index. The `evaluations` command lists those checks
+for active evaluations only.
+
 ```sh
 ps_work evaluations --compact
 ps_work list --kind report --compact
 ps_work saved-report "$REPORT" --format html --out decision.html
 ```
 
-For each matching report, inspect `check.evaluation`, `check.baseline`,
+For each matching regression check, inspect `check.evaluation`, `check.baseline`,
 `check.repeat`, `check.platform`, `check.runner`, `check.decision`,
 `check.min_coverage` and `check.max_losses`. Match the exact pair and
 limits. Set REPORT to the **report ID** (`data.reports[].id`).
@@ -1134,6 +1173,31 @@ exports and portable reports. To release the baseline and question set
 without deleting any runs, use
 `ps_work retire-evaluation "$EVAL" --confirm "$EVAL"`.
 
+### Continue after a PortalScope upgrade
+
+Finish an evaluation series before upgrading, including patch releases.
+If you have already made the edit, restore and verify the original state
+before starting a new baseline to test that edit. Without a verified
+restoration, a new baseline can measure future changes only.
+
+Run `ps_work evaluations --compact` and check each entry for
+`needsNewBaseline: true`. PortalScope requires the same trial version
+for a named repeat. If the version differs or is missing, saving the old
+test as a new baseline, previewing a repeat and launching it are blocked.
+Keep the old evaluation to inspect past results. Matching historical
+runs and saved reports remain readable. Check history before retrying
+an interrupted launch across an upgrade.
+
+In **Evaluations → Review**, choose **Review saved questions**. Verify
+the selection, answers, model and permissions. Choose **No baseline**,
+run a new test and save it under a new name. In the CLI use the
+evaluation's `source` question-set ID with `workspace trials`, review
+the dry run, obtain any required consent, then use `workspace
+save-evaluation` on the finished test. This is a new run with its own
+request budget. Do not count older repeats as controls for it.
+An explicit comparison with an older test in general trial setup can
+still spend that budget. It cannot create a matched named repeat.
+
 ### Measure variation without a portal edit
 
 Use **Evaluations → Review → Measure repeat variation**. Choose one to
@@ -1223,8 +1287,8 @@ that interval, positive above and zero inside, including its boundaries.
 If both controls gained five answers while the edited score stayed flat,
 the edited run falls five below both despite a net of zero.
 With one control, `gap` and `larger` are null. Incomplete coverage,
-incompatible methods or identical result files make all four contrast
-values null. Any net counts shown still describe the shared subset.
+incompatible methods or identical result files make `edited_net`,
+`max_control_magnitude`, `gap` and `larger` null. Any net counts shown still describe the shared subset.
 A larger change does not
 establish cause or statistical significance. Regression limits stay fixed.
 
@@ -1345,7 +1409,9 @@ Repeat before attributing changes to a portal edit.
 
 In **Evaluations**, open a saved evaluation, select a finished repeat
 and use **Check limits**. **Inspect attempts** opens the same pair.
-**Save decision report** adds a snapshot to **Reports**.
+**Save regression report** adds a standalone check to **Reports**.
+To include the available control evidence, use **Create decision report**
+on the evaluation instead.
 
 ### Retest the same questions
 
