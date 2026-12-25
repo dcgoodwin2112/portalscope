@@ -6,7 +6,7 @@ import time
 
 from ..results import STATUSES
 from ..tasks import shown
-from . import calculation
+from . import calculation, payments
 from ..run import PLATFORM_FINDINGS, SAMPLE_FINDINGS
 
 CHECKS = set("""access.robots access.home access.api-link access.robots-agents access.robots-api
@@ -28,8 +28,15 @@ def summary(record, baseline=None, delta=None):
         v = run["view"] or {}
         coverage = "partial" if run["state"] != "finished" else "complete" if v.get("complete") else "incomplete"
         lines.append(f"{prefix} {run['id']} · Coverage {coverage} · {v.get('requests', 0)} requests sent")
+        if run.get("diagnostic"):
+            lines.append(prefix + " · " + run["diagnostic"]["message"])
         if v.get("waived"):
             lines.append("This recording includes API requests made despite robots rules.")
+        if run.get("targeted"):
+            receipt = run["selection"]
+            count = sum(len(x["selected"]) for x in receipt["items"])
+            lines.append(f"Targeted selection · {len(receipt['items'])} datasets and {count} distributions. "
+                         "The selection does not represent the full portal.")
         if v.get("sample"):
             sample = v["sample"]
             lines.append(f"Located {sample['found']} of {sample['size']} sampled datasets. "
@@ -45,11 +52,17 @@ def summary(record, baseline=None, delta=None):
                 gaps.append(f"- {row['id']} · {missed['refused']} refused · {missed['not-tested']} untested{reason}")
         if gaps:
             appendix += [f"### {prefix} · Item gaps by check", *gaps]
+    if record.get("diagnostic"):
+        return lines + ["## Next test", "Restore access and rerun the scan before interpreting individual checks."]
     lines += ["## Findings in this run", "Check totals · " + " · ".join(f"{statuses[s]} {s}" for s in STATUSES)]
     if appendix:
         lines.append("Individual items can be refused or untested within a completed check. See the item gaps below.")
     if baseline:
         lines.append("## Comparison")
+        if info := delta.get("metadata"):
+            lines.append(f"Bounded metadata differed for {info['changed']} of {info['datasets']} datasets. "
+                         f"Modification time differed for {info['modified']}. Row data, schema and URLs were not compared.")
+            lines.extend(f"- {field} · {count} changed" for field,count in info["fields"].items())
         if not delta["paired"]:
             lines.append("These recordings could not be matched. No paired change can be established.")
         else:
@@ -64,7 +77,8 @@ def summary(record, baseline=None, delta=None):
                 if key in CHECKS and key in changes and changes[key]["kind"] == "changed":
                     if old[key] == "fail" and row["status"] == "pass":
                         if key == "access.api-link":
-                            lines.append("The home page now links to an API description readable without JavaScript.")
+                            page = "home page" if record["settings"]["url"].rstrip("/").count("/")==2 else "checked page"
+                            lines.append(f"The {page} now links to an API description readable without JavaScript.")
                         elif key == "api.sql":
                             lines.append("The SQL endpoint now answers a one-row query.")
                     count = len(changes[key]["items"])
@@ -73,7 +87,7 @@ def summary(record, baseline=None, delta=None):
             lines.append("Observed changes alone cannot establish what caused them.")
     lines += ["## Next test"]
     if any(row["id"] == "access.api-link" and row["status"] == "fail" for row in rows):
-        lines.append("Check whether the home page links to the API description. Repeat the same sample after editing it.")
+        lines.append("Check the target page for a service-desc or service-doc link. Repeat the same sample after editing it.")
     elif not view.get("complete") or record["state"] != "finished":
         lines.append("Investigate blocked or missing items, then rerun the same sample before measuring agent behavior.")
     else:
@@ -273,8 +287,50 @@ def provenance(record, title):
     return lines
 
 
+def model_summary(row, baseline, delta):
+    platform = {"dkan": "DKAN", "ckan": "CKAN"}.get(row["view"]["platform"], "Portal")
+    labels = delta["models"]
+    lines = ["# Local model comparison", f"{platform} · Generated " + time.strftime("%Y-%m-%d UTC", time.gmtime()),
+             f"{labels[0]} · {baseline['id']}", f"{labels[1]} · {row['id']}",
+             "Each pair uses the same graded question, answer key, method and attempt on the same target. "
+             "Only attempts completed by both models count. No answer includes declines and unusable replies.",
+             "These observations describe the matched sample. Portal content may have changed between runs."]
+    if row["view"]["tasks"].get("scope_guide"):
+        label = "Brief procurement guide v1" if row["settings"].get("scope_guide") == "brief" else "Procurement scope guide v2"
+        lines.append(label+" · Both models received the same business rules.")
+        if not row["view"]["tasks"].get("aggregate_tools"):
+            lines.append("Access · Fetch only. No calculation tool was offered.")
+    if row["view"]["tasks"].get("aggregate_tools") == "procurement-v1":
+        lines.append("Access · Fetch plus optional PortalScope counts and signed sums over verified procurement rows.")
+        for label, run in zip(labels, (baseline, row), strict=True):
+            paths = run["view"]["journeys"]
+            verified = [c for path in paths for c in path["calls"] if c.get("calculation")]
+            sent = sum(any(c.get("calculation") and c["shown"] and not c["clipped"] for c in path["calls"])
+                       for path in paths)
+            lines.append(f"- {label} · {len(verified)} verified calculations · "
+                         f"Results delivered in {sent} of {len(paths)} recorded attempts.")
+    for item in delta["conditions"]:
+        method = {"fetch": "Direct", "fetch-guided": "Guided"}[item["condition"]]
+        n = item["pairs"]
+        lines += [f"## {method}", f"{n} matched pairs of {item['scheduled']} scheduled in common."]
+        lines.append(f"Grading sources · {item['grading']['portal']} portal-rechecked · "
+                     f"{item['grading']['supplied']} user-supplied")
+        for label, side in zip(labels, item["runs"]):
+            p = side["paired"]
+            total = side["scheduled"]
+            lines.append(f"- {label} · {p['correct']} correct · {p['wrong']} wrong · {p['no-answer']} no answer "
+                         f"({side['paired_declined']} explicit declines) · "
+                         f"{total - n} scheduled outside the pairs")
+        lines.append("All attempts including unmatched work, in model order · "
+                     + " and ".join(f"{s['tool_calls']} tool calls, {s['tokens']} tokens" for s in item["runs"])
+                     + " (includes estimates).")
+    return lines + ["## Coverage", *delta["coverage"], "Manual reviews are excluded."]
+
+
 def agent_summary(row, baseline=None, delta=None):
     """Include reviewed provenance labels, never prompt, reference or reply text."""
+    if delta and delta.get("mode") == "models":
+        return model_summary(row, baseline, delta)
     view = row["view"] or {}
     tasks = view.get("tasks") or {}
     s = row["settings"]
@@ -286,6 +342,10 @@ def agent_summary(row, baseline=None, delta=None):
              else "Current run · Local model test on the selected questions."]
     if s["model"] == "scripted" and any(q.get("grading") for q in view.get("questions", [])):
         lines.append("The script always declines user-supplied and manual questions. This tests the workflow only.")
+    if s.get("scope_guide"):
+        lines.append("Brief procurement guide v1 · Short business rules included with fetch."
+                     if s["scope_guide"] == "brief" else
+                     "Procurement scope guide v2 · Business rules included in tool descriptions.")
     fixed = s.get("evidence") in calculation.CHALLENGES
     if fixed:
         limit = "One optional consistency review" if "-align" in s["evidence"] else "One reply allowed"
@@ -294,9 +354,16 @@ def agent_summary(row, baseline=None, delta=None):
         calls = [c for j in view.get("journeys", []) for c in j["calls"]
                  if c.get("tool") not in (None, "other", "fetch")]
         verified = [c for c in calls if c.get("verified")]
-        lines += ["Workspace tools · Fetch and dedicated grant aggregates on eligible questions.",
+        procurement = tasks.get("aggregate_tools") == "procurement-v1"
+        lines += ["Workspace tools · Fetch and PortalScope counts and signed sums on verified procurement rows."
+                  if procurement else "Workspace tools · Fetch and dedicated grant aggregates on eligible questions.",
                   f"Aggregate calls · {len(calls)} requested · {len(verified)} verified · "
                   f"{sum(c['shown'] for c in verified)} verified results delivered to a later turn."]
+        if procurement:
+            aligned = [c for c in verified if "answerAgrees" in c]
+            lines.append(f"Final answer agreed with {sum(c['answerAgrees'] for c in aligned)} of {len(aligned)} "
+                         "comparable results. A model can request more than one calculation per trial. "
+                         "Agreement with a calculation can still reflect a wrong choice of scope.")
     else:
         lines.append("Workspace tools · Fetch only.")
     if row["state"] != "finished":
@@ -324,22 +391,25 @@ def agent_summary(row, baseline=None, delta=None):
     lines.append(f"Eligibility · {statuses['asked']} admitted · {statuses['stale']} stale · "
                  f"{statuses['ungradable']} ungradable")
     lines += provenance(row, "current run")
-    grouped = [trial["answer_quality"] for trial in tasks.get("trials", []) if trial.get("answer_quality")]
-    planned = sum(q["template"] == "grouped-counts" or q.get("grading", {}).get("rule") == "grouped-counts"
-                  for q in view.get("questions", []))
-    if planned:
+    if grouped := payments.grouped(row):
         lines.append("## Grouped counts · current run")
-        lines.append(f"{len(grouped)} checked of {planned * len(s['conditions']) * s['attempts']} scheduled. "
+        lines.append(f"{grouped['checked']} checked of {grouped['scheduled']} scheduled. "
                      "A missing check leaves the facts and formatting undetermined.")
         for field, title in (("facts", "Factual agreement"), ("format", "Answer format")):
-            values = Counter(item[field] for item in grouped)
-            lines.append(f"- {title} · {values[True]} passed · {values[False]} failed · {values[None]} unknown")
+            values = grouped[field]
+            lines.append(f"- {title} · {values['passed']} passed · {values['failed']} failed · {values['unknown']} unknown")
+        lines.append(f"- Both checks passed · {grouped['both']}. Dataset discovery and retries were not measured.")
     if baseline:
         lines += provenance(baseline, "baseline")
         lines += ["## Comparison", f"Baseline {baseline['id']} · Current {row['id']}"]
         old = baseline["settings"]
+        if old.get("scope_guide"):
+            lines.append("Baseline · Brief procurement guide v1." if old["scope_guide"] == "brief" else
+                         "Baseline · Procurement scope guide v2.")
         lines.append("Baseline tools · " + ("Fixed evidence, no model tools."
                                             if old.get("evidence") in calculation.CHALLENGES else
+                                            "Fetch and PortalScope procurement calculations."
+                                            if (baseline["view"].get("tasks") or {}).get("aggregate_tools") == "procurement-v1" else
                                             "Fetch and dedicated grant aggregates."
                                             if old.get("aggregates") or old.get("evidence") else "Fetch only."))
         lines.append("Baseline method · " + ("Scripted first-page exercise" if baseline["settings"]["model"] == "scripted"

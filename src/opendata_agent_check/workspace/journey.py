@@ -6,9 +6,9 @@ from urllib.parse import quote
 
 from ..jsonio import Written
 from ..observatory import clean
-from ..tasks import coverage, metrics, shown
+from ..tasks import coverage, grader, metrics, questions, shown
 from ..tasks.scripted import Scripted
-from . import calculation
+from . import calculation, procurement
 from .operations import DUPLICATES, NAMES, field_preview
 
 
@@ -122,7 +122,7 @@ class Journey:
                                               version=self.manual_version)
                     self.assessments.setdefault(key, []).append(conclusion.snapshot(proof))
         self.row["turns"] = turn
-        self.names.extend(c.name if c.name in NAMES or c.name in ("fetch", DUPLICATES) else "other" for c in reply.calls)
+        self.names.extend(c.name if c.name in NAMES or c.name in ("fetch", DUPLICATES, procurement.NAME) else "other" for c in reply.calls)
         if self.trace:
             self.trace.reply(turn, reply)
 
@@ -146,6 +146,8 @@ class Journey:
                                              self.row["condition"], self.fetcher.redactor)
                 if facts:
                     entry["coverage"] = facts
+            elif call.name == procurement.NAME and isinstance(result, procurement.Verified):
+                entry.update(verified=True, calculation=result.receipt)
             elif call.name in NAMES or call.name == DUPLICATES:
                 entry["verified"] = result.data is not None and not result.error
             if result.data is not None:
@@ -193,6 +195,10 @@ class Journey:
             self.publish("Results delivered to a later turn")
 
     def answer(self, text):
+        for call in self.row["calls"]:
+            if call.get("calculation") and call["shown"] and call.get("clipped") is False:
+                key = questions.Key("number", str(call["calculation"]["result"]), tolerance="0")
+                call["answerAgrees"] = grader.grade(key, text) == "correct"
         if self.trace:
             self.trace.answer(text)
 

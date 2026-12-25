@@ -584,7 +584,7 @@ def repeat(w, id, baseline, repeat):
                 or compare._asked(first) != compare._asked(second)
                 or any(rows[0]["settings"].get(k) != rows[1]["settings"].get(k)
                        for k in ("selected", "conditions", "attempts", "budget", "interval", "tokens", "seconds", "aggregates"))
-                or any(first.get(k) != second.get(k) for k in ("aggregate_tools", "manual_prompt", "guidance_requested"))
+                or any(first.get(k) != second.get(k) for k in ("aggregate_tools", "scope_guide", "manual_prompt", "guidance_requested"))
                 or set(first.get("aggregate_questions", compare._asked(first))) !=
                 set(second.get("aggregate_questions", compare._asked(second)))):
             raise Problem("Choose a repeat with the baseline model, questions, instructions and tool menu.")

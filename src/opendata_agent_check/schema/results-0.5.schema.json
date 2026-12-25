@@ -973,8 +973,11 @@
           "items": {"type": "string"},
           "maxItems": 15
         },
+        "scope_guide": {
+          "enum": ["procurement-scopes-v2", "procurement-scopes-brief-v1"]
+        },
         "aggregate_tools": {
-          "enum": ["grants-v1"]
+          "enum": ["grants-v1", "procurement-v1"]
         },
         "model": {
           "type": "object",

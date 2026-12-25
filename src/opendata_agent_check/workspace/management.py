@@ -35,6 +35,13 @@ def register(add):
             cmd.add_argument("--value", type=int)
     add("guidance", "id").add_argument("--private", action="store_true", required=True)
     add("grant-case")
+    cmd = add("optimize", "id")
+    cmd.add_argument("--candidate", help="Export a proposed retest as a study plan.")
+    cmd = add("payments")
+    cmd.add_argument("--id")
+    for key in ("model", "site", "ledger"):
+        cmd.add_argument("--"+key, default="")
+    cmd.add_argument("--matched", action="store_true", help="Require all selected conditions per case")
     add("compare-three", "baseline", "repeat", "id")
     add("configure", "id", "name")
     cmd = add("edit", "id")
@@ -166,6 +173,18 @@ def execute(api, a, emit):
         return actions["checkClaims"](id=a.id, trial=a.trial, kind=a.kind, value=a.value)
     if a.op == "guidance":
         return actions["guidanceReview"](id=a.id)
+    if a.op == "optimize":
+        advice = api.read(a.id)["run"].get("publisher")
+        if not advice:
+            raise Problem("Choose a finished portal check or supported native discovery study.")
+        if a.candidate is None:
+            return dict(id=a.id,publisher=advice)
+        for p in advice.get("proposals",[]):
+            if p["profile"]==a.candidate:
+                return dict(id=a.id,plan=studies.recipe(p["step"]))
+        raise Problem("Choose a proposed profile from this baseline.")
+    if a.op == "payments":
+        return actions["paymentStudy"](id=a.id, model=a.model, site=a.site, ledger=a.ledger, matched=a.matched)
     if a.op == "grant-case":
         return actions["grantCase"]()
     if a.op == "compare-three":

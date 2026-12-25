@@ -10,6 +10,11 @@ and [replay a saved run](#present-a-saved-run-offline) to show stakeholders wher
 agent succeeded or got stuck. Each finding includes evidence you can use to decide
 what to fix and test again. See the [project plan](PLAN.md).
 
+To test a dataset title change, [compare repeated source choices](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
+against unchanged data in the CLI or open **Publisher decision** from
+Compare or Reports. Save a standalone report with the matched results,
+control variation and gaps in the evidence.
+
 **Status: 0.10.0, a pre-release.** It has been run on a handful of installations; the test sites are listed in [docs/evidence.md](docs/evidence.md). Treat a `fail` on another portal as something to verify.
 
 ## Install
@@ -37,9 +42,14 @@ HTTPS home page in SITE. Read the scan's `data.id` into RUN_ID.
 
 ```sh
 portalscope workspace capabilities
-portalscope workspace scan "$SITE" --sample 5 --budget 60 --jsonl
+portalscope workspace scan "$SITE" --sample 5 --budget 60 --compact --jsonl
 portalscope workspace report "$RUN_ID" --format html --save --out readiness.html
 ```
+
+Check the final JSON envelope before continuing. A scan that records
+no HTTP response returns `blocked` and stops the study. Compare finished
+local model tests with `portalscope workspace compare A B --models --compact`.
+In Observatory, select the two tests in **Compare** and choose **Compare models**.
 
 Use `portalscope workspace guide` for the installed
 [operator guide](src/opendata_agent_check/workspace/guide.md). It covers
@@ -50,6 +60,93 @@ file-based commands. The dashboard can open the same store later. For
 simultaneous use, start `portalscope serve --attach-cli` and pass
 `--attach` to the workspace commands. Only enable attachment on a trusted
 account. Other processes running as that user can operate the workspace.
+
+The [local procurement study](phases/procurement.md) uses the same
+workspace commands to compare direct and guided access on DKAN and CKAN.
+It includes synthetic amendments, cancellations and repeated payments,
+an offline answer check and portable reports. The [view comparison](phases/procurement-views.md)
+repeats the business questions on contract snapshots and deduplicated
+payments with fresh raw controls. The [annual-amendment study](phases/annual-amendments.md)
+repeats the guided calculations three times and tests a dedicated table
+of signed changes. The [verified procurement study](phases/verified-procurement.md)
+pairs fresh fetch-only trials with optional PortalScope counts and signed
+sums over verified records. The workspace records the scope, selected IDs,
+calculation and final answer agreement. The [four-way scope study](phases/procurement-scopes.md)
+adds **Explain procurement scopes** (`--scope-guide`). Enable it alone
+to give models the business rules or combine it with `--aggregates` to
+offer verified execution with those same definitions. The
+[transfer study](phases/procurement-transfer.md) repeats all four
+conditions on Birch and Willow with the same wording and limits. Use
+**Sampling options** or `workspace questions --sample-seed 1` to select
+a repeatable alternative to the default sample. The
+[glossary comparison](phases/procurement-glossaries.md) tests
+`--brief-scope-guide` against the full glossary with fetch alone.
+The [operation discovery study](phases/procurement-discovery.md) starts
+with a portal URL and a business question. The model chooses its source
+and can follow PortalScope calculation links when available.
+The [native publication follow-up](phases/procurement-native.md) reads
+the same operations from DKAN dictionaries and CKAN resource descriptions.
+It compares first answers with one targeted opportunity to continue.
+The [receipt and payment study](phases/procurement-receipts.md) compares
+signed net totals, generic and targeted retries, distinct contract counts
+and grouped payment counts.
+The [grouped payment follow-up](phases/grouped-payments.md) separates
+correct counts from JSON compliance and tests one tool-free retry on
+four ledgers.
+The [catalogue experiment](phases/catalogue-payments.md) compares
+dataset summaries and an extra JSON instruction. Open **Discovery →
+Saved study** or run `portalscope workspace payments` to explore
+the same saved trials without a model or portal connection.
+
+**Targeted evaluations** let you browse a completed check's catalogue,
+select specific datasets and resources and reuse them for questions.
+Open **Choose datasets** or run a [targeted scan](docs/reference.md#targeted-dataset-selection)
+with `workspace scan "$SITE" --dataset HANDLE`. Review the selection
+receipt and compare bounded metadata on a repeat.
+
+**Independent source choice** tests whether an agent picks the right
+table before answering a row-count question. Open **Test source choice**
+on a targeted scan or run [workspace find-source](docs/reference.md#independent-source-choice).
+A scripted first-card control is available without a model.
+
+**Publisher optimization** is available on completed portal checks. Open
+a suggestion to inspect the finding, then rerun the same sample after
+editing. In a registered native payment or inspection study, review
+the exact metadata changes and choose **Set up matched retest**. Agents
+can run `portalscope workspace optimize RUN_ID` and export a proposed
+study from the [CLI](docs/reference.md#publisher-optimization).
+The [benchmark](phases/publisher-optimization.md) measures each change
+against the original publication.
+
+For a [live payment comparison](phases/live-procurement.md), choose
+**Discovery → Payments & inspections** or use `portalscope workspace procurement`.
+With the registered synthetic DKAN and CKAN sites, compare links, titles,
+[concise descriptions](phases/concise-payments.md) and full summaries.
+Track when the agent is offered a calculation, selects it and gets sent
+a result. Filter by model, site and ledger, inspect retries and save a
+report. Choose **Unfamiliar ledgers** and **Test neutral continuation**
+to measure whether a single follow-up helps an agent resume work after
+an early answer. Choose **Test tool-name recovery** to compare stopping
+on an invalid name with allowing one fresh call. Inspect the original
+failure, subsequent evidence and final grade in the
+[recovery study](phases/payment-tool-recovery.md). To test both options
+together, choose **Add recovery to neutral continuation**. Compare the
+[combined policy](phases/combined-payments.md) with continuation alone,
+including early answers, the order of messages and the extra requests.
+The **First pass** panel separates evidence discovery, factual accuracy
+and formatting from final answers reached with help. Select **Unfamiliar
+ledgers → Study condition** to [compare native portal changes](docs/reference.md#independent-discovery-and-native-metadata)
+using the same agent policy. See the [publisher experiment](phases/publisher-discovery.md).
+Choose **Facility inspections · title test** to compare published titles
+across three annual files. Choose **Payments · documentation placement**
+to move one verified calculation note between the catalogue, dataset
+description and operation menu. The [study guide](docs/reference.md#inspection-titles-and-documentation-placement)
+covers the controls and local setup. See the [experiment](phases/inspection-placement.md).
+
+**Reply diagnostics**
+separates terminal malformed replies from refused calls. See
+the [CLI setup](docs/reference.md#live-payment-discovery) and the
+[diagnostic study](phases/payment-diagnostics.md).
 
 ## Run checks in your browser
 

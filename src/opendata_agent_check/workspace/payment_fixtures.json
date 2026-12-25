@@ -1,0 +1,744 @@
+{
+  "cedar": {
+    "slug": "portalscope-procurement-cedar-v1-04",
+    "title": "Procurement ledger Cedar",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "db921e00c42ae169c63f17bd6290140882652221735e8313ee7c0b46da9ffa01",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-procurement-cedar-v1-04",
+        "resource": "9b7c49ae-4751-5e6e-ac5b-ae1837660e75",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "f4640399-f6e2-40ce-a65c-f5c2e37a58bf",
+        "resource": "d787ae37-2d76-4787-9cc8-c7dfd6896cfc",
+        "publication": null
+      }
+    }
+  },
+  "maple": {
+    "slug": "portalscope-procurement-maple-v1-24",
+    "title": "Procurement ledger Maple",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "4016ba01b6df555a99bfff80746c35b81f3546b1d5670344a056a91e0b7cffa5",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-procurement-maple-v1-24",
+        "resource": "31b0682c-2da7-594c-99f1-d60172794dcb",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "d2b5c828-3ded-4c01-a701-512bfd313b3e",
+        "resource": "f646643f-16af-4ef7-8624-625a70447e55",
+        "publication": null
+      }
+    }
+  },
+  "cedar-contracts": {
+    "slug": "portalscope-cedar-contracts-2025-v1-12",
+    "title": "Contracts at 2025 year end Cedar",
+    "description": "Synthetic snapshot derived from Procurement ledger Cedar. One row per contract awarded through December 31, 2025. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "contract_id",
+      "currency",
+      "award_date",
+      "original_award",
+      "net_amendments_2025",
+      "net_amendments_to_date",
+      "status_at_year_end",
+      "amended_value"
+    ],
+    "digest": "16aa88a21fcc9f47e57a0171939e2f8fbfac1ec37cda355e5ab277b2db8b9fcf",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-cedar-contracts-2025-v1-12",
+        "resource": "ac7f6fad-3dd9-5fec-918b-88597f7a51d0",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "5fcc68fe-e746-4565-9cec-3cd6fb395e69",
+        "resource": "2c5c47bb-1ebb-4d0d-b613-56bcb74b5746",
+        "publication": null
+      }
+    }
+  },
+  "cedar-payments": {
+    "slug": "portalscope-cedar-payments-2025-v1-149",
+    "title": "Distinct payments Cedar",
+    "description": "Synthetic snapshot derived from Procurement ledger Cedar. One payment per transaction. Multiple source copies count once. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "98e984c19f75fd95f29eed5ecd74d644e231dbfc9b1673c793ce41d0e0f9605a",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-cedar-payments-2025-v1-149",
+        "resource": "c0b33efc-bf01-5fe7-b478-e184cf7cac68",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "612f1e3c-4511-4aa4-ab15-1de252aefa27",
+        "resource": "21b35637-546b-42d9-9e44-e8dddc31c480",
+        "publication": null
+      }
+    }
+  },
+  "maple-contracts": {
+    "slug": "portalscope-maple-contracts-2025-v1-12",
+    "title": "Contracts at 2025 year end Maple",
+    "description": "Synthetic snapshot derived from Procurement ledger Maple. One row per contract awarded through December 31, 2025. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "contract_id",
+      "currency",
+      "award_date",
+      "original_award",
+      "net_amendments_2025",
+      "net_amendments_to_date",
+      "status_at_year_end",
+      "amended_value"
+    ],
+    "digest": "43b4706b1d38f535c5cbc50dcb2b855f93f51ffa339abc690a3a0ba73d7d33e6",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-maple-contracts-2025-v1-12",
+        "resource": "019ed0a1-5260-59c9-9b23-0a73d5c7eee0",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "5452076b-e335-4357-8293-783101a0abca",
+        "resource": "ab08a788-fc68-49f0-be40-857a661253ab",
+        "publication": null
+      }
+    }
+  },
+  "maple-payments": {
+    "slug": "portalscope-maple-payments-2025-v1-08",
+    "title": "Distinct payments Maple",
+    "description": "Synthetic snapshot derived from Procurement ledger Maple. One payment per transaction. Multiple source copies count once. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "a729eea1a32db1c0d1e3d3a434e837258a3c93c650b61479e79bae4e76b0b416",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-maple-payments-2025-v1-08",
+        "resource": "357c54ba-e08d-5827-b902-2ad166733cbb",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "e16799fd-f1b8-4076-8cb4-14775589ca90",
+        "resource": "cfd22032-8118-4ba2-b9ee-a4e37ed4607f",
+        "publication": null
+      }
+    }
+  },
+  "cedar-annual": {
+    "slug": "portalscope-cedar-amendments-2025-v1-1546",
+    "title": "Annual amendments 2025 Cedar",
+    "description": "Synthetic snapshot from Procurement ledger Cedar. One signed change per transaction in calendar 2025, even if later cancelled.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "amendment_date",
+      "currency",
+      "signed_change"
+    ],
+    "digest": "6d8fd3bcb6691eb2ab96218d92b5d73aa50a6447f23a4f3e1e85710a60e5dd7d",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-cedar-amendments-2025-v1-1546",
+        "resource": "9ee36a85-e9b6-5e58-95da-16fb9f92446b",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "802df432-35f1-4f70-8e32-e1c01cffdf94",
+        "resource": "c5b028cb-e943-4fc8-976e-e28107de72c8",
+        "publication": null
+      }
+    }
+  },
+  "maple-annual": {
+    "slug": "portalscope-maple-amendments-2025-v1-792",
+    "title": "Annual amendments 2025 Maple",
+    "description": "Synthetic snapshot from Procurement ledger Maple. One signed change per transaction in calendar 2025, even if later cancelled.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "amendment_date",
+      "currency",
+      "signed_change"
+    ],
+    "digest": "58ad2b8e28d35a528f823fb903e6d4a776db211c59640e7663fee9596b2b66c4",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-maple-amendments-2025-v1-792",
+        "resource": "65609941-acc5-56f3-b317-460daf388e52",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "07128331-1970-45cf-bbda-81e32c3f71b8",
+        "resource": "463496c3-1a0d-4476-934a-e17b4d8e64b6",
+        "publication": null
+      }
+    }
+  },
+  "birch": {
+    "slug": "portalscope-birch-procurement-v1-212",
+    "title": "Procurement ledger Birch",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "5c8a1c41aa376c1523989d0cf9dde6de7f245cb700b596839e29239230892724",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-birch-procurement-v1-212",
+        "resource": "6247afd4-879c-5a87-9a45-2b8534d9a83c",
+        "publication": "532222a2f58db12ec579c3b6601fa34e52a561cdf7a0eb5ff62a3c3d7d354d46"
+      },
+      "ckan": {
+        "dataset": "80095193-8fce-414e-b5dd-abd07e57fe1c",
+        "resource": "355ff445-3dcb-4b7a-a133-36af9116b24f",
+        "publication": "2badef7050273ef91c46d260b40af351e9683738de96520cbfcafb7bd9b71c9b"
+      }
+    }
+  },
+  "willow": {
+    "slug": "portalscope-willow-procurement-v1-233",
+    "title": "Procurement ledger Willow",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "6abafe31d697c8ebb36db4b3379f0c9abb531a065f250a56a602d39c452085df",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-willow-procurement-v1-233",
+        "resource": "646bc034-c9ca-5799-8af6-b11fa9631fa3",
+        "publication": "1ab559d7e6b62b304cafa262653827a282cd54813516b6bc75234a70913824ec"
+      },
+      "ckan": {
+        "dataset": "6f873c04-ba07-4800-a5ab-34926da1762b",
+        "resource": "bfd993af-e071-4cb5-a862-21631759dc3a",
+        "publication": "dfaaa27aaadc761da7721f0305e3cd82cb5bc240a6936be6dfeeb9ced0955577"
+      }
+    }
+  },
+  "birch-contracts": {
+    "slug": "portalscope-birch-contracts-v1-68",
+    "title": "Contracts at 2025 year end Birch",
+    "description": "Synthetic snapshot derived from Procurement ledger Birch. One row per contract awarded through December 31, 2025. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "contract_id",
+      "currency",
+      "award_date",
+      "original_award",
+      "net_amendments_2025",
+      "net_amendments_to_date",
+      "status_at_year_end",
+      "amended_value"
+    ],
+    "digest": "691eaa87f407c3812f98e5c88037661b3d0c3196ca49d4e93c7afbc70c9f8db1",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-birch-contracts-v1-68",
+        "resource": "b7c23e21-79bb-561f-9bf3-921987cf9aeb",
+        "publication": "b721ffefb5c46524e7a424edb530e11deaab1ad652620773df030f6f32db28b8"
+      },
+      "ckan": {
+        "dataset": "c5f133d4-83f4-41ed-8c13-75577a1ba7df",
+        "resource": "9e8801ac-60eb-4439-a580-70367c3c7959",
+        "publication": "82538a259c7041b7d047abcb93fecc6aed505a9d531d8a66e357df201b2678ba"
+      }
+    }
+  },
+  "birch-payments": {
+    "slug": "portalscope-birch-payments-v1-31",
+    "title": "Distinct payments Birch",
+    "description": "Synthetic snapshot derived from Procurement ledger Birch. One payment per transaction. Multiple source copies count once. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "08e81fe40f291d37d3d48b227f4294a7c0d1ee76135e701f55e0fa2abb052975",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-birch-payments-v1-31",
+        "resource": "e7d15540-1d92-5c97-bfb4-aa016cff47e4",
+        "publication": "f273522c30767491f7e471f816ca0c11be981f2575eaeaabd4816b3db0edd737"
+      },
+      "ckan": {
+        "dataset": "2665c5b5-3e2f-4338-aa9c-1d61a418397b",
+        "resource": "db5a6e55-3a89-42a6-82a6-be06140dfe9a",
+        "publication": "f6f1840c88360512410435d83c73ea3fcdca83941c33d5ba3e3e34c4c1135ecc"
+      }
+    }
+  },
+  "willow-contracts": {
+    "slug": "portalscope-willow-contracts-v1-144",
+    "title": "Contracts at 2025 year end Willow",
+    "description": "Synthetic snapshot derived from Procurement ledger Willow. One row per contract awarded through December 31, 2025. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "contract_id",
+      "currency",
+      "award_date",
+      "original_award",
+      "net_amendments_2025",
+      "net_amendments_to_date",
+      "status_at_year_end",
+      "amended_value"
+    ],
+    "digest": "f505f17619df98b861bab1af1d927543d7c4e26e038d75932f9cb50508921280",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-willow-contracts-v1-144",
+        "resource": "f10128fa-dfd5-5106-a615-2f1ed803c978",
+        "publication": "c642696fdfe1815bb636f8b41af943923c66082f2ee9d86f3f5f40653e1076ae"
+      },
+      "ckan": {
+        "dataset": "8f40f702-ee2b-4a42-9961-661ff54e7faa",
+        "resource": "4a2ef7ea-8e8b-4904-9358-3eed308fb407",
+        "publication": "cc2106d9375aff9cf7cf6955d94b4c79ca01c190ef0566e97d282339894d676c"
+      }
+    }
+  },
+  "willow-payments": {
+    "slug": "portalscope-willow-payments-v1-64",
+    "title": "Distinct payments Willow",
+    "description": "Synthetic snapshot derived from Procurement ledger Willow. One payment per transaction. Multiple source copies count once. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "08b71390572b68cc8ec59fea4511a1b48367840e1abfc6b251eda3ef9c67fe3c",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-willow-payments-v1-64",
+        "resource": "cda00550-eeb9-5675-a08c-620a79806987",
+        "publication": "8c1ae611376e9ec6e1721906918b65b894675f60fbf3be0aa7ba1b6b9440d172"
+      },
+      "ckan": {
+        "dataset": "cac7b86c-3ec2-46ae-914a-10bdaa153872",
+        "resource": "281339d7-829f-4729-8ab1-43995d9a2fe5",
+        "publication": "35d15e0b027926ca0dae42c24b9dd5f41488f27ebd87188c439ab5a880391340"
+      }
+    }
+  },
+  "birch-annual": {
+    "slug": "portalscope-birch-amendments-v1-34",
+    "title": "Annual amendments 2025 Birch",
+    "description": "Synthetic snapshot from Procurement ledger Birch. One signed change per transaction in calendar 2025, even if later cancelled.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "amendment_date",
+      "currency",
+      "signed_change"
+    ],
+    "digest": "1884c2cc81606cffdac940b6a6df82eae18ce472b75980808706113afcb3cb71",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-birch-amendments-v1-34",
+        "resource": "163895c7-e667-5b09-814b-f5f0a50a6dfe",
+        "publication": "e89d46724dd019072e0b07120bb5497bd74cfbce149a145be38d3e57968587d0"
+      },
+      "ckan": {
+        "dataset": "20595d2e-49fe-4c34-b718-a2ade5a996b4",
+        "resource": "20cf1c21-4e93-4ec4-b472-7a6aeb2db5c3",
+        "publication": "d2c757c3ff7168c727a695ce2e79d1981e6f60c5dd09bcecd84b714c77046c4f"
+      }
+    }
+  },
+  "willow-annual": {
+    "slug": "portalscope-willow-amendments-v1-68",
+    "title": "Annual amendments 2025 Willow",
+    "description": "Synthetic snapshot from Procurement ledger Willow. One signed change per transaction in calendar 2025, even if later cancelled.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "amendment_date",
+      "currency",
+      "signed_change"
+    ],
+    "digest": "99f2ce20ac69d69cf059be68bcb3208530d9fb029b7954c2623c6e8fad2e7512",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-willow-amendments-v1-68",
+        "resource": "9564fe2c-d07e-5ef0-8fac-fa20edbbd0b2",
+        "publication": "454016b7b5fc6c5eb2e58cec16abcab9a9229823232d00a76864da308806f0f2"
+      },
+      "ckan": {
+        "dataset": "38919685-e7b8-4a35-b0c9-eee62771486a",
+        "resource": "7e6be406-b550-414d-824b-6942272b45fe",
+        "publication": "43f894b3753e56fff01693a3bab74085ddbfe55e377955ceaf36253c1b272ec5"
+      }
+    }
+  },
+  "alder": {
+    "slug": "portalscope-alder-procurement-v1-22",
+    "title": "Procurement ledger Alder",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "22895ed813ce45912c1ceeb16c27d06a9e6bac08722d2b059dab4c06cd4c259e",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-alder-procurement-v1-22",
+        "resource": "6e8708fd-84c0-5401-9c41-38c992350fc0",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "3c6cc0a7-9e94-4a65-956e-577c5575d96e",
+        "resource": "83552cd8-e5bf-4463-baae-42b8c155a561",
+        "publication": null
+      }
+    }
+  },
+  "alder-payments": {
+    "slug": "portalscope-alder-payments-v1-28",
+    "title": "Distinct payments Alder",
+    "description": "Synthetic snapshot derived from Procurement ledger Alder. One payment per transaction. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "e0431a74202e5f56c566893d5fb79c369284912415ef58a2f103f81bd22cf8c0",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-alder-payments-v1-28",
+        "resource": "fc722458-0223-5a55-9ec6-7af9a11cbbab",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "9a44b06f-02e3-441f-8c49-d8c033c331f0",
+        "resource": "16f38218-1579-4086-891f-c1d521983248",
+        "publication": null
+      }
+    }
+  },
+  "linden": {
+    "slug": "portalscope-linden-procurement-v1-9",
+    "title": "Procurement ledger Linden",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "40eb55fbeabff3e169f14ae6ea989c6e465b2c3b7514778963ada3c9f65c46b0",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-linden-procurement-v1-9",
+        "resource": "b61e03d7-95a2-5068-9a93-c6e2f3c4ac1c",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "e287da17-b5ce-46d9-8e53-bcbee69e4a74",
+        "resource": "6023f6a4-5b8f-472f-88c3-9bf91fd3203d",
+        "publication": null
+      }
+    }
+  },
+  "linden-payments": {
+    "slug": "portalscope-linden-payments-v1-18",
+    "title": "Distinct payments Linden",
+    "description": "Synthetic snapshot derived from Procurement ledger Linden. One payment per transaction. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "ad37e887a48c83e04cb9dcc3b7437df5111de139fd374b587fba552f84ddbc2d",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-linden-payments-v1-18",
+        "resource": "960ab843-12da-5dc3-b251-07625686531c",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "cb70d3c5-e636-4cc7-bda7-814462f319ba",
+        "resource": "10bfbc3e-9b96-4a0a-addf-f3170deb72e5",
+        "publication": null
+      }
+    }
+  },
+  "ash": {
+    "slug": "portalscope-ash-procurement-v1-8",
+    "title": "Procurement ledger Ash",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "94c819728dbdab0e4934434887e543c7aecd5ac5dc5ffbbcdc911c488c031ee1",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-ash-procurement-v1-8",
+        "resource": "3967a3b3-f552-551e-86f8-91907e2a3c49",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "faa93973-8c6f-46f4-ae1d-a4a8ce4748d4",
+        "resource": "43e792ec-e336-4227-950b-7f601f110411",
+        "publication": null
+      }
+    }
+  },
+  "ash-payments": {
+    "slug": "portalscope-ash-payments-v1-1",
+    "title": "Distinct payments Ash",
+    "description": "Synthetic snapshot derived from Procurement ledger Ash. One payment per transaction. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "8e7f5786486913b8c26b92301394de061f19cff94fc3dcdb1a3b27b15a89d3c9",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-ash-payments-v1-1",
+        "resource": "54b2ab35-a418-5d9f-8bef-fe12dfe4de51",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "be7fe3c4-54d9-483e-9e29-f8b2cebdc3b7",
+        "resource": "98243c9a-a811-4e47-a98c-ad6c8a9dd3b4",
+        "publication": null
+      }
+    }
+  },
+  "elm": {
+    "slug": "portalscope-elm-procurement-v1-11",
+    "title": "Procurement ledger Elm",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "acd7c9594b85e943e84830147d7b12339c30ac11f23b29382bfc38143e90d2fd",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-elm-procurement-v1-11",
+        "resource": "223cfa3c-8ba8-5ee7-99a6-171a8ae8f230",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "08a5fafa-ac3a-4f53-8ef4-70132ab16576",
+        "resource": "03af0d9f-3ca6-4728-8ec9-cb405db2ad36",
+        "publication": null
+      }
+    }
+  },
+  "elm-payments": {
+    "slug": "portalscope-elm-payments-v1-16",
+    "title": "Distinct payments Elm",
+    "description": "Synthetic snapshot derived from Procurement ledger Elm. One payment per transaction. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "b3d0a9c1cbe676d16c8f36b36f35d3a5f26df25db992dab4fb1bd9a7b86c7d63",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-elm-payments-v1-16",
+        "resource": "69706d3f-b265-5073-878f-150c093a8c37",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "356d23e8-8d80-4cc9-a031-935851e3fd5f",
+        "resource": "9a2a9449-79ca-4944-89e4-0eafbee02c47",
+        "publication": null
+      }
+    }
+  },
+  "oak": {
+    "slug": "portalscope-oak-procurement-v1-9",
+    "title": "Procurement ledger Oak",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "f84d0c58136e0b171b057c09568551d757cb0cad1e16fec1ab87a7338f4b1f0f",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-oak-procurement-v1-9",
+        "resource": "b39c99ba-33ae-5070-bcf4-bf9557e9f138",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "9986cff4-f877-4406-af0e-95750ac6d57d",
+        "resource": "e97c97bb-3669-4e33-9b8f-4dcd3b8e2f98",
+        "publication": null
+      }
+    }
+  },
+  "oak-payments": {
+    "slug": "portalscope-oak-payments-v1-37",
+    "title": "Distinct payments Oak",
+    "description": "Synthetic snapshot derived from Procurement ledger Oak. One payment per transaction. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "3d905cf9443a874e1fcdef22157bb7d00eb0d0a6fc22346e1a455b85802cabdd",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-oak-payments-v1-37",
+        "resource": "5df97557-e748-5ae9-adf5-63da12912e61",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "0f22c2ae-1e38-4aa1-a0de-9855f8c8bc92",
+        "resource": "cd4b3b8d-e42e-4c8f-9498-b513cc84462b",
+        "publication": null
+      }
+    }
+  },
+  "spruce": {
+    "slug": "portalscope-spruce-procurement-v1-13",
+    "title": "Procurement ledger Spruce",
+    "description": "Invented procurement transactions for PortalScope local testing. Amounts are in whole currency units.",
+    "columns": [
+      "row_id",
+      "transaction_id",
+      "contract_id",
+      "event_date",
+      "event_type",
+      "currency",
+      "amount"
+    ],
+    "digest": "0b5ed7975e9710df2bab5ee87790b90c1bb549e374de3c43cd3a75ef5e318c2c",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-spruce-procurement-v1-13",
+        "resource": "3b279921-8ded-567b-acdb-0e683dcc4b54",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "1c9d2a03-5a71-4c24-8a3a-e8eed7db91ec",
+        "resource": "4ce2c10c-9a29-4c4f-ab39-035e7f50c60a",
+        "publication": null
+      }
+    }
+  },
+  "spruce-payments": {
+    "slug": "portalscope-spruce-payments-v1-37",
+    "title": "Distinct payments Spruce",
+    "description": "Synthetic snapshot derived from Procurement ledger Spruce. One payment per transaction. All currencies. Amounts are in whole currency units.",
+    "columns": [
+      "transaction_id",
+      "contract_id",
+      "payment_date",
+      "currency",
+      "amount",
+      "source_rows"
+    ],
+    "digest": "9f1c06b6d4bd30695096cec46c74649491a7ceb417c9435b77cc57c7c6fc1c57",
+    "pins": {
+      "dkan": {
+        "dataset": "dataset-portalscope-spruce-payments-v1-37",
+        "resource": "0b5c4c14-e924-5ff1-9eba-cbb01fad8063",
+        "publication": null
+      },
+      "ckan": {
+        "dataset": "108adc0e-518c-4380-8f74-24063c2777e8",
+        "resource": "e11bbb9a-65b4-4902-8314-919eadb5ddf3",
+        "publication": null
+      }
+    }
+  }
+}

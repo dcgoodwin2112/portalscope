@@ -21,37 +21,48 @@ function agentSetup(origin,finding){
     <datalist id="sites">${[...new Set([...index.sites,...index.runs.map(r=>r.settings.url)])].map(u=>html`<option value="${u}"></option>`)}</datalist>
     <div class="row sub">${index.sites.map(u=>html`<button type="button" class="tag" data-site="${u}">${u}</button>`)}</div>
     <p class="note">Public HTTPS or registered local origins only. Robots rules apply.</p><div id="finding"></div>
+    ${check?.targeted?html`<label class="callout"><input type="checkbox" id="use-selection" ${!copy||copy.settings.use_selection?"checked":""}>Use the exact datasets and resources from ${short(check.id)}</label>`:""}
     <div id="reuse-sets"></div><div class="line"></div><h2>Generate a new set</h2>
     <p class="sub">Generate row counts, distinct values and lookups, plus sums, averages, minimums, maximums and grouped counts where the data supports them.</p>
     <div class="options">
       <label>Datasets<input required type="number" min="1" max="20" id="sample" value="${origin?.settings.sample||5}"></label>
       <label>Request limit<input required type="number" min="1" max="200" id="budget" value="${copy?.settings.budget||120}"></label>
       <label>Interval (seconds)<input required type="number" min="0" max="30" id="interval" value="${origin?.settings.interval??1}"></label>
-    </div></section>
+    </div><details class="space"><summary>Sampling options</summary>
+      <label>Sample seed<input type="number" required min="0" max="999999" id="sample-seed" value="${copy?.settings.sample_seed??0}"></label>
+      <p class="note">Use 0 for the default. A different seed changes dataset and question selection. Reuse it on an unchanged catalogue to repeat the sample.</p>
+      <label>Questions per template<input type="number" required min="1" max="20" id="template-limit" value="${copy?.settings.per_template??5}"></label>
+    </details></section>
     <section class="panel pad preview"><h2>Question generation</h2><div id="cost"></div>
       <p class="callout">This step reads whole tables within the request limit. Prompts and answer fingerprints stay in your private workspace. No model receives them during generation.</p>
       <button id="make-set" class="primary space">Generate questions →</button></section></form>`);
   const target=$("#target");
   function update(){
     const matching=check&&sameSite(target.value,check.settings.url);
+    const pinned=$("#use-selection")?.checked;
+    target.readOnly=!!pinned;
+    for(const b of page.querySelectorAll("[data-site]"))b.disabled=!!pinned;
+    $("#sample").disabled=$("#sample-seed").disabled=!!pinned;
+    if($("#use-selection"))$("#use-selection").disabled=!matching;
     put($("#finding"),matching&&focus?html`<p class="callout">From ${title(focus)}. Questions test table answers. Agents can reach the API directly and bypass discovery.</p>`:"");
     const sets=sorted().filter(r=>r.kind==="questions"&&r.state==="finished"&&r.questionCount&&sameSite(target.value,r.settings.url));
     put($("#reuse-sets"),sets.length?html`<div class="line"></div><h2>Reuse saved questions</h2>${sets.map(r=>html`<p class="sub"><a href="#run/${r.id}">${short(r.id)} · ${r.questionCount} questions · ${date(r.started)} →</a></p>`)}`:"");
-    put($("#cost"),html`${kv("Sample","Up to "+$("#sample").value+" datasets")}${kv("Portal requests","Up to "+$("#budget").value)}${kv("Minimum interval",$("#interval").value+" s")}${kv("Model requests","None")}`);
+    put($("#cost"),html`${kv("Sample",pinned?"Selected resources · "+check.sample.size+" datasets":"Up to "+$("#sample").value+" datasets")}${kv("Portal requests","Up to "+$("#budget").value)}${kv("Minimum interval",$("#interval").value+" s")}${kv("Model requests","None")}`);
   }
   $("#generate").oninput=update;
   document.querySelectorAll("[data-site]").forEach(b=>on(b,()=>{target.value=b.dataset.site;update()}));
   update();
+  const sampling=()=>({...( $("#use-selection")?.checked?{use_selection:true}:{sample_seed:+$("#sample-seed").value}),per_template:+$("#template-limit").value});
   planButton($("#make-set"),()=>{
     const linked=check&&sameSite(target.value,check.settings.url);
-    return {target:target.value.trim(),step:{op:"questions",sample:+$("#sample").value,budget:+$("#budget").value,
+    return {target:target.value.trim(),step:{op:"questions",...sampling(),sample:+$("#sample").value,budget:+$("#budget").value,
       interval:+$("#interval").value,originRun:linked?check.id:"",finding:linked?focus:""}};
   });
   form($("#generate"),async()=>{
     const linked=check&&sameSite(target.value,check.settings.url);
     const b=$("#make-set"); b.disabled=true;
     try{
-      const result=await api("generate",{nonce:launch,url:target.value.trim(),sample:+$("#sample").value,
+      const result=await api("generate",{nonce:launch,...sampling(),url:target.value.trim(),sample:+$("#sample").value,
         budget:+$("#budget").value,interval:+$("#interval").value,originRun:linked?check.id:"",finding:linked?focus:""});
       go("run/"+result.id);
     }finally{b.disabled=false}
@@ -69,6 +80,7 @@ function setupTrials(row,copy){
   const bases=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&r.settings.url===row.settings.url);
   const pinned=copy?.state==="finished"?copy:bases.find(r=>r.pinned);
   const indexModels=index.models;
+  const procurementIds=row.procurementIds||[];
   const metrics=questions.filter(q=>!q.custom&&row.aggregateIds?.includes(q.id)&&
     ["sum","average","minimum","maximum","grouped-counts"].includes(q.template)).map(q=>q.id);
   put($("#schedule"),html`<form class="split setup" id="trial-form">
@@ -76,6 +88,7 @@ function setupTrials(row,copy){
       <p class="sub">Choose up to 15 questions. PortalScope rechecks portal answers. User-supplied keys stay fixed. Manual questions are excluded from accuracy.</p>
       <div class="row space"><span class="note" id="picked" aria-live="polite"></span>
         <button type="button" class="link" id="selection">Show selected</button>
+        ${procurementIds.length&&procurementIds.length<=15?html`<button type="button" class="link" id="procurement-metrics">Select procurement calculations (${procurementIds.length})</button>`:""}
         ${metrics.length?html`<button type="button" class="link right" id="grant-metrics">Select grant calculations (${metrics.length})</button>`:""}</div>
       ${row.settings.finding?html`<p class="callout">From ${title(row.settings.finding)}. A correct answer alone cannot establish how the agent discovered the API.</p>`:""}
       <details><summary>Sampled datasets and exclusions</summary><p>${row.view.datasets.join(" · ")}</p>
@@ -94,6 +107,13 @@ function setupTrials(row,copy){
       <p class="note">Both can fetch from this portal. Guided also receives API instructions when available.</p>
       <label class="space"><input type="checkbox" id="aggregates" aria-describedby="aggregate-note">Dedicated aggregate operations</label>
       <p class="note" id="aggregate-note" aria-live="polite"></p>
+      <div id="scope-options" hidden>
+        <label><input type="checkbox" id="scope-guide" aria-describedby="scope-note">Explain procurement scopes</label>
+        <label id="guide-length" hidden>Guidance length<select id="guide-style">
+          <option value="full">Full glossary</option><option value="brief">Brief glossary · Fetch only</option>
+        </select></label>
+        <p class="note" id="scope-note" aria-live="polite"></p>
+      </div>
       <div id="proof-options" hidden>
         <label class="space">Manual grant explanations<select id="proof-mode" aria-describedby="proof-help">
           <option value="off">Fetch only</option><option value="optional">Evidence tools · Optional</option>
@@ -151,6 +171,9 @@ function setupTrials(row,copy){
   $("#direct").checked=!s.conditions||s.conditions.includes("fetch");
   $("#guided").checked=!s.conditions||s.conditions.includes("fetch-guided");
   $("#aggregates").checked=!!s.aggregates;
+  $("#scope-guide").checked=!!s.scope_guide;
+  $("#guide-style").value=s.scope_guide==="brief"?"brief":"full";
+  const guideMode=()=>$("#scope-guide").checked&&($("#guide-style").value==="brief"?"brief":true);
   const proof=$("#proof-mode");
   const fields=$("#evidence-fields");
   const consistency=$("#consistency");
@@ -236,14 +259,29 @@ function setupTrials(row,copy){
       " The model puts both counts, one repeated amount and its two award IDs in the calculation JSON. The explanation must still justify the field.":
       " The model cites both counts and a matching pair in prose.";
     const ids=row.aggregateIds||[], eligible=selected().filter(id=>ids.includes(id));
-    const allowed=real&&eligible.length>0;
+    const procurement=eligible.filter(id=>procurementIds.includes(id));
+    const mixed=procurement.length>0&&procurement.length!==selected().length;
+    const allowed=real&&eligible.length>0&&!mixed;
     const aggregate=$("#aggregates");
-    aggregate.disabled=!allowed;
+    const guide=$("#scope-guide");
+    $("#scope-options").hidden=!procurementIds.length;
+    guide.disabled=!allowed||!procurement.length;
+    if(guide.disabled)guide.checked=false;
+    $("#guide-length").hidden=!guide.checked;
+    const brief=guideMode()==="brief";
+    if(brief)aggregate.checked=false;
+    $("#scope-note").textContent=brief?"Brief rules appear with fetch. Choose the full glossary to enable calculations.":guide.disabled?"Select a local model and only registered procurement questions.":
+      !guide.checked?"Explain the scopes available on each table, such as new awards and active contracts. Works with or without calculations.":
+      aggregate.checked?"Scope guide v2 appears in the calculation description. The model still chooses what to run.":
+      "Guidance only. Fetch includes the same scope rules. PortalScope verifies the table at setup and provides no calculation tool.";
+    aggregate.disabled=!allowed||brief;
     if(!allowed)aggregate.checked=false;
     const numbers=picks.flatMap((p,i)=>eligible.includes(p.value)?["Q"+(i+1)]:[]);
-    $("#aggregate-note").textContent=!ids.length?"Available on registered local FY 2025 grant tables only.":
+    $("#aggregate-note").textContent=brief?"Brief guidance verifies the assigned table at setup. Execution is disabled.":!ids.length?"Available on registered local grant and procurement tables only.":
       !real?"Select a local model to offer dedicated tools.":
-      !allowed?"Select a supported grant calculation to enable these tools.":
+      mixed?"Select procurement questions separately to enable verified calculations.":
+      procurement.length?"When enabled, PortalScope verifies the full table at setup and reads it again for each count or signed sum. The model chooses a scope. Synthetic IDs and results appear in the journey.":
+      !allowed?"Select a supported calculation to enable these tools.":
       eligible.length+" of "+selected().length+" selected questions "+(aggregate.checked?"receive":"can receive")+
       " seven grant operations ("+numbers.join(", ")+"). "+
       (eligible.length<selected().length&&!useProof?"Other questions keep fetch only. ":"")+"Verification uses three portal requests.";
@@ -264,8 +302,8 @@ function setupTrials(row,copy){
       const pick=b.closest(".pick"), badge=$(".menu",pick);
       pick.hidden=selectedOnly&&!b.checked;
       const manualTools=useProof&&row.evidenceIds.includes(b.value);
-      badge.hidden=(!aggregate.checked&&!useProof)||!b.checked;
-      badge.textContent=manualTools?proofTitle(mode()):aggregate.checked&&ids.includes(b.value)?"Fetch + aggregates":"Fetch only";
+      badge.hidden=(!aggregate.checked&&!guide.checked&&!useProof)||!b.checked;
+      badge.textContent=brief?"Brief guide + fetch":guide.checked?(aggregate.checked?"Guide + aggregates":"Guide + fetch"):manualTools?proofTitle(mode()):aggregate.checked&&ids.includes(b.value)?"Fetch + aggregates":"Fetch only";
     });
     $("#all").textContent=picks.length>15?"Clear selection":picked===picks.length?"Clear all":"Select all";
     $("#model-note").textContent=real?"Local OpenAI-compatible model. Only operator-enabled models are available.":
@@ -277,17 +315,21 @@ function setupTrials(row,copy){
     $("#test-agent").disabled=!count||fixed&&picked!==1||real&&!$("#consent").checked;
   }
   $("#trial-form").oninput=e=>{
-    if(e.target.name==="question"||["guided","direct","guidance","aggregates","proof-mode","evidence-fields","consistency","skeleton","lookup-first"].includes(e.target.id))$("#consent").checked=false;
+    if(e.target.name==="question"||["guided","direct","guidance","aggregates","scope-guide","guide-style","proof-mode","evidence-fields","consistency","skeleton","lookup-first"].includes(e.target.id))$("#consent").checked=false;
     update();
   };
   on($("#selection"),()=>{selectedOnly=!selectedOnly;update()});
   $("#agent-model").onchange=()=>{$("#consent").checked=false;update()};
   on($("#all"),()=>{const clear=picks.length>15||picks.every(b=>b.checked);picks.forEach(b=>b.checked=!clear);$("#consent").checked=false;update()});
-  if(metrics.length)on($("#grant-metrics"),()=>{picks.forEach(b=>b.checked=metrics.includes(b.value));
-    selectedOnly=true;$("#consent").checked=false;update()});
+  function chooseCalculations(ids){
+    picks.forEach(b=>b.checked=ids.includes(b.value));
+    selectedOnly=true;$("#consent").checked=false;update();
+  }
+  if(metrics.length)on($("#grant-metrics"),()=>chooseCalculations(metrics));
+  if($("#procurement-metrics"))on($("#procurement-metrics"),()=>chooseCalculations(procurementIds));
   update();
   planButton($("#test-agent"),()=>({step:{op:"trials",source:row.id,selected:selected(),conditions:methods(),
-    baseline:$("#agent-base").value,model:$("#agent-model").value,evidence:mode(),aggregates:$("#aggregates").checked,
+    scope_guide:guideMode(),baseline:$("#agent-base").value,model:$("#agent-model").value,evidence:mode(),aggregates:$("#aggregates").checked,
     guidance:$("#guidance").value,attempts:+$("#attempts").value,interval:+$("#interval").value,
     budget:+$("#budget").value,seconds:+$("#seconds").value,tokens:+$("#tokens").value,trace:$("#trace").checked}}));
   form($("#trial-form"),async()=>{
@@ -295,7 +337,7 @@ function setupTrials(row,copy){
     const baseline=$("#agent-base").value;
     try{
       const result=await api("trials",{nonce:launch,source:row.id,selected:selected(),conditions:methods(),baseline,
-        model:$("#agent-model").value,evidence:mode(),aggregates:$("#aggregates").checked,guidance:$("#guidance").value,attempts:+$("#attempts").value,interval:+$("#interval").value,
+        scope_guide:guideMode(),model:$("#agent-model").value,evidence:mode(),aggregates:$("#aggregates").checked,guidance:$("#guidance").value,attempts:+$("#attempts").value,interval:+$("#interval").value,
         budget:+$("#budget").value,seconds:+$("#seconds").value,tokens:+$("#tokens").value,trace:$("#trace").checked,consent:$("#consent").checked});
       go("run/"+result.id+"/"+baseline);
     }finally{b.disabled=false}
@@ -343,6 +385,8 @@ function routes(r,q,n){
 }
 function menuName(r,q){
   if(q.grading?.mode==="manual"&&r.settings.evidence)return "Grant evidence · "+proofTitle(r.settings.evidence);
+  if(r.settings.scope_guide==="brief")return "Brief guide + fetch";
+  if(r.settings.scope_guide)return hasAggregates(r,q)?"Guide + aggregates":"Guide + fetch";
   return hasAggregates(r,q)?"Fetch + aggregates":"Fetch only";
 }
 function hasAggregates(r,q){
@@ -381,7 +425,10 @@ function attemptPanel(r,q,c,n){
         const facts=call.coverage;
         return html`<div class="step"><b>Call ${call.call} · Turn ${call.turn}${call.tool?" · "+call.tool:""}</b> <span class="mut">${label(call.state)}</span>
           <p class="note">${call.shown?(call.state==="error"?"Error delivered to a later turn":"Delivered to a later turn"):call.state==="refused"||call.state==="stopped"?"No tool result delivered":active(r)&&!trial?"Delivery pending":"Delivery unconfirmed"}</p>
-          ${call.verified?html`<p class="note">Verified whole-table result</p>`:facts?.state==="measured"?html`<p class="note">${facts.rows} rows returned · ${facts.rows_kept} complete rows in the prepared message${facts.total!=null?" · "+facts.total+" reported total":""}</p>`:
+          ${call.calculation?html`<p class="note wrap"><b>Verified by PortalScope</b> · ${call.calculation.operation} · ${call.calculation.scope}<br>
+            Selected ${call.calculation.selected.length} · ${call.calculation.selected.join(", ")}<br>
+            Result ${call.calculation.result} · ${call.answerAgrees==null?"Answer comparison unavailable":call.answerAgrees?"Final answer matches":"Final answer differs"}</p>`:
+            call.verified?html`<p class="note">Verified whole-table result</p>`:facts?.state==="measured"?html`<p class="note">${facts.rows} rows returned · ${facts.rows_kept} complete rows in the prepared message${facts.total!=null?" · "+facts.total+" reported total":""}</p>`:
             call.data?html`<p class="note">${call.chars??"Unknown"} characters prepared${call.clipped?" · clipped":""} · Row coverage unknown</p>`:""}
           ${call.requests.map(seq=>{
             const req=r.requests.find(x=>x.seq===seq);
@@ -399,7 +446,7 @@ function matrix(state,data){
   if(!list.children.length){
     put(list,html`<table><thead><tr><th>Question / attempt</th>${s.conditions.map(c=>html`<th>${methodName(c)}</th>`)}</tr></thead>
       <tbody>${keys.map(({q,n,i},k)=>html`<tr><td><span class="k">Q${i+1} · ${n}</span> &nbsp; ${gradingName(q)}
-      <p class="note">${q.grading?.mode==="supplied"?"User-supplied · ":q.grading?"":"Portal · "}${topic(q)}${q.fields.column?" · "+q.fields.column:""}</p>${s.aggregates||s.evidence?html`<span class="trial-menu k"></span>`:""}</td>
+      <p class="note">${q.grading?.mode==="supplied"?"User-supplied · ":q.grading?"":"Portal · "}${topic(q)}${q.fields.column?" · "+q.fields.column:""}</p>${s.aggregates||s.scope_guide||s.evidence?html`<span class="trial-menu k"></span>`:""}</td>
       ${s.conditions.map(c=>html`<td><button type="button" class="cell" data-idx="${k}" data-method="${c}"></button></td>`)}</tr>`)}</tbody></table>`);
     list.querySelectorAll(".cell").forEach(b=>on(b,()=>{
       state.pin=b;state.scroll=scrollY;matrix(state,state.data);
@@ -436,24 +483,40 @@ function matrix(state,data){
   bindReview(data);
   put($("#totals"),html`${totals(r)}`);
   const ops=v.journeys.filter(j=>hasAggregates(r,v.questions[j.number-1])).flatMap(j=>j.calls).filter(x=>x.tool&&x.tool!=="other"&&x.tool!=="fetch");
-  const toolsLabel=settings=>settings.evidence?.startsWith("fix-")?"Fixed evidence":settings.aggregates||settings.evidence?"Grant tools":"Fetch only";
+  const toolsLabel=run=>run.settings.scope_guide==="brief"?"Brief guide + fetch":run.settings.scope_guide?(run.settings.aggregates?"Scope guide + calculations":"Scope guide + fetch"):run.view?.tasks?.aggregate_tools==="procurement-v1"?"Procurement tools":
+    run.settings.evidence?.startsWith("fix-")?"Fixed evidence":run.settings.aggregates||run.settings.evidence?"Grant tools":"Fetch only";
   const fixed=s.evidence?.startsWith("fix-");
-  put($("#paired"),html`${fixed?html`<p class="callout"><b>Fixed correction · ${proofTitle(s.evidence)}</b><br>
+  put($("#paired"),html`${r.grouped?html`<div class="callout"><b>Grouped answers · ${r.grouped.checked} checked of ${r.grouped.scheduled} scheduled</b>
+      <p>Correct counts ${r.grouped.facts.passed} · Format passed ${r.grouped.format.passed} · Both ${r.grouped.both}</p>
+      <p class="note">Discovery and retry were unmeasured. <a href="#discovery/payments">Explore the separate payment study →</a></p></div>`:""}
+    ${s.scope_guide?html`<p class="callout"><b>${s.scope_guide==="brief"?"Brief procurement guide v1":"Procurement scope guide v2"}</b> · ${s.aggregates?"Business rules included with verified operations.":"Business rules included with fetch. No calculation tool offered."}</p>`:""}${fixed?html`<p class="callout"><b>Fixed correction · ${proofTitle(s.evidence)}</b><br>
     Verified evidence supplied on ${v.journeys.filter(j=>j.fixedEvidence).length} attempts · Draft result sent on ${v.journeys.filter(j=>j.draftResult).length}. ${s.evidence.includes("-align")?"At most one consistency review per attempt.":"One reply per attempt."} No tools.</p>`:s.evidence?html`<p class="callout"><b>Manual grant evidence · ${proofTitle(s.evidence)}</b>${lookupSummary(v)}.<br>Model requests for /llms.txt · ${r.guideRequests??"—"} attempts sent a request. Setup reads excluded. Review the explanation privately.</p>`:""}${s.aggregates?html`<p class="callout"><b>Aggregate operations</b> · ${v.questions.filter(q=>hasAggregates(r,q)).length} of ${v.questions.length} questions · ${ops.length} recorded calls · ${ops.filter(x=>x.verified).length} verified · ${ops.filter(x=>x.verified&&x.shown).length} delivered to a later turn</p>`:""}
     ${v.questions.every(q=>q.grading?.mode==="manual")?"":t?.pairs.map(x=>html`<p class="callout">Matched trials · ${x.both} completed in both methods. ${methodName(x.a)} got ${x.a_correct} correct and ${methodName(x.b)} got ${x.b_correct} correct.</p>`)}
     ${t?.ended?html`<p class="warn sub">Run ended early · ${label(t.ended)}</p>`:""}
-    ${before?html`<section class="panel pad space"><h2>${delta.provisional?"Provisional comparison":"Comparison"} · ${short(before.id)} → ${short(r.id)}</h2>
-      <p>${site(before)} · ${before.settings.model} · ${toolsLabel(before.settings)} → ${site(r)} · ${s.model} · ${toolsLabel(s)}</p>
+    ${before?html`<section class="panel pad space"><h2>${delta.mode==="models"?"Model comparison":delta.provisional?"Provisional comparison":"Comparison"} · ${short(before.id)} → ${short(r.id)}</h2>
+      <p>${site(before)} · ${before.settings.model} · ${toolsLabel(before)} → ${site(r)} · ${s.model} · ${toolsLabel(r)}</p>
       ${s.evidence||before.settings.evidence?html`<p class="note">Manual evidence · ${proofTitle(before.settings.evidence)} → ${proofTitle(s.evidence)}. These explanations stay outside automatic grades.</p>`:""}
-      ${r.state==="finished"&&delta.comparable?repeatPanel(r,before):""}
+      ${delta.mode==="models"?html`<a href="#run/${r.id}/${before.id}">Return to portal comparison</a>`:
+        canCompareModels(before,r)?html`<a class="btn" href="#run/${r.id}/${before.id}/models">Compare models →</a>`:
+        r.state==="finished"&&delta.comparable?repeatPanel(r,before):""}
       ${delta.why.map(x=>html`<p class="warn sub">No paired verdict · ${x}</p>`)}
-      ${delta.conditions.map(x=>html`<p class="sub"><b>${methodName(x.condition)}</b> · ${x.before} → ${x.after} correct on ${x.pairs} shared completions · ${x.scheduled} scheduled in common</p>
+      ${delta.mode==="models"?(delta.comparable?modelScores(delta):""):delta.conditions.map(x=>html`<p class="sub"><b>${methodName(x.condition)}</b> · ${x.before} → ${x.after} correct on ${x.pairs} shared completions · ${x.scheduled} scheduled in common</p>
         <p class="note">${x.runs[0].tool_calls} → ${x.runs[1].tool_calls} tool calls · ${x.runs[0].tokens} → ${x.runs[1].tokens} tokens including estimates</p>`)}
       ${delta.coverage.map(x=>html`<p class="note">${x}</p>`)}
       <details><summary>Baseline results · ${short(before.id)}</summary><div class="metrics">${totals(before)}</div>${before.view.questions.map((q,i)=>html`<p class="note">Q${i+1} · ${provenance(q)}</p>`)}<a href="#run/${before.id}">Inspect all baseline trials →</a></details></section>`:""}`);
   if(before)bindRepeat(r,before);
 }
-async function agentDetail(row,baseline,my,copy){
+function canCompareModels(a,b){
+  return [a,b].every(x=>x?.kind==="agent"&&x.state==="finished"&&x.settings.model!=="scripted")&&a.settings.model!==b.settings.model;
+}
+function modelScores(delta){
+  return html`<p class="note">Scores use only graded attempts completed by both models. Each pair shares a question, answer key, method and attempt number.</p>
+    ${delta.conditions.map(x=>html`<h3>${methodName(x.condition)} · ${x.pairs} matched of ${x.scheduled} scheduled in common</h3>
+      <p class="note">Grading sources · ${x.grading.portal} portal-rechecked · ${x.grading.supplied} user-supplied</p>
+      <div class="metrics">${x.runs.map((side,i)=>metric(delta.models[i],html`${side.paired.correct} correct · ${side.paired.wrong} wrong · ${side.paired["no-answer"]} no answer (${side.paired_declined} declined) · ${side.scheduled-x.pairs} outside pairs`))}</div>
+      <p class="note">All attempts · ${x.runs.map((s,i)=>delta.models[i]+" · "+s.tool_calls+" tool calls · "+s.tokens+" tokens").join(" / ")} including estimates</p>`)}`;
+}
+async function agentDetail(row,baseline,my,copy,models=false){
   const id=row.id, isSet=row.kind==="questions", s=row.settings;
   const state={pin:null,seq:-1};
   put(page,html`<div class="row">${heading(short(id)+" / "+typeName(row))}<span id="state"></span></div>
@@ -464,7 +527,7 @@ async function agentDetail(row,baseline,my,copy){
     ${!isSet&&s.finding?html`<p class="callout">From ${title(s.finding)}. Table answers alone cannot prove the agent used this route.</p>`:""}
     ${!isSet&&nativeMode(s.evidence)?html`<div class="row callout"><b>Guidance visibility</b>
       <span>Follow metadata from the portal to the answer.</span><a class="right" href="#guidance/${id}/${baseline}">Open dashboard →</a></div>`:""}
-    ${isSet?html`<div id="schedule"></div>`:html`<div id="paired"></div>
+    ${isSet?html`<div id="resource-coverage"></div><div id="schedule"></div>`:html`<div id="paired"></div>
     <div class="split" id="work"><section id="list" class="panel"><div class="pad"><div class="row"><h2>Trial matrix</h2>
       <button class="link right" id="follow">Follow live ↓</button></div><div id="totals" class="metrics"></div>
       <p class="note">Select an attempt to pin its journey. Correct counts use completed trials.</p></div>
@@ -485,25 +548,32 @@ async function agentDetail(row,baseline,my,copy){
     }else if(isSet){
       put($("#actions"),html`${byId(s.parent)?html`<a id="parent-set" href="#run/${s.parent}">Original set ${short(s.parent)}</a>`:""}
         <a class="btn" href="#agent/${id}">Generate new set</a>`);
+      if(r.view?.coverage){
+        const rows=r.view.coverage, n=rows.filter(x=>x.represented).length;
+        put($("#resource-coverage"),html`<details class="panel pad"><summary>Targeted questions · ${n} of ${rows.length} resources represented</summary>
+          <p class="note">Eligibility, request limits and per-template caps can leave a resource without questions. This tests known tables.</p>
+          ${rows.map(x=>html`<p class="mono sub">${x.dataset} / ${x.resource} · ${x.represented?"Represented":"No question"}</p>`)}</details>`);
+      }
       if(r.state==="finished"&&r.questionCount)setupTrials(r,copy);
       else if(r.state==="finished")put($("#schedule"),html`<p class="callout">No eligible questions. Review the sample and request limit. ${r.view.skipped.join(", ")}</p>`);
     }else{
       put($("#actions"),html`<a class="btn" href="#new/${id}">Rerun</a>${r.state==="finished"&&byId(s.source)?html`<button id="save-config">${r.configuration?"Edit configuration":"Save configuration"}</button>`:""}<button id="report" class="primary">Generate report</button>`);
       if($("#save-config"))on($("#save-config"),()=>saveSetup(r));
       planButton($("#report"),()=>({id}));
-      on($("#report"),()=>preview({id,baseline:r.state==="finished"?baseline:""}));
+      on($("#report"),()=>preview({id,baseline:r.state==="finished"?baseline:"",models}));
     }
   }
   async function poll(){
     if(my!==epoch)return;
     try{
-      const data=await api("read",{id,baseline,cursor:state.seq});
+      const data=await api("read",{id,baseline,cursor:state.seq,models});
       if(my!==epoch)return;
       if(data.run){
         const r=data.run, v=r.view, last=state.data?.run.state, planned=isSet?0:s.selected.length*s.conditions.length*s.attempts;
         state.data=data;state.seq=r.seq;
         if(!active(r)&&index.active===id){index.active=null;$("#host").textContent="●  Local workspace"}
         if(last!==r.state){actions(r);$("#announce").textContent="Run "+r.state}
+        if(models&&$("#report"))$("#report").disabled=!data.delta?.comparable;
         put($("#state"),status(r.state));
         put($("#stats"),html`${metric("Activity",r.activity||label(r.state))}${metric("Elapsed",html`<span id="agent-time">${r.elapsed} s</span>`)}
           ${metric("Portal requests",r.requests.filter(x=>x.sent).length+" / "+s.budget)}

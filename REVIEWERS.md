@@ -1,34 +1,71 @@
-# Reviewers
+# Independent review and collaboration
 
-Which model or tool reviews what. Per role, candidates in order; the first available runs. One attempt per candidate: a timeout or transport error goes to the next one. A reviewer never shares a context with the author. Rules for acting on findings: `AGENTS.md`, "Findings bar".
+20 December 2026 · [AGENTS.md](AGENTS.md) defines the single development
+workflow and when each review applies. CLAUDE.md imports it.
 
-| Role | When | Candidates | Brief |
-|---|---|---|---|
-| plan-review | Full tier: the phase file's stage plan, before the first stage | 1. codex `review_plan` · 2. `plan-reviewer` agent | sequencing, missing risks, unstated decisions, scope creep |
-| stage-review | Medium and Full: each stage diff | 1. codex `review_diff` (Full: `profile: security`) · 2. the other Claude model, fresh agent | defects with a concrete input and the command that shows it |
-| plan-vs-diff | phase end | 1. codex `plan_vs_diff` · 2. `plan-diff-reviewer` agent | implemented / missing / out of scope |
-| cold-read | phase end | Opus 5.5 fresh agent on a `git archive` copy of the head; no plan, no phase file, no hypothesis | defects and gaps across code, tests and docs; at most 15 candidates |
-| final-adversarial | phase end, on the diff and `README.md`; not the driver's model | 1. the other Claude model, fresh agent | one concrete input per area that breaks a claim; each with `file:line` or a command |
-| second-audit | phase end, Full tier only; the driver's own model, fresh context | 1. the driver's model, fresh agent | only what the earlier passes left or introduced |
-| utility | suites, mutation runs, searches | Sonnet 5.5 agent | n/a |
+## Assignments
 
-Caps: two adversarial rounds; a second round only if the first produced a reproduced defect. Three confirmation rounds.
+Codex coordinates the approved pilot, integrates changes, reproduces
+findings and decides engineering tradeoffs. Claude Fable 5.2 is the
+independent partner. Record the actual model, scope and revision.
+Do not represent a fallback as the requested model. If a reviewer is
+unavailable, continue independent work and record the outstanding review.
+Use an authorized independent alternative only when permitted.
 
-## Observatory roles
-
-For the offline Observatory use the [focused workflow](AGENTS.md#observatory-workflow).
-Choose the available driver by session and record it in the phase file. Use fresh
-reviewer agents independent of the author, assigned by role without a model
-requirement. Combine the three routine phase-end reads into one acceptance
-walkthrough. Keep plan review, security review and second audit separate on Full work.
-
-## Driver
-
-| Work | Default driver |
+| Assignment | Brief |
 |---|---|
-| Phase 0, Phase 2 (MCP), the injection controls in Phase 3 | Fable 5.2 |
-| Everything else | Opus 5.5 |
+| Plan | Fresh Fable session challenges scope, sequencing, reuse, privacy and acceptance. Include threats and controls for Critical work. |
+| Adversarial cases | Before implementation settles, provide concrete inputs and expected results. The implementer verifies the tests. |
+| Integrated review | Fresh independent session reads the diff and contracts. Try to break claims. Include policy, trust boundaries and disclosure for Critical work. |
+| Fix audit | A separate fresh reviewer checks security fixes and the relevant residual risks. |
+| Operator acceptance | Fresh session gets installed tools, documentation and an end-user task. Capture errors, blocked work and misleading success. |
+| Research | Before trials, critique the study design. After trials, analyze the same approved evidence separately before exchanging interpretations. Preserve material differences in the record and report. Refer unresolved research conclusions to the owner. |
+| Roadmap | At major milestones independently rank options before exchanging proposals. |
 
-The owner picks the model when a session starts. The session records `Driver: <id>` in the phase file and never switches it.
+Reviewers do not share the author's conversation. A fresh session of the
+authoring model does not independently audit that model's own component.
+Codex reviews Fable implementations and Fable reviews Codex implementations.
+Keep analysis and grading authors independent from validation of their
+methods. Do not give local models under evaluation a reviewer role.
+Time-box feedback to one exchange for routine issues, two for substantive
+disagreements. A reproducible safety defect still needs resolution.
 
-No local model holds a reviewer seat.
+## Information boundary
+
+The coordinator checks the exact input before hosted review. Share the
+minimum necessary tracked source, public docs, synthetic examples or
+approved aggregate counts. Exclude private workspace files, portal URLs
+identifying publishers, transcripts, raw replies, credentials, grants,
+private keys and customer records. Review aggregate breakdowns for
+identifying details. Use read-only sessions without tools when excerpts
+suffice. Never give reviewers implicit access to shared services.
+
+## Pilot
+
+For 0.11a Codex owns production and test integration. Fable reviews the
+plan, supplies adversarial cases and reviews the integrated work. For
+0.11b consider one isolated implementation after agreeing a small
+interface, examples and ownership. Use separate worktrees and disjoint
+files for concurrent writes. Pause parallel work when contracts move.
+Codex integrates and runs combined checks. Coordinate expensive suites.
+
+After two phases, assess material changes to behavior, grades, privacy
+and research validity, defects missed, operator outcomes, turnaround,
+usage and integration rework. Retain parallel implementation only when
+time saved exceeds coordination and rework. Revisit assignments before
+adding orchestration tools.
+
+### Assessment after 0.11a and 0.11b
+
+Keep the risk-based reviews. The 0.11a label filtering and repeat preview
+and the 0.11b order comparison and protocol failure handling all changed
+after review. Claims about missing guards sometimes came from excerpts
+that omitted caller checks. Include those checks in future briefs and
+require executable counterexamples before changing behavior.
+
+In 0.11b Fable drafted one pure scoring module. Codex wrote independent
+tests, corrected signed zero handling and integrated the module. No
+concurrent writes, merge conflicts or orchestrator were needed. There
+was no controlled time comparison or reliable cost total. Keep isolated
+assignments optional. Do not expand parallel production edits on this
+evidence. Use an independent methods critique before any live study.

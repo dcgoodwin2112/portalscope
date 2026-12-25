@@ -5,13 +5,16 @@ import secrets
 import time
 
 from ..observatory import clean
-from . import builder, claims, discovery, experiments, grading, imports, operations, reports
-from .engine import ACTIVE, Problem, comparison, save
+from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
+from . import selection
+from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
 
 def header(record):
     view = record["view"] or {}
     return {k: record[k] for k in ("id", "seq", "state", "label", "started", "settings", "imported", "elapsed")} | {
+        "diagnostic": scan_diagnostic(record),
+        "targeted": bool((record.get("selection") or {}).get("targeted")),
         "configuration": record.get("configuration", ""),
         "manualPrompt": (view.get("tasks") or {}).get("manual_prompt"),
         "nativeNote": next((j["metadata"].get("enhanced") for j in view.get("journeys", [])
@@ -25,20 +28,28 @@ def header(record):
 
 def public(record):
     data = header(record) | {k: record.get(k) for k in ("error", "view", "events", "requests", "activity")}
+    if advice := publisher.recommendation(data):
+        data["publisher"] = advice
     if record.get("kind") == "agent":
+        if checks := payments.grouped(record):
+            data["grouped"] = checks
         data["reviewEvidence"] = reports.review_evidence(record)
         mode = record["settings"].get("evidence")
         if mode and not mode.startswith("fix-"):
             data["guideRequests"] = reports.guide_requests(record)
             if tracking := reports.visibility(record):
                 data["visibility"] = tracking
+    if "selection" in record and record["state"] == "finished":
+        data["selection"] = record["selection"]
     return data
 
 
 class Actions:
     def __init__(self, workspace):
         self.w = workspace
-        self.actions = dict(assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
+        self.actions = dict(sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
+                            paymentStudy=partial(payment_live.study, workspace),
+                            procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
                             start=workspace.start, stop=workspace.stop, index=self.index, read=self.read,
@@ -49,6 +60,29 @@ class Actions:
                             stageGrading=partial(grading.preview, workspace), review=partial(grading.review, workspace),
                             build=partial(builder.start, workspace), draft=partial(builder.status, workspace),
                             reveal=partial(builder.reveal, workspace), saveQuestion=partial(builder.save, workspace))
+
+    def source_impact(self, file, persist=False):
+        from .terminal import load
+        if type(persist) is not bool or not isinstance(file,str) or len(file.encode()) > 65536:
+            raise Problem("Use a private impact manifest up to 64 KiB.")
+        try:
+            plan = load(file)
+        except (ValueError, RecursionError):
+            raise Problem("Choose a valid impact JSON manifest.") from None
+        with self.w.lock:
+            result = impact.assess(self.w,plan)
+            lines = impact.lines(result)
+            response = dict(assessment=result, **reports.render(lines))
+            if persist:
+                key = secrets.token_hex(8)
+                sources = [rid for g in plan["groups"] for matrix in g.values()
+                           for rotation in matrix for rid in rotation if rid in self.w.records]
+                record = dict(id=key, report=True, created=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+                              sources=sources, lines=lines)
+                save(self.w.root / (key + ".json"), record)
+                self.w.reports[key] = record
+                response["report_id"] = key
+            return response
 
     def study_plan(self, id=None, file=None, step=None, target=""):
         from . import studies
@@ -63,6 +97,8 @@ class Actions:
                     raise Problem("Choose a study file up to 64 KiB.")
                 plan = load(file)
             else:
+                if step["op"] == "find-source":
+                    step = dict(step, digest=self.w.lookup(step["source"]).get("selectionDigest", ""))
                 if step["op"] == "trials":
                     step = dict(step, digest=self.w.lookup(step["source"])["digest"])
                 plan = studies.recipe(step)
@@ -98,14 +134,18 @@ class Actions:
         with self.w.lock:
             draft = self.w.draft
             building = dict(id=draft.id, source=draft.source) if draft and draft.id == self.w.active else None
-            return dict(attachCLI=getattr(self, "attach_cli", False), discovery=discovery.capabilities(self.w), models=self.w.models, sites=list(map(str, self.w.sites)),
+            return dict(attachCLI=getattr(self, "attach_cli", False), procurement=payment_live.capabilities(self.w),
+                        discovery=discovery.capabilities(self.w), models=self.w.models, sites=list(map(str, self.w.sites)),
                         active=None if building else self.w.active, building=building,
                         runs=[header(row) for row in self.w.records.values()],
                         reports=[{k: r[k] for k in ("id", "created", "sources")} for r in self.w.reports.values()])
 
-    def read(self, id, baseline="", cursor=None):
+    def read(self, id, baseline="", cursor=None, models=False):
         with self.w.lock:
             row = self.w.lookup(id)
+            if type(models) is not bool or models and (not baseline or baseline == id or
+                    row.get("kind") != "agent" or row["state"] != "finished"):
+                raise Problem("Model comparison requires two distinct finished agent tests.")
             if cursor == row["seq"]:
                 return {"seq": cursor, "state": row["state"]}
             result = {"run": public(row)}
@@ -114,6 +154,12 @@ class Actions:
                 result["run"]["aggregateIds"] = [
                     q["id"] for q in view["questions"] if operations.eligible(url, view["platform"], q)
                 ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
+                procurement_ids = [
+                    q["id"] for q in view["questions"] if procurement.eligible(url, view["platform"], q)
+                ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
+                if procurement_ids:
+                    result["run"]["procurementIds"] = procurement_ids
+                    result["run"]["aggregateIds"].extend(procurement_ids)
                 result["run"]["evidenceIds"] = [
                     q["id"] for q in view["questions"] if operations.manual_eligible(url, view["platform"], q)
                 ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
@@ -124,6 +170,14 @@ class Actions:
                 if row.get("kind") != old.get("kind") or row.get("kind") == "questions":
                     raise Problem("Compare two agent tests or two portal checks.")
                 result["before"] = public(old)
+                if row.get("kind") == "source":
+                    result["delta"] = source_choice.compare(old, row)
+                    return result
+                if row.get("kind") == "procurement":
+                    result["delta"] = payment_live.paired(old["view"]["rows"], (row["view"] or {}).get("rows", []))
+                    if impact := publisher.impact(old,row,result["delta"]):
+                        result["delta"]["publisher"] = impact
+                    return result
                 if row.get("kind") == "discovery":
                     linked = (row["settings"]["arms"] == ["continuation"] and "guided" in old["settings"]["arms"]
                               and "continuation" not in old["settings"]["arms"])
@@ -132,13 +186,18 @@ class Actions:
                         result["delta"]["linkBaseline"] = True
                     return result
                 if row.get("kind") == "agent":
-                    result["delta"] = experiments.comparison(self.w, old, row)
+                    result["delta"] = experiments.comparison(self.w, old, row, models=models)
+                    if models and result["delta"]["comparable"]:
+                        result["delta"]["models"] = [discovery.LABELS.get(r["settings"]["model"], alias)
+                                                     for r, alias in ((old, "Model A"), (row, "Model B"))]
                     return result
                 if row["state"] not in ACTIVE and row["state"] != "finished":
                     result["delta"] = dict(notes=["Partial record. No change verdict."], paired=False,
                                            changes={}, unchanged=0, provisional=False)
                 elif id in self.w.docs:
                     result["delta"] = comparison(self.w.docs[baseline], self.w.docs[id], row["state"] != "finished")
+                    if metadata := selection.changes(old, row):
+                        result["delta"]["metadata"] = metadata
             return result
 
     def edit(self, id, label, pinned):
@@ -183,7 +242,7 @@ class Actions:
                 if record.get("kind") == "questions":
                     names += (grading.KEYS,)
                 if record.get("kind") == "agent":
-                    names += ("trace.jsonl", grading.REPLIES, grading.ASSESSMENTS)
+                    names += ("trace.jsonl", grading.REPLIES, grading.ASSESSMENTS, procurement.PROOF)
                 if any(path.name not in names or path.is_symlink() or not path.is_file() for path in folder.iterdir()):
                     raise Problem("Run directory contains other files. No files were removed.")
                 for name in names:
@@ -196,9 +255,11 @@ class Actions:
             self.w.docs.pop(id, None)
             return {}
 
-    def preview(self, id, baseline="", persist=False):
+    def preview(self, id, baseline="", persist=False, models=False):
         with self.w.lock:
-            data = self.read(id, baseline)
+            data = self.read(id, baseline, models=models)
+            if models and not data["delta"]["comparable"]:
+                raise Problem("No paired model report. " + ", ".join(data["delta"]["why"]))
             if data["run"]["state"] in ACTIVE:
                 raise Problem("Wait for the run to finish.")
             if data["run"]["state"] != "finished" and baseline:
@@ -208,7 +269,12 @@ class Actions:
             summarize = reports.agent_summary if data["run"]["kind"] == "agent" else reports.summary
             if data["run"]["kind"] == "discovery":
                 summarize = discovery.summary
+            if data["run"]["kind"] == "source":
+                summarize = source_choice.summary
+            if data["run"]["kind"] == "procurement":
+                summarize = payment_live.summary
             lines = summarize(data["run"], data.get("before"), data.get("delta"))
+            lines.extend(publisher.lines(data["run"],data.get("delta")))
             if not persist:
                 return reports.render(lines)
             key = secrets.token_hex(8)

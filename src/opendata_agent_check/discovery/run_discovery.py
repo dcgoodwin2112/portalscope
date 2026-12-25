@@ -109,8 +109,11 @@ class LocalModel(providers.OpenAICompatible):
         except (EvidenceError, ValueError, RecursionError):
             raise ProviderError("malformed", attempts) from None
         if reply.stop == "other" or (reply.stop == "tool" and not reply.calls):
-            raise ProviderError("malformed", attempts)
+            raise self._finish_error(reply, attempts)
         return reply
+
+    def _finish_error(self, reply, attempts):
+        return ProviderError("malformed", attempts)
 
     def _reply(self, document):
         require(document.get("model") == self.name)

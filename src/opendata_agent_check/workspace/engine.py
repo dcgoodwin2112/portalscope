@@ -19,7 +19,9 @@ from ..observatory import checks, clean
 from ..redact import MARK, Redactor
 from ..requestlog import RequestLog
 from ..results import Results
-from ..run import Options, Run
+from ..run import Options
+from . import selection
+from .selection import Problem
 from ..sample import MAX_SAMPLE
 from .reports import CHECKS
 
@@ -28,13 +30,9 @@ IDENTIFIER = re.compile(r"[0-9a-f]{16}")
 MAX_LOG = 1200
 EVIDENCE = frozenset("""links truncated first_relation first_target first_in final_url
     status description kind version platform generator row_limit row_limit_source
-    listed total_reported datasets conforms_to datasets_read validated_against_schema
+    listed total_reported publisher_sample datasets conforms_to datasets_read validated_against_schema
     bytes_read bytes robots group crawl_delay_seconds api_requests_judged
     disallowed_to_this_client made_despite_robots""".split())
-
-
-class Problem(ValueError):
-    """Only fixed, operator-facing diagnostics get to the browser."""
 
 
 class Stopped(Exception):
@@ -148,6 +146,17 @@ def import_check(directory):
     return hashlib.sha256(body).hexdigest()[:16], doc
 
 
+def scan_diagnostic(row):
+    """A worker can finish recording a scan without receiving a single HTTP response."""
+    log = row.get("requests")
+    if (row.get("kind") or row.get("imported") or row["state"] != "finished" or not log
+            or len(log) >= MAX_LOG or any(r.get("status") is not None for r in log)):
+        return None
+    return dict(code="no-http-response", message="No HTTP response was recorded. Check network permissions, "
+                "the target address, local mapping and certificate trust before retrying. "
+                "Portal readiness could not be assessed.")
+
+
 def request_view(entry):
     return {k: entry[k] for k in ("seq", "method", "sent", "status", "bytes", "elapsed_ms", "truncated",
                                    "outcome", "purpose")} | {"url": clean(entry["url"]), "detail": clean(entry["detail"])}
@@ -232,7 +241,7 @@ class LiveResults(Results):
 
 class Workspace:
     def __init__(self, root, sites=None, imports=(), ca_file=None, wiring=None, models=(), discovery_root=None):
-        from . import discovery, experiments
+        from . import discovery, experiments, payment_live, source_choice
         self.models = experiments.model_choices(models)
         import fcntl
         self.root = Path(root).expanduser()
@@ -272,7 +281,11 @@ class Workspace:
                 if record["state"] in ACTIVE:
                     record["state"] = "interrupted"
                     save(file, record)
-                if record.get("kind") == "discovery":
+                if record.get("kind") == "source":
+                    source_choice.restore(record)
+                elif record.get("kind") == "procurement":
+                    payment_live.restore(record)
+                elif record.get("kind") == "discovery":
                     discovery.restore(record)
                 elif record.get("kind") in ("questions", "agent"):
                     experiments.restore(self, record)
@@ -283,8 +296,12 @@ class Workspace:
                         if (digest != record.get("digest") or doc["run"]["target"] != record["settings"]["url"]
                                 or projection(doc) != record["view"]):
                             raise Problem("Changed recording.")
+                        if "selection" in record or "selectionDigest" in record or record["settings"].get("datasets"):
+                            if record.get("selectionDigest") != selection.signature(record):
+                                raise Problem("Selection changed.")
                         self.docs[key] = doc
                     except (OSError, ValueError, TypeError, KeyError):
+                        record.pop("selection", None)
                         record.update(state="failed", error="The saved recording changed or is missing. Baseline disabled.")
                         save(file, record)
                 self.records[key] = record
@@ -349,24 +366,32 @@ class Workspace:
             raise Problem("One job is already running. Open it from Runs.")
 
     def start(self, nonce, **values):
+        targets = values.get("datasets")
+        if "datasets" in values:
+            selection.configure(values, values.pop("datasets"))
         settings = Settings(**values).validated(self.sites)
+        saved = asdict(settings)
+        if targets is not None:
+            saved["datasets"] = targets
         with self.lock:
-            existing = self._existing(nonce, asdict(settings))
+            existing = self._existing(nonce, saved)
             if existing:
                 return existing
             options = Options(sample_size=settings.sample)
-            expected = None
+            expected, prior = None, None
             if settings.baseline:
                 old = self.lookup(settings.baseline)
                 if old.get("kind") or old["state"] != "finished" or netpolicy.portal_url(old["settings"]["url"]) != netpolicy.portal_url(settings.url):
                     raise Problem("Use a finished baseline for this exact target.")
                 if settings.reuse:
+                    if (old.get("selection") or {}).get("targeted"):
+                        prior = selection.pin(old)
                     doc = self.docs[settings.baseline]
                     options.saved_sample, options.saved_base_path = sample_options(doc)
                     expected = (doc["platform"] or {}).get("name")
                     if not expected:
                         raise Problem("This run has no identified platform.")
-            return self._enqueue(nonce, asdict(settings), self._work, (settings, options, expected))
+            return self._enqueue(nonce, saved, self._work, (settings, options, expected, targets, prior))
 
     def _enqueue(self, nonce, settings, worker, args, **extra):
         """Called under the workspace lock, after validation and deduplication."""
@@ -395,7 +420,7 @@ class Workspace:
                 self._publish(dict(record, state="stopping"))
             return {}
 
-    def _work(self, key, settings, options, expected):
+    def _work(self, key, settings, options, expected, targets, prior):
         started = time.monotonic()
         events, requests = [], []
         results = None
@@ -460,7 +485,10 @@ class Workspace:
             with self.lock:
                 check_stop()
                 self._publish(dict(self.records[key], state="running", activity="Checking access"))
-            Run(fetcher, results, settings.url, options).run()
+            run = selection.CatalogueRun(fetcher, results, settings.url, options).select(targets, prior)
+            run.run()
+            if (targets or prior) and not run.receipt:
+                raise Problem("Targeted selection could not be verified. Check access and platform detection.")
             check_stop()
             path = self.root / key
             path.mkdir(mode=0o700)
@@ -470,7 +498,11 @@ class Workspace:
                 raise Problem("Published results differ from the live check.")
             with self.lock:
                 self.docs[key] = reread
-                self.records[key] = dict(self.records[key], digest=digest)
+                record = dict(self.records[key], digest=digest)
+                if run.receipt:
+                    record["selection"] = run.receipt
+                    record["selectionDigest"] = selection.signature(record)
+                self.records[key] = record
             state, error = "finished", ""
         except Stopped:
             state, error = "stopped", "Stopped by operator. Evidence is partial."

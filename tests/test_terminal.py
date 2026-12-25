@@ -52,6 +52,142 @@ class Terminal(unittest.TestCase):
         file.write_text(json.dumps(studies.recipe(*steps)))
         return file
 
+    def test_targets(self):
+        from copy import deepcopy
+        for platform in ("dkan","ckan"):
+            def publish(datasets):
+                self.portal.routes = getattr(fixtures, platform+"_routes")(self.url, datasets)
+            docs = deepcopy(fixtures.DATASETS)
+            docs[4]["resources"][0]["title"]="https://example.org/files/opaque?api_key=EXAMPLE"
+            publish(docs)
+            args = ["scan",self.url,"--interval",0,"--budget",120]
+            handle = docs[4]["id" if platform=="dkan" else "name"]
+            key = docs[4]["resources"][3]["id"]
+            first = self.call(*args,"--sample",1)
+            self.assertIn(handle, first["run"]["selection"]["handles"])
+            self.assertFalse(first["run"]["selection"]["targeted"])
+            targeted = [*args,"--dataset",handle+":"+key]
+            preview = self.call(*targeted,"--dry-run")
+            self.assertEqual(preview["steps"][0]["sample"],1)
+            chosen = self.call(*targeted)
+            rid = chosen["id"]
+            receipt = chosen["run"]["selection"]
+            self.assertTrue(receipt["targeted"])
+            self.assertEqual(receipt["items"][0]["key"],docs[4]["id"])
+            self.assertEqual(receipt["items"][0]["selected"],[key])
+            self.assertEqual(chosen["run"]["view"]["datasets"][0]["distributions"],[key])
+            self.assertNotIn(docs[4]["description"],str(receipt))
+            with self.subTest(platform=platform, case="label"):
+                self.assertNotIn("example.org/files",str(receipt))
+            with self.subTest(platform=platform, case="repeat"):
+                self.assertEqual(self.call("repeat",rid,"--dry-run")["changes"][0]["fields"],{})
+            step = self.call("export",rid)["plan"]["steps"][0]
+            self.assertEqual(step["datasets"],[handle+":"+key])
+            self.assertNotIn("handles",str(step))
+            questions = ["questions",self.url,"--origin-run",rid,"--use-selection","--interval",0]
+            q = self.call(*questions)
+            self.assertEqual({x["fields"]["table_id"] for x in q["run"]["view"]["questions"]},{key})
+            self.assertEqual(q["run"]["view"]["coverage"],[dict(dataset=docs[4]["id"],resource=key,represented=True)])
+            self.assertTrue(self.call("export",q["id"])["plan"]["steps"][0]["use_selection"])
+            self.assertIn("Targeted",self.call("report",rid)["content"])
+            self.call(*questions,"--sample-seed",2,code=2)
+            self.call(*targeted,"--reuse","--baseline",rid,code=2)
+            absent = self.call(*args,"--dataset","unknown",code=1)["run"]
+            self.assertIn("catalogue window",absent["error"])
+            self.assertFalse(any(x["purpose"]=="metadata" for x in absent["requests"]))
+            self.call(*questions,"--sample-seed",2,"--dry-run",code=2)
+            self.call(*args,"--dataset",handle,"--dataset",handle,code=2)
+            combined = self.plan(dict(op="scan",datasets=[handle+":"+key],interval=0),
+                                 dict(op="questions",originRun="@scan",use_selection=True,interval=0))
+            planned = self.call("plan",combined,"--target",self.url)
+            self.assertEqual(planned["steps"][1]["sample"],1)
+            built = self.call("run",combined,"--target",self.url,"--approve",planned["approval"])
+            self.assertEqual(built["run"]["view"]["coverage"],q["run"]["view"]["coverage"])
+            self.call(*args,"--dataset",handle+":missing",code=1)
+            self.call(*args,"--dataset","../x",code=2)
+            self.call("questions",self.url,"--use-selection","--origin-run",first["id"],code=2)
+            self.call("plan",self.plan(dict(op="scan",datasets=[])),"--target",self.url,code=2)
+            reused = self.plan(dict(op="scan",baseline=rid,reuse=True,interval=0),
+                               dict(op="questions",originRun="@scan",use_selection=True,interval=0))
+            self.assertEqual(self.call("plan",reused,"--target",self.url)["steps"][1]["sample"],1)
+            docs[4]["modified"]="2026-12-19"
+            publish(docs)
+            again = self.call("repeat",rid)
+            meta = self.call("compare",rid,again["id"])["delta"]["metadata"]
+            self.assertEqual((meta["changed"],meta["modified"]),(0,1))
+            docs[4]["description"]="Now with more trains"
+            publish(docs)
+            self.call(*questions,code=1)
+            updated = self.call(*args,"--baseline",rid,"--reuse")
+            delta = self.call("compare",rid,updated["id"],"--compact")["delta"]
+            self.assertEqual(delta["metadata"]["fields"]["description"],1)
+            self.assertIn("Bounded metadata", self.call("report",updated["id"],"--baseline",rid)["content"])
+            if platform=="ckan":
+                docs[4]["id"]=fixtures._uuid(129)
+                publish(docs)
+                self.assertIn("identity",self.call("repeat",rid,code=1)["run"]["error"])
+                self.call(*questions,code=1)
+            publish(docs[:4])
+            self.call("repeat",rid,code=1)
+            path = self.root/(rid+".json")
+            rec = json.loads(path.read_text())
+            rec["selection"]["items"][0]["key"]="other"
+            path.write_text(json.dumps(rec))
+            self.assertEqual(self.call("show",rid)["run"]["state"],"failed")
+
+    def test_sampling(self):
+        for platform in ("dkan", "ckan"):
+            self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
+            args = ["questions", self.url, "--interval", 0]
+            original = self.call(*args, "--dry-run")
+            self.assertEqual(original, self.call(*args, "--sample-seed", 0, "--dry-run"))
+            self.assertNotEqual(original["approval"], self.call(*args, "--sample-seed", 1, "--dry-run")["approval"])
+            for invalid in (True, -1, 1000000, "1"):
+                self.call("plan", self.plan(dict(op="questions", sample_seed=invalid)), "--target", self.url, code=2)
+            result = self.call(*args, "--sample-seed", 1, "--per-template", 20)
+            self.assertEqual(result["run"]["settings"]["sample_seed"], 1)
+            self.assertEqual(self.call("export", result["id"])["plan"]["steps"][0]["sample_seed"], 1)
+            trial = self.call("trials", result["id"], "--interval", 0, "--first", 1)
+            for key in (result["id"], trial["id"]):
+                self.assertEqual(json.loads((self.root/key/"questions.json").read_text())["seed"], "1")
+            self.assertEqual(self.call("repeat", result["id"])["run"]["view"]["questions"],
+                             result["run"]["view"]["questions"])
+            path = self.root/(result["id"]+".json")
+            saved = json.loads(path.read_text())
+            del saved["settings"]["sample_seed"]
+            path.write_text(json.dumps(saved))
+            self.assertEqual(self.call("show", result["id"])["run"]["state"], "failed")
+
+    def test_per_template(self):
+        for platform in ("dkan", "ckan"):
+            self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
+            args = ["questions", self.url, "--interval", 0]
+            before = len(self.portal.hits)
+            original = self.call(*args, "--dry-run")
+            self.assertEqual(original, self.call(*args, "--per-template", 5, "--dry-run"))
+            for n in (0, 21, -1):
+                self.call(*args, "--per-template", n, code=2)
+            self.call("plan", self.plan(dict(op="questions", per_template=True)), "--target", self.url, code=2)
+            extended = self.call(*args, "--per-template", 20, "--dry-run")
+            self.assertNotEqual(extended["approval"], original["approval"])
+            self.assertEqual(len(self.portal.hits), before)
+            token = secrets.token_hex(16)
+            result = self.call(*args, "--per-template", 1, "--request-id", token)
+            self.assertEqual(result["run"]["settings"]["per_template"], 1)
+            templates = [q["template"] for q in result["run"]["view"]["questions"]]
+            self.assertTrue(templates)
+            self.assertEqual(len(templates), len(set(templates)))
+            self.call(*args, "--request-id", token, code=2)
+            exported = self.call("export", result["id"])
+            self.assertEqual(exported["plan"]["steps"][0]["per_template"], 1)
+            repeated = self.call("repeat", result["id"])
+            self.assertEqual(repeated["run"]["settings"]["per_template"], 1)
+            w = Workspace(self.root, allowed_sites([self.url], 0))
+            try:
+                self.assertEqual(Actions(w).read(result["id"])["run"]["settings"]["per_template"], 1)
+            finally:
+                w.close()
+
     def test_study(self):
         for name in ("dkan", "ckan"):
             self.portal.routes = getattr(fixtures, name+"_routes")(self.url)
@@ -169,6 +305,210 @@ class Terminal(unittest.TestCase):
         self.flags = ["--workspace", str(self.root)]
         self.assertEqual(self.call("stop", second["id"])["state"], "stopped")
 
+    def test_live_procurement(self):
+        from unittest.mock import patch
+        from .test_payment_live import sample, reader
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","birch","--catalogue","concise"]
+        with patch.object(reader,"admit") as admit,patch.object(reader,"trial",side_effect=sample) as run:
+            pv = self.call(*args,"--dry-run")
+            self.assertEqual(pv["recipients"],[reader.MODELS["oss"]])
+            self.assertEqual(pv["bounds"][0]["trials"],2)
+            self.call(*args,"--timing","late","--consent",pv["approval"],code=2)
+            admit.assert_not_called()
+            run.assert_not_called()
+            key = self.call(*args,"--consent",pv["approval"])["id"]
+            self.assertEqual(self.call("show",key,"--compact")["run"]["recorded"],2)
+            self.call("payments","--id","",code=2)
+            data = self.call("payments","--id",key,"--matched","--model","oss")
+            self.assertEqual(data["conditions"]["concise-late"]["exposed"],1)
+            self.assertEqual(data["catalogues"]["concise"]["operations"]["offered"],2)
+            self.assertEqual(data["conditions"]["concise"]["operations"]["selected"],1)
+            self.assertEqual(data["conditions"]["concise"]["operations"]["offered"],1)
+            self.assertEqual(self.call("show",key,"--compact")["run"]["operations"]["selected"],2)
+            self.assertEqual(data["comparable"],1)
+            before = self.call("repeat",key,"--dry-run")
+            other = self.call("repeat",key,"--consent",before["approval"])["id"]
+            delta = self.call("compare",key,other,"--compact")["delta"]
+            self.assertEqual(delta,dict(count=2,gained=0,lost=0))
+            report = self.call("report",other,"--baseline",key,"--save")
+            self.assertIn("Concise + late note",report["content"])
+            self.assertIn("1 offered · 1 selected",report["content"])
+            self.assertEqual(run.call_count,4)
+            self.assertEqual(admit.call_count,2)
+
+    def test_payment_diagnostics(self):
+        from unittest.mock import patch
+        from .test_payment_diagnostics import reader, ROOT, DATASET, MISSING, run
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","ash","--catalogue","titles","--timing","continue"]
+        r,_ = run([[ROOT],[DATASET],MISSING])
+        with patch.object(reader,"admit"),patch.object(reader,"trial",return_value=r):
+            approval = self.call(*args,"--dry-run")["approval"]
+            key = self.call(*args,"--consent",approval)["id"]
+        result = self.call("payments","--id",key)
+        self.assertEqual(result["diagnostics"]["failures"],{"missing-calls":1})
+        self.assertEqual(self.call("show",key,"--compact")["run"]["diagnostics"],result["diagnostics"])
+        self.assertIn("Tool finish without calls or text",self.call("report",key,"--save")["content"])
+
+    def test_optimization(self):
+        from unittest.mock import patch
+        from .test_publisher import BASE, EARLY, PREFIX, TARGET, GOOD, reader, run
+        key = self.call("scan",self.url,"--interval",0)["id"]
+        advice = self.call("optimize",key)["publisher"]
+        self.assertEqual(advice["kind"],"scan")
+        self.assertNotIn(self.url,str(advice))
+        self.assertIn("Publisher optimization",self.call("report",key)["content"])
+        self.call("optimize",key,"--candidate","optimized",code=2)
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","ash","--timing","combined","--catalogue","published"]
+        old = run(PREFIX+[EARLY,[TARGET],GOOD],BASE)[0]
+        new = run(PREFIX+[[TARGET],GOOD],"optimized-combined-late")[0]
+        with patch.object(reader,"admit",return_value={}),patch.object(reader,"trial",side_effect=[old,new]):
+            before = self.call(*args,"--consent",self.call(*args,"--dry-run")["approval"])["id"]
+            plan = self.call("optimize",before)["publisher"]
+            self.assertEqual(self.call("show",before)["run"]["publisher"],plan)
+            self.assertEqual(self.call("show",before,"--compact")["run"]["publisher"]["candidates"],["specific","optimized","named"])
+            path = self.folder/"candidate.json"
+            self.call("optimize",before,"--candidate","optimized","--out",path)
+            pv = self.call("plan",path)
+            self.assertEqual(pv["steps"][0]["baseline"],before)
+            key = self.call("run",path,"--approve",pv["approval"],"--consent",pv["approval"])["steps"][0]["id"]
+        impact = self.call("compare",before,key,"--compact")["delta"]["publisher"]
+        self.assertEqual((impact["direction"],impact["evidence"]["gained"]),("Higher",1))
+        self.assertNotIn("edits",impact)
+        self.assertEqual(self.call("compare",before,key)["delta"]["publisher"]["edits"],plan["proposals"][1]["edits"])
+        measured = self.call("report",key,"--baseline",before)["content"]
+        self.assertIn("Measured metadata changes",measured)
+        self.assertIn("Ash procurement ledger including payments",measured)
+        self.assertIn("Publisher optimization",self.call("report",key,"--baseline",before,"--save")["content"])
+        self.assertIn("Specific titles",self.call("report",before,"--format","html")["content"])
+        self.call("optimize",key,"--candidate","specific",code=2)
+        exploratory = self.call("report",before,"--baseline",key)["content"]
+        self.assertLess(exploratory.index("Exploratory overlap only"),exploratory.index("shared graded starts"))
+
+    def test_placement(self):
+        from unittest.mock import patch
+        from .test_placement import reader,simulate
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        base = ["procurement","--model","oss","--site","ckan","--timing","combined","--ledger"]
+        for ledger,modes in (("2024",("inspections","descriptive")),("ash",("silent","beside"))):
+            ids = []
+            for mode in modes:
+                args = [*base,ledger,"--catalogue",mode]
+                pv = self.call(*args,"--dry-run")
+                self.assertEqual(pv["bounds"][0]["protocol"],"payment-discovery/9")
+                r,_ = simulate(mode)
+                with patch.object(reader,"admit",return_value={}) as admit,patch.object(reader,"trial",return_value=r):
+                    key = self.call(*args,"--consent",pv["approval"])["id"]
+                    self.assertEqual(admit.call_args.args[-1],mode)
+                ids.append(key)
+                data = self.call("payments","--id",key)
+                self.assertEqual(data["readiness"]["evidence"],1)
+                if mode=="beside":
+                    self.assertEqual(data["placement"]["operation"],1)
+            before,after = ids
+            change = self.call("compare",before,after,"--compact")["delta"]["readiness"]
+            self.assertEqual(change["starts"],1)
+            report = self.call("report",after,"--baseline",before,"--save")["content"]
+            self.assertIn("Facility inspection discovery" if ledger=="2024" else "1 the operation note",report)
+            if ledger=="2024":
+                self.assertNotIn("USD",report)
+                self.assertEqual(data["pathLabels"]["other-menu"],"Other year link")
+            else:
+                self.assertIn("Documentation placement comparison",report)
+                self.assertIn("Reference description · Reader placement",report)
+                self.assertIn("late JSON reminders",report)
+
+    def test_publisher(self):
+        from unittest.mock import patch
+        from .test_publisher import BASE, EDIT, EARLY, PREFIX, TARGET, GOOD, reader, run
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","ash","--timing","combined","--catalogue"]
+        first = self.call(*args,"published","--dry-run")
+        self.call(*args,"bundle","--consent",first["approval"],code=2)
+        old = run(PREFIX+[EARLY,[TARGET],GOOD],BASE)[0]
+        new = run(PREFIX+[[TARGET],GOOD],EDIT)[0]
+        with patch.object(reader,"admit",return_value={}) as admit,patch.object(reader,"trial",side_effect=[old,new]):
+            before = self.call(*args,"published","--consent",first["approval"])["id"]
+            plan = self.call(*args,"bundle","--dry-run")
+            key = self.call(*args,"bundle","--consent",plan["approval"])["id"]
+            self.assertEqual([x.args[-1] for x in admit.call_args_list],["published","bundle"])
+        self.assertEqual(self.call("payments","--id",before)["readiness"]["assisted"],1)
+        data = self.call("payments","--id",key)
+        self.assertEqual(data["readiness"]["supported"],1)
+        self.assertEqual(data["observations"][0]["route"],"direct")
+        result = self.call("compare",before,key,"--compact")
+        self.assertEqual(result["run"]["readiness"],data["readiness"])
+        self.assertEqual(result["delta"]["readiness"]["evidence"]["gained"],1)
+        report = self.call("report",key,"--baseline",before,"--save")["content"]
+        self.assertIn("Independent evidence 0 → 1",report)
+        self.assertIn("Verified native dataset metadata",report)
+
+    def test_combined_payments(self):
+        from unittest.mock import patch
+        from .test_combined_payments import BOTH, BAD, EARLY, NEUTRAL, PREFIX, TARGET, GOOD, reader, run
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","ash","--catalogue","titles",
+                "--timing","continue","--timing","combined"]
+        rows = {k:run(PREFIX+[EARLY,BAD,[TARGET],GOOD],k)[0] for k in (NEUTRAL,BOTH)}
+        with patch.object(reader,"admit"),patch.object(reader,"trial",side_effect=lambda j,*a:rows[j["condition"]]):
+            pv = self.call(*args,"--dry-run")
+            self.assertEqual(pv["bounds"][0]["trials"],2)
+            self.call(*args[:-2],"--consent",pv["approval"],code=2)
+            key = self.call(*args,"--consent",pv["approval"])["id"]
+        c = self.call("payments","--id",key)["recovery"]
+        self.assertEqual(c["sequence"]["treatment"]["order"],{"stop-recovery":1})
+        self.assertEqual(self.call("show",key,"--compact")["run"]["recovery"],c)
+        report = self.call("report",key,"--save")["content"]
+        self.assertIn("1 continuation then reminder",report)
+        self.assertIn("Request 3 · Early answer · Continuation sent · Request 4 · Invalid tool name",report)
+        self.assertEqual(self.call("repeat",key,"--dry-run")["steps"][0]["timings"],["continue","combined"])
+
+    def test_tool_recovery(self):
+        from unittest.mock import patch
+        from .test_tool_recovery import ACTIVE, BAD, CONTROL, PREFIX, TARGET, GOOD, reader, run
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","ash","--catalogue","titles",
+                "--timing","late","--timing","recover"]
+        rows = {k:run(PREFIX+[BAD,[TARGET],GOOD],k)[0] for k in (CONTROL,ACTIVE)}
+        with patch.object(reader,"admit"),patch.object(reader,"trial",side_effect=lambda j,*a:rows[j["condition"]]):
+            pv = self.call(*args,"--dry-run")
+            self.assertEqual(pv["bounds"][0]["trials"],2)
+            self.call(*args[:-2],"--consent",pv["approval"],code=2)
+            key = self.call(*args,"--consent",pv["approval"])["id"]
+        c = self.call("payments","--id",key)["recovery"]
+        self.assertEqual((c["pairs"],c["sent"],c["after"]["supported"]),(1,1,1))
+        self.assertEqual(self.call("show",key,"--compact")["run"]["recovery"],c)
+        report = self.call("report",key,"--save")["content"]
+        self.assertIn("1 became correct",report)
+        self.assertIn("Request 3 · Invalid tool name · Reminder sent",report)
+        self.assertEqual(self.call("repeat",key,"--dry-run")["steps"][0]["timings"],["late","recover"])
+
+    def test_continuation(self):
+        from unittest.mock import patch
+        from .test_neutral_payments import run, ROOT, DATASET, TARGET, GOOD
+        from .test_payment_live import reader
+        self.flags.extend(["--agent-model",reader.MODELS["oss"],"--local",reader.ORIGINS["ckan"]+"=127.0.0.1"])
+        args = ["procurement","--model","oss","--site","ckan","--ledger","ash","--catalogue","titles",
+                "--timing","late","--timing","continue"]
+        rows = {key:run([[ROOT],"NO ANSWER",[DATASET],[TARGET],GOOD],key)[0]
+                for key in ("titles-late","titles-continue-late")}
+        def trial(j,*args):
+            return rows[j["condition"]]
+        with patch.object(reader,"admit") as admit,patch.object(reader,"trial",side_effect=trial):
+            pv = self.call(*args,"--dry-run")
+            self.assertEqual(pv["bounds"][0]["trials"],2)
+            self.call(*args[:-2],"--consent",pv["approval"],code=2)
+            key = self.call(*args,"--consent",pv["approval"])["id"]
+            self.assertTrue(admit.call_args.args[-1])
+            c = self.call("payments","--id",key,"--matched")["continuation"]
+            self.assertEqual((c["pairs"],c["neutral"]["sent"],c["evidence"]["gained"]),(1,1,1))
+            self.assertIn("1 became correct",self.call("report",key,"--save")["content"])
+            step = self.call("repeat",key,"--dry-run")["steps"][0]
+            self.assertEqual(step["timings"],["late","continue"])
+            self.assertEqual(step["ledgers"],["ash"])
+
     def test_discovery(self):
         from opendata_agent_check.workspace.discovery import ORIGINS, study
         from .test_workspace_discovery import sample
@@ -190,6 +530,7 @@ class Terminal(unittest.TestCase):
             runner.assert_not_called()
             self.call(*args, "--consent", "unbound", code=2)
             r = self.call(*args, "--consent", pv["approval"])
+            self.assertEqual(self.call("show", r["id"], "--compact")["run"]["recorded"], 12)
             self.assertEqual(runner.call_count, 12)
             self.assertEqual(r["run"]["settings"]["reply_tokens"],8192)
             one = self.call("repeat", r["id"], "--cell", 2, "--dry-run")
@@ -318,6 +659,84 @@ class Terminal(unittest.TestCase):
         self.call("delete-report", rid, "--confirm", rid)
         self.assertFalse(self.call("list")["reports"])
 
+    def test_brief(self):
+        from .test_verified_procurement import Verified
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        a, fake = Verified.workspace(self)
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            cmd = ["trials", a.settings["source"], "--select", a.settings["selected"][0],
+                   "--condition", "fetch-guided", "--interval", 0, "--model", "local-test"]
+            full = self.call(*cmd, "--scope-guide", "--dry-run")
+            short = self.call(*cmd, "--brief-scope-guide", "--dry-run")
+            self.assertEqual(short["bounds"][0]["scope_guide"], "procurement-scopes-brief-v1")
+            self.assertNotEqual(short["approval"], full["approval"])
+            for flags in (["--aggregates", "--dry-run"], ["--scope-guide", "--dry-run"],
+                          ["--consent", full["approval"]]):
+                self.call(*cmd, "--brief-scope-guide", *flags, code=2)
+            self.assertFalse(fake.requests)
+            fake.script[:] = [openai_reply("ANSWER: -950")]
+            rid = self.call(*cmd, "--brief-scope-guide", "--consent", short["approval"])["id"]
+            self.assertEqual(self.call("export", rid)["plan"]["steps"][0]["scope_guide"], "brief")
+            self.assertEqual(self.call("repeat", rid, "--dry-run")["bounds"], short["bounds"])
+            self.assertIn("Brief procurement guide v1", self.call("report", rid)["content"])
+
+    def test_procurement_scopes(self):
+        from .test_verified_procurement import Verified
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace import procurement
+        a, fake = Verified.workspace(self)
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            cmd = ["trials", a.settings["source"], "--select", a.settings["selected"][0],
+                   "--condition", "fetch-guided", "--interval", 0, "--model", "local-test"]
+            plain, original, guide, clear = [
+                self.call(*cmd, *flags, "--dry-run") for flags in
+                ([], ["--aggregates"], ["--scope-guide"], ["--scope-guide", "--aggregates"])]
+            self.assertEqual(len({x["approval"] for x in (plain, original, guide, clear)}), 4)
+            self.assertNotIn("scope_guide", original["steps"][0])
+            self.assertNotIn("aggregate_tools", guide["bounds"][0])
+            self.assertEqual(clear["bounds"][0]["scope_guide"], procurement.GUIDE)
+            self.call(*cmd, "--scope-guide", "--aggregates", "--consent", guide["approval"], code=2)
+            self.assertFalse(fake.requests)
+            fake.script[:] = [openai_reply("ANSWER: -950")]
+            result = self.call(*cmd, "--scope-guide", "--consent", guide["approval"])
+            self.assertTrue(self.call("export", result["id"])["plan"]["steps"][0]["scope_guide"])
+            report = self.call("report", result["id"])["content"]
+            self.assertIn("Procurement scope guide v2", report)
+            self.assertIn("Fetch only", report)
+
+    def test_verified_procurement(self):
+        from .test_verified_procurement import Verified
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace import procurement
+        a,fake = Verified.workspace(self)
+        args = dict(operation="sum",scope="amendments_2025")
+        fake.script[:] = [openai_reply(calls=[("r",procurement.NAME,args)],stop="tool_calls"),
+                          openai_reply("ANSWER: 950")]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            cmd = ["trials",a.settings["source"],"--select",a.settings["selected"][0],
+                   "--condition","fetch-guided","--interval",0,"--model","local-test"]
+            baseline = self.call(*cmd,"--dry-run")
+            receipt = self.call(*cmd,"--aggregates","--dry-run")
+            self.assertEqual(receipt["bounds"][0]["aggregate_tools"],procurement.VERSION)
+            self.assertNotEqual(baseline["approval"],receipt["approval"])
+            self.assertFalse(fake.requests)
+            result = self.call(*cmd,"--aggregates","--consent",receipt["approval"])
+            run = self.call("show",result["id"])["run"]
+            self.assertEqual(run["view"]["tasks"]["trials"][0]["outcome"],"wrong")
+            call, = run["view"]["journeys"][0]["calls"]
+            self.assertFalse(call["answerAgrees"])
+            self.assertEqual(call["calculation"]["selected"],["P11","P12","P14","P17","P19"])
+            self.assertTrue(self.call("export",result["id"])["plan"]["steps"][0]["aggregates"])
+            report = self.call("report",result["id"])["content"]
+            self.assertIn("0 of 1 comparable results",report)
+            self.assertNotIn("-950",report)
+
     def test_native_guidance(self):
         from .test_workspace_claims import ClaimChecks
         from .provider_fake import openai_reply
@@ -374,7 +793,137 @@ class Terminal(unittest.TestCase):
         self.assertEqual(plan["bounds"][0]["run_tokens"], 22222)
 
     # Add the corresponding terminal scenario whenever a new dashboard action ships.
+    def test_payments(self):
+        from opendata_agent_check.workspace import payments
+        self.assertEqual(self.call("payments"), payments.saved())
+        selected = self.call("payments", "--model", "gemma", "--site", "dkan", "--ledger", "alder", "--matched")
+        self.assertEqual(selected, payments.saved("gemma","dkan","alder",True))
+        self.assertEqual(selected["planned"],4)
+        self.call("payments", "--site", "other", code=2)
+        self.assertFalse(self.portal.hits)
+
+    def test_source_choice(self):
+        for platform in ("ckan", "dkan"):
+            self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
+            def pick(n, m=0):
+                doc = fixtures.DATASETS[n]
+                key = doc["name" if platform == "ckan" else "id"]
+                return key+":"+doc["resources"][m]["id"]
+            def scan(*targets):
+                return self.call("scan", self.url, "--interval", 0, "--budget", 140,
+                                 *(part for t in targets for part in ("--dataset", t)))["id"]
+            origin = scan(pick(0), pick(4,3))
+            target = pick(4,3).split(":")[1]
+            question = "How many ridership records are there for 2026?"
+            opts = ["--resource", target, "--question", question, "--interval", 0]
+            args = ["find-source", origin, *opts]
+            self.assertEqual(self.call(*args, "--dry-run")["bounds"][0]["max_model_requests"], 0)
+            self.call(*args, "--resource", "missing", code=2)
+            self.call(*args, "--question", "Find rows in "+target, code=2)
+            self.call("find-source", scan(pick(4,3)), *opts, code=2)
+            self.call(*args, "--model", "unregistered", code=2)
+            blocked = self.call("find-source", scan(pick(4,3),pick(5)), *opts, code=1)["run"]
+            self.assertFalse(blocked["view"]["started"])
+            self.assertEqual(blocked["view"]["written"], 0)
+            result = self.call(*args)
+            rid = result["id"]
+            view = self.call("show", rid)["run"]["view"]
+            self.assertEqual((view["size"],view["chosen"],view["written"]), (2,1,0))
+            self.assertTrue(view["collision"])
+            rotated = self.call(*args,"--rotation",2)
+            self.assertEqual(rotated["run"]["view"]["target"],1)
+            self.assertTrue(rotated["run"]["view"]["score"]["supported"])
+            self.assertEqual(self.call("repeat",rotated["id"],"--dry-run")["steps"][0]["rotation"],2)
+            staged = [*args,"--method","structured","--rotation",2]
+            real = [*staged,"--model","registered","--agent-model","registered"]
+            preview = self.call(*real,"--dry-run")
+            self.assertEqual(preview["bounds"][0]["protocol"],"source-choice/3")
+            self.call(*real,code=2)
+            self.call(*args,"--rotation",2,"--model","registered","--agent-model","registered",
+                      "--consent",preview["approval"],code=2)
+            structured = self.call(*staged)
+            self.assertTrue(structured["run"]["view"]["score"]["supported"])
+            sid = structured["id"]
+            self.call(*staged,"--baseline",rotated["id"],code=2)
+            replay = self.call("repeat",sid,"--compact")["run"]
+            self.assertEqual((replay["protocol"],replay["method"],replay["outcome"]),("source-choice/3","structured","answer"))
+            self.assertTrue(replay["delivered"])
+            self.assertNotIn(target,str(replay))
+            self.assertFalse(self.call("compare",rotated["id"],sid,"--compact")["delta"]["comparable"])
+            staged_report = self.call("report",sid)["content"]
+            self.assertIn("Structured catalogue",staged_report)
+            self.assertIn("Valid table read requested · Yes",staged_report)
+            self.assertNotIn(target,staged_report)
+            self.call(*args,"--rotation",3,code=2)
+            self.call(*args,"--rotation",-1,code=2)
+            self.assertEqual(view["records"][view["target"]-1]["resource"], target)
+            self.assertTrue(view["score"]["factual"])
+            self.assertEqual(view["score"]["supported"], view["target"]==1)
+            self.assertEqual(view["score"]["receipt"], view["target"]==1)
+            path = self.root/(rid+".json")
+            plan = self.call("export", rid)["plan"]
+            self.assertEqual(plan["steps"][0]["op"],"find-source")
+            repeat = self.call("repeat",rid,"--compact")
+            self.assertTrue(repeat["run"]["control"])
+            self.assertNotIn(target,str(repeat))
+            self.assertTrue(repeat["run"]["score"]["factual"])
+            delta = self.call("compare",rid,repeat["id"],"--compact")["delta"]
+            self.assertTrue(delta["sourceTest"])
+            self.assertTrue(delta["comparable"])
+            self.call("compare",origin,rid,code=2)
+            self.call("compare",blocked["id"],rid,code=2)
+            for key in (question,view["seed"],target,origin):
+                self.assertNotIn(key, str(delta))
+                self.assertNotIn(key, str(repeat))
+            report = self.call("report",repeat["id"],"--baseline",rid,"--format","html")["content"]
+            self.assertEqual(report.count("Supported answer · "), 2)
+            md = self.call("report", repeat["id"], "--baseline", rid, "--save")["content"]
+            for value in [self.url,question,view["seed"],view["presentation"],target,origin,"Ridership 2026"]:
+                self.assertNotIn(value, report)
+                self.assertNotIn(value, md)
+            self.call("find-source", rid, *opts, code=2)
+            ordinary = self.call("scan", self.url, "--interval", 0)["id"]
+            self.call("find-source", ordinary, *opts, code=2)
+            self.call(*args,"--question","Confirm the 7 rows?",code=1)
+            self.call(*args,"--question","Different question?", "--baseline",rid,code=2)
+            self.call(*args,"--model","registered","--agent-model","registered",code=2)
+            data = json.loads(path.read_text())
+            data["view"]["score"]["supported"] = "tampered"
+            path.write_text(json.dumps(data))
+            self.assertEqual(self.call("show",rid)["run"]["state"], "failed")
+
+    def test_impact(self):
+        file = self.folder/"impact.json"
+        group = {arm:[[""]*4 for i in range(2)] for arm in ("edit","control")}
+        plan = dict(format="portalscope/impact/1",titles=[["Original private title","Private alternative"]],groups=[group])
+        file.write_text(json.dumps(plan))
+        result = self.call("impact", file)["assessment"]
+        self.assertEqual(result["decision"],"incomparable")
+        self.assertEqual(result["groups"][0]["edit"]["assigned"],8)
+        self.assertFalse(self.portal.hits)
+        rendered = self.call("impact", file, "--format","html","--save")
+        self.assertIn("Publisher decision", rendered["content"])
+        self.assertEqual(rendered["content"].count("Check the comparison"), 2)
+        self.assertNotIn("Private alternative",str(rendered))
+        self.assertEqual(rendered["content"],self.call("saved-report",rendered["report_id"],"--format","html")["content"])
+        file.write_text('{"format":0,"format":1}')
+        self.call("impact", file, code=2)
+        file.write_text("a"*65537)
+        self.call("impact", file, code=2)
+        self.assertFalse(self.portal.hits)
+
     scenarios = {
+        "impact": {"sourceImpact":"impact"},
+        "source_choice": {"findSource":"find-source"},
+        "payment_diagnostics": {"procurement":"procurement","paymentStudy":"payments","report":"report","read":"show"},
+        "optimization": {"start":"scan","read":"optimize","studyPlan":"plan","procurement":"procurement","report":"report"},
+        "placement": {"procurement":"procurement","read":"compare","paymentStudy":"payments","report":"report"},
+        "publisher": {"procurement":"procurement","paymentStudy":"payments","report":"report","read":"compare"},
+        "combined_payments": {"procurement":"procurement","paymentStudy":"payments","report":"report"},
+        "tool_recovery": {"procurement":"procurement","paymentStudy":"payments","report":"report"},
+        "continuation": {"procurement":"procurement","paymentStudy":"payments","report":"report"},
+        "live_procurement": {"procurement":"procurement","paymentStudy":"payments"},
+        "payments": {"paymentStudy": "payments"},
         "study": {"start": "run", "generate": "run", "read": "compare",
                   "preview": "report", "report": "report"},
         "safety": {"index": "list", "studyPlan": "export"},
@@ -384,9 +933,173 @@ class Terminal(unittest.TestCase):
                       "previewImport": "import", "checkImport": "import", "stageGrading": "grade"},
         "private": {"review": "review", "assess": "review", "checkClaims": "claims",
                     "grantCase": "grant-case", "repeatComparison": "compare-three", "configuration": "configure"},
+        "targets": {"start":"scan","generate":"questions","read":"compare","preview":"report","studyPlan":"export"},
+        "sampling": {"generate": "questions", "studyPlan": "export"},
+        "brief": {"trials": "trials", "studyPlan": "export", "report": "report"},
+        "procurement_scopes": {"trials": "trials", "studyPlan": "export"},
+        "verified_procurement": {"trials": "trials", "report": "report"},
         "native_guidance": {"guidanceReview": "guidance", "trials": "trials"},
         "manage": {"edit": "edit", "remove": "remove", "deleteReport": "delete-report"},
     }
+
+    def test_models(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.owner import listen
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        a.w.models.append("private-canary")
+        fake.script[:] = [openai_reply("ANSWER: 7"), openai_reply("ANSWER: 8")]
+        left, right = a.trial()["id"], a.trial(model="private-canary")["id"]
+        scripted = a.trial(model="scripted")["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            self.assertIn("the model", self.call("compare", left, right)["delta"]["why"])
+            self.assertFalse(self.call("compare", left, scripted, "--models")["delta"]["comparable"])
+            self.call("report", left, "--models", code=2)
+            self.call("compare", a.settings["source"], left, "--models", code=2)
+            args = ["compare", left, right, "--models", "--compact"]
+            data = self.call(*args)
+            self.assertNotIn("private-canary", str(data))
+            self.assertNotIn("local-test", str(data))
+            self.assertNotIn("journeys", str(data))
+            trial = a.w.records[right]["view"]["tasks"]["trials"][0]
+            for declined in (False, True):
+                with patch.dict(trial, outcome="no-answer", declined=declined), patch.dict(
+                        a.w.docs[right]["tasks"]["trials"][0], outcome="no-answer", declined=declined):
+                    side = self.call(*args)["delta"]["conditions"][0]["runs"][1]
+                    self.assertEqual((side["paired"]["no-answer"], side["paired_declined"]), (1, int(declined)))
+                    method = self.call("show", right, "--compact")["run"]["methods"]["fetch"]
+                    self.assertEqual((method["no_answer"], method["declined"]), (1, int(declined)))
+            self.assertEqual(data["delta"]["models"], ["Model A", "Model B"])
+            pair, = data["delta"]["conditions"]
+            self.assertEqual((pair["pairs"], pair["before"], pair["after"]), (1, 1, 0))
+            self.assertEqual(pair["runs"][1]["paired"]["wrong"], 1)
+            self.assertEqual(pair["runs"][1]["scheduled"], 1)
+            snapshot = self.call("report", right, "--baseline", left, "--models", "--save", "--format", "html")
+            self.assertIn("Model A · 1 correct", snapshot["content"])
+            self.assertNotIn("private-canary", snapshot["content"])
+            self.assertNotIn("local-test", snapshot["content"])
+            task = a.w.docs[right]["tasks"]
+            for obj, key, value in ((task["model"], "max_tokens", 8), (task["model"], "id", "x"*64),
+                                    (task["model"], "name", "stale"), (task["model"], "local", False),
+                                    (task, "guidance", "changed"), (task, "aggregate_tools", "other"),
+                                    (task, "manual_prompt", "other"), (task, "prompt_version", "other"),
+                                    (task["limits"], "run_tokens", 999), (task["questions"][0], "answer_format", "other"),
+                                    (task["questions"][0], "fingerprint", "other"),
+                                    (task["trials"][0], "outcome", "limit")):
+                with self.subTest(key=key), patch.dict(obj, {key: value}):
+                    self.assertFalse(self.call(*args)["delta"]["comparable"])
+                    self.call("report", right, "--baseline", left, "--models", "--save", code=2)
+            self.assertEqual(len(a.w.reports), 1)
+        a.w.close()
+        self.flags.pop()
+        self.assertEqual(self.call(*args), data)
+        self.assertEqual(self.call("saved-report", snapshot["report_id"], "--format", "html")["content"], snapshot["content"])
+
+    def test_portal_guidance_comparison(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        a.w.models.append("other")
+        fake.script[:] = [openai_reply("ANSWER: 7"), openai_reply("ANSWER: 7")]
+        runs = []
+        for state, model in (("home", "local-test"), ("home-compact", "other")):
+            a.portal.routes = fixtures.dkan_routes(a.url, datasets=a.data, state=state)
+            runs.append(a.trial(model=model, guidance="portal", conditions=["fetch-guided"])["id"])
+        first, second = [json.loads(body)["messages"] for _, _, body in fake.requests]
+        self.assertNotEqual(first, second)
+        a.w.close()
+        self.flags = ["--workspace", str(a.root)]
+        delta = self.call("compare", *runs, "--models", "--compact")["delta"]
+        self.assertTrue(delta["comparable"])
+        self.assertIn("Portal instructions may have changed", str(delta["coverage"]))
+
+    def test_model_keys(self):
+        from .test_workspace_grading import Grading
+        from .provider_fake import openai_reply
+        g = Grading()
+        self.addCleanup(g.doCleanups)
+        g.setUp()
+        fake = g.a.provider()
+        g.a.w.models.append("other")
+        args = g.save(g.number, g.manual)
+        fake.script[:] = [openai_reply(x) for x in ("ANSWER: 7834291.29", "Manual reply") * 2]
+        left, right = g.a.trial(**args)["id"], g.a.trial(model="other", **args)["id"]
+        g.a.w.close()
+        self.flags = ["--workspace", str(g.a.root)]
+        data = self.call("compare", left, right, "--models", "--compact")
+        self.assertEqual(data["delta"]["conditions"][0]["grading"], {"portal": 0, "supplied": 1})
+        report = self.call("report", right, "--baseline", left, "--models")["content"]
+        self.assertIn("0 portal-rechecked · 1 user-supplied", report)
+        self.assertIn("1 scheduled outside the pairs", report)
+        for value in ("7834291.29", "Manual reply", "Approved ledger", "Finance team"):
+            self.assertNotIn(value, report + str(data))
+
+    def test_blocked(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.engine import scan_diagnostic
+        plan = self.plan(dict(op="scan", interval=0), dict(op="questions", originRun="@scan", interval=0))
+        pv = self.call("plan", plan, "--target", self.url)
+        with patch("opendata_agent_check.netpolicy.dial", side_effect=PermissionError("canary")):
+            result = self.call("run", plan, "--target", self.url, "--approve", pv["approval"], "--compact", code=1)
+            dest = self.folder/"out"
+            saved = self.call("scan", self.url, "--interval", 0, "--out", dest, code=1)
+            self.assertEqual(saved["state"], "blocked")
+            self.assertEqual(json.loads(dest.read_text())["diagnostic"]["code"], "no-http-response")
+        self.assertEqual(len(result["steps"]), 1)
+        self.assertEqual(result["state"], "blocked")
+        self.assertEqual(result["run"]["state"], "finished")
+        key = result["id"]
+        self.assertEqual(self.call("watch", key, code=1)["diagnostic"], result["diagnostic"])
+        self.assertEqual(self.call("show", key, "--compact")["run"]["diagnostic"], result["diagnostic"])
+        self.assertIn("No HTTP response", self.call("report", key)["content"])
+        self.assertNotIn("Check totals", self.call("report", key)["content"])
+        self.call("questions", self.url, "--origin-run", key, "--dry-run", code=2)
+        self.assertEqual(len(self.call("list")["runs"]), 2)
+        for log in ([], [{"status": None}, {"status": 403}], [{"status": 200}, {"status": None}]):
+            self.assertIsNone(scan_diagnostic(dict(state="finished", requests=log)))
+        self.assertIsNone(scan_diagnostic(dict(state="finished", imported=True, requests=[{"status": None}])))
+
+    def test_compact(self):
+        from opendata_agent_check.workspace.owner import listen
+        args = ["scan", self.url, "--interval", 0, "--compact", "--jsonl"]
+        result = self.call(*args)
+        self.assertNotIn(self.url, str([self.progress, result]))
+        self.assertGreater(result["run"]["checks"]["pass"], 0)
+        self.assertNotIn("activity", str(self.progress))
+        self.assertNotIn("running", self.progress[-1]["data"])
+        q = self.call("questions", self.url, "--interval", 0, "--compact")["run"]
+        self.assertTrue(q["questions"][0]["id"])
+        self.assertNotIn("fields", str(q))
+        self.assertEqual(sum(q["skip_reasons"].values()), q["skipped"])
+        from opendata_agent_check.workspace import compact
+        reduced = compact.summary(dict(kind="questions", settings={}, view=dict(
+            skipped=["too-large", "too-large", "empty-values", "private data"])))
+        self.assertEqual(reduced["skip_reasons"], {"too-large": 2, "empty-values": 1, "other": 1})
+        self.assertNotIn(self.url, str(self.call("list", "--compact")))
+        self.call(*args, "--dry-run", code=2)
+        self.call("review", result["id"], 1, "--private", "--compact", code=2)
+        w = Workspace(self.root, allowed_sites([self.url], 0))
+        self.flags = ["--workspace", str(self.root), "--attach"]
+        try:
+            with listen(Actions(w)):
+                self.assertEqual(self.call("show", result["id"], "--compact")["run"], result["run"])
+                output = self.folder/"minimized.json"
+                self.call(*args, "--out", output)
+                self.assertNotIn(self.url, output.read_text())
+                self.assertNotIn("activity", str(self.progress))
+                self.assertNotIn("events", output.read_text())
+        finally:
+            w.close()
 
     def test_registry(self):
         cases = self.scenarios

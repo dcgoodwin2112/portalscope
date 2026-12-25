@@ -360,7 +360,7 @@ On ordinary runs report the measured values and stop at the last known fact.
 | Switch trials and Compare sides, enter and exit Present | Keep the selected call aligned. Check keyboard, reduced motion, projector and phone layouts, plus a text equivalent. |
 
 Begin implementation with the independent threat review and scripted
-fixtures. Follow the [Observatory workflow](../AGENTS.md#observatory-workflow)
+fixtures. Follow the [Observatory workflow](../AGENTS.md#development-workflow)
 for capture, disclosure, review and integration tests. Extend the guidance,
 trace, minimum and replay regression suites. Record test names and results
 in the work log as each milestone lands.
@@ -572,35 +572,9 @@ trace remains private even with its details collapsed. A correct answer can
 itself be sensitive. Start stakeholder demos with invented data. A shareable
 export that strips sensitive fields at generation time is a separate feature.
 
-## A lighter workflow for this work
+## Workflow
 
-[CLAUDE.md](../CLAUDE.md) imports [AGENTS.md](../AGENTS.md).
-[REVIEWERS.md](../REVIEWERS.md) assigns independent roles and model seats.
-Keep the common guide and the independent perspective. The [Observatory exception](../AGENTS.md#observatory-workflow) applies here.
-
-| Change | Fast feedback while working | Before merging |
-|---|---|---|
-| Copy, spacing, motion, layout only | Render the affected states. Check keyboard, reduced motion, narrow screen and projector layout. | One visual walkthrough and relevant smoke checks. Skip unrelated mutation sweeps and repeated review rounds. |
-| Display logic and navigation | Focused unit tests, browser interaction checks and changed Python mutations. | One fresh review against acceptance examples, suite and installed-wheel smoke test. Full mutation run once on the integrated phase head. |
-| Import, disclosure, script isolation, network, MCP or model behavior | Short threat review first. Reproduce hostile and partial inputs. Reverse-mutate protections. | Keep Full review, independent security audit, suite and full mutations. The first offline renderer belongs here because it runs script beside untrusted data. |
-
-Use one short phase checklist and one PR per independently usable increment.
-Record the acceptance example, test or screenshot, and unresolved risk together.
-Keep a dated decision entry for durable changes. Combine routine plan-versus-diff
-and usability checks into one fresh pass. Assign reviewers by role and
-independence. Preserve the rule
-that a finding needs reproducible evidence. Keep CI manual until release as today.
-
-The last [reply limit change](reply-tokens-option.md) illustrates the tradeoff.
-Three reviews found the same defect. A security review then caught a disclosure
-risk in the proposed fix. Consolidate overlapping reviews of routine UI work,
-and have a fresh reviewer check security fixes after they land on the branch.
-
-The [mutation runner](../tools/mutation_check.py) already works on temporary
-copies, so a second worktree is unnecessary for mutation isolation. It compiles
-Python and runs a baseline suite even for a nonempty changed subset. A passing
-mutation run cannot establish that JavaScript interactions work. Exercise them
-in a browser and record the result. No new test dependency is assumed.
+Use the [common development workflow](../AGENTS.md#development-workflow).
 
 ## Phase 1 acceptance checklist
 

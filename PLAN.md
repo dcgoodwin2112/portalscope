@@ -4,9 +4,96 @@
 
 PortalScope tests how AI agents discover and use DKAN and CKAN data. Its local workspace and command-line tools collect evidence, compare runs and generate reports. The offline viewer replays saved results. Licence: GPL-2.0-or-later (the same as Drupal). The [PortalScope repository](https://github.com/dcgoodwin2112/portalscope) has been public since 10 December 2026. The project domain is `portalscope.dev`.
 
-Revision 57 (18 December 2026). Changes are listed at the end. Current pre-release 0.10.0.
+Revision 85 (20 December 2026). Changes are listed at the end. Current pre-release 0.10.0.
 
-## Current priority · Operate PortalScope without the dashboard
+## Current priority · 0.11 Publisher Pilot
+
+Can a publisher show that a particular portal change helped agents answer
+a real question? Deliver the following in order. These are planning
+milestones. The package version remains unchanged until release.
+
+| Priority | Milestone | Outcome and acceptance |
+|---|---|---|
+| 1 | [0.11a · Dataset selection](phases/publisher-pilot.md) | Choose datasets and resources, name and repeat the collection, and verify coverage on both platforms. Keep targeted and seeded scans distinct. |
+| 2 | [0.11b · Independent discovery](phases/source-choice.md) | Begin with a portal URL and business question. Hide target IDs and answer keys. Test source choice among plausible alternatives plus one verified fact. Distinguish a lucky answer from evidence from the right source. |
+| 3 | [0.11c · Repeatability and attribution](phases/repeated-source.md) | Recheck identity, data, metadata and keys. Freeze relevant settings and admissible changes. Compare two baselines and two retests with an unchanged control where feasible. Show losses and uncertainty. Reject invalid matches. |
+| 4 | [0.11d · Publisher decision report](phases/repeated-source.md) | Test a manual title edit on authorized staging after both local platforms. Deliver one offline summary from either client with the edit, coverage, first and assisted outcomes, model regressions, costs and uncertainty. |
+| 5 | 0.12 · Regression testing | Package named evaluations for repeat runs and owner-controlled CI with machine-readable outcomes and explicit thresholds. |
+| 6 | 0.13 · Publisher workspace | Simplify the path through portals, checks, evaluations, comparisons and reports. Group specialized studies in a Research Lab. |
+| 7 | 0.14 · Native API and MCP | Compare the same questions across native, guided, MCP and eligible hybrid access. Identify what each agent actually received. |
+
+**Checkpoint · 0.11a–c implemented. The 0.11d report is available locally.**
+The [matched title study](phases/repeated-source.md) graded 128 local trials
+and verified restoration on both platforms. Gemma answered every Elm question
+with support. GPT-OSS never requested the catalogue. No paired title outcome
+changed. The comparison is inconclusive. Keep existing titles for now.
+The [operator guide](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
+covers the CLI. Use Compare or Reports → Publisher decision in the dashboard.
+
+**Checkpoint · 0.11d catalogue access and calibration**
+
+The [catalogue study](phases/catalogue-qualification.md) completed
+160 fixed-input trials with live Gemma 4 E2B and GPT-OSS 20B.
+A catalogue function followed by a numbered read function produced
+32/32 supported answers on original payment inputs and 32/32 on new
+contracts and service requests. All four calibration cells exceeded
+the predeclared band. Stop before title retests. Keep the withheld
+inspection and permit cases unused. These results concern a curated
+reader with synthetic inputs. No live portal performance or metadata
+effect was established. See the [research CLI](docs/catalogue-access.md).
+The installed workspace and earlier protocols remain unchanged.
+
+**Checkpoint · Randomized eight-dataset comparison**
+
+The [paired experiment](phases/eight-source-comparison.md) used the
+local portals' verified payment data and produced 63 gains and zero
+losses in 128 matched pairs. The read function delivered 66 supported
+answers compared with three for a typed JSON read. All four groups
+cleared the predeclared rule. All 128 structured reads were valid.
+Of 62 wrong choices, 52 confused payments with paid contracts and
+26 used the wrong period. Ten returned the correct number from a
+different table. The [research command](docs/catalogue-eight.md)
+leaves the workspace, portal publications and old grades unchanged.
+
+**Checkpoint · Structured tools and title wording**
+
+The [controlled title comparison](phases/catalogue-scope.md) used
+verified local DKAN and CKAN rows in eight synthetic views. With
+two fixed functions, explicit titles raised supported answers from
+108/256 to 177/256. All four groups passed. One of 64 unchanged
+repeats lost support. The descriptions already contained the scope.
+The separate schema diagnostic achieved 32 valid reads in 32 attempts
+but only 12 supported answers.
+
+Choose Structured under Interaction method or use
+[`find-source --method structured`](src/opendata_agent_check/workspace/guide.md#test-independent-source-choice).
+Inspect catalogue access, valid read, target evidence and answer
+separately. Use the same method for all publisher decision blocks.
+The live workspace tests user-selected tables. The two synthetic
+schedules remain [research commands](docs/catalogue-eight.md#selection-diagnostics-and-title-comparison).
+
+**Next priorities after review with Fable**
+
+1. Separate the effects of naming the row unit and giving a precise
+   reporting period. Freeze new questions, include neutral wording
+   of similar length and vary question overlap. Preserve earlier
+   permit and inspection holdouts.
+2. Check the remaining failures across positions and periods.
+   Compare Gemma’s later positions and GPT-OSS date selection with
+   the same strict evidence standard. Keep both unchanged controls.
+3. If the improvement transfers, confirm it on actual published
+   metadata with a reversible manual edit on explicitly authorized
+   staging. Keep title suggestions experimental until then.
+
+Use a bounded reader with its limits disclosed. Protect the publisher's
+identity. Keep Gemma and GPT-OSS as anchors, with a predeclared larger
+model confirmation when authorized. Defer additional model installation,
+new domain benchmarks and further recovery tuning until the pilot
+establishes a need. Apply the [shared workflow](AGENTS.md) at each step.
+Check clean installation and CLI/dashboard parity throughout. Research
+claims require independent methods review and independent interpretation.
+
+## Operating without the dashboard
 
 An agent or a human at a terminal should be able to set up a site, run a
 readiness scan, prepare and verify questions, run and monitor evaluations,
@@ -19,21 +106,128 @@ Keep the existing file-based commands and offline viewer usable on their own.
 for foreground studies, attached jobs, Discovery, authoring, private review
 and reports. Use [the operator guide](src/opendata_agent_check/workspace/guide.md)
 in a fresh session. Keep the registry and installed-wheel parity checks
-alongside future dashboard work. The next research priorities remain below.
+alongside future dashboard work. The [operator acceptance follow-up](phases/agent-operations.md#operator-acceptance-follow-up)
+covers explicit cross-model comparisons, unreachable scans and compact
+output. The next research priorities remain below.
 
-### Research and reporting backlog
+### Research evidence and reporting background
 
-Keep these follow-ups after the CLI work. The grant results motivate
+The following studies inform the roadmap. The grant results motivate
 each one, but do not establish performance on another domain.
 
-1. **Procurement and amendments.** Test original awards, amendments,
-   cancellations and multiple payments per contract. Define the contract,
-   transaction and reporting period separately. Check matched DKAN and CKAN
-   fixtures against independent answers, including held-out cases.
-2. **Reusable aggregate operations.** Test counts, distinct counts, sums
-   and groups with explicit scope, null handling and identity rules. Record
-   whether the portal or PortalScope computed the result. Compare discovery,
-   use and answer verification with direct row access at fixed model limits.
+1. **Procurement and amendments · tested on unfamiliar ledgers.** The
+   [raw study](phases/procurement.md), [view comparison](phases/procurement-views.md)
+   and [annual follow-up](phases/annual-amendments.md) led to a
+   [paired study of verified counts and sums](phases/verified-procurement.md).
+   Accuracy rose from 255/310 to 290/310. Net amendments reached 72/72,
+   while Gemma on year-end snapshot value fell from 10/12 to 4/12.
+   The [four-way follow-up](phases/procurement-scopes.md) scored 235/307
+   with fetch, 219/307 with added rules, 296/307 with the original tool
+   and 305/307 with clarified execution. With the same rules on
+   [Birch and Willow](phases/procurement-transfer.md), clarified execution
+   scored 312/312 against 293/312 with the original operation. In a
+   [fresh glossary comparison](phases/procurement-glossaries.md),
+   shorter wording reduced explicit declines from 28 to 8 but increased
+   wrong numbers from 69 to 97. Keep it optional for fetch-only tests.
+2. **Independent operation discovery · tested locally.** In the
+   [URL and question study](phases/procurement-discovery.md), both models
+   chose sources from 16 registered datasets. Rows, a separate directory
+   link and inline operations scored 83/133, 80/133 and 113/133 on
+   comparable business attempts. Gemma accounted for 25 of the 30
+   additional correct answers over rows alone. These links and verified
+   operations came from PortalScope. The sites supplied the data.
+   In the [native publication study](phases/procurement-native.md),
+   rows scored 76/126 and portal metadata scored 104/126 initially,
+   then 118/126 with targeted continuation. Client inline also finished
+   at 118/126. All 14 additional portal answers came from GPT-OSS.
+   On all scheduled GPT-OSS attempts, the directory still led 59/72
+   to 56/72 for portal metadata. PortalScope executed the operations.
+   In the [receipt and payment study](phases/procurement-receipts.md),
+   GPT-OSS correctly reported 13/25 delivered amendment totals with
+   the original receipt and 25/25 with the signed net explanation.
+   Across all scheduled GPT-OSS amendment attempts that was 13/32
+   versus 25/32. Targeted and generic retries had similar matched
+   final scores across the three questions (161/168 versus 159/168).
+   Adding distinct paid-contract counts improved matched accuracy
+   from 7/31 to 26/31. Half-year counts improved from 10/30 to 12/30.
+   In the [grouped follow-up](phases/grouped-payments.md), 57 of 64
+   grouped pairs were comparable. Correct JSON improved from 11/57
+   with the ordinary menu to 24/57 with the added operations and 46/57
+   after one tool-free retry. Verifiable counts rose from 41 to 46
+   after retry. The two new unequal ledgers improved from 14 to 26
+   correct JSON answers across 30 matched attempts with the retry.
+   The [catalogue comparison](phases/catalogue-payments.md) tested 256
+   fresh starts. With the original question, summaries improved final
+   success from 44/57 to 48/57 matched cases. The gain was concentrated
+   on CKAN. Across all starts the summaries used 67% more tokens.
+   Repeating the JSON instruction in the question reduced Gemma's final
+   score from 47/64 to 6/64 across both catalogue types. Keep the
+   tool-free retry. Discovery and `workspace payments` share the saved study.
+   [Live payment discovery](phases/live-procurement.md) runs the same
+   workspace study from the dashboard and CLI. It compares links, titles
+   and full summaries with the original question or a formatting note
+   on delivery of the first grouped calculation. Across 384 starts, the
+   late note reduced retries from 68 to 15. Correct final JSON changed
+   from 154/192 to 155/192. All but one of 75 misses lacked the intended
+   calculation. The [concise catalogue study](phases/concise-payments.md)
+   tracks which operations were offered, selected and dispatched, and
+   whether verified evidence was sent. Four fresh catalogue conditions
+   use the same four ledgers to isolate the description change. Across
+   512 starts, evidence reached 112/128 trials with titles, 104/128
+   with concise descriptions, 100/128 with links and 96/128 with full
+   summaries. When both titles and concise offered the target link,
+   selections were 98/104 and 97/104. Preserve all four options.
+   The [neutral continuation study](phases/continuation-payments.md)
+   tests an extra opportunity to investigate after an early answer on
+   four unfamiliar ledgers. Compare evidence per start and selection
+   when both runs received the target link. Keep provider failures and
+   tool-free formatting retries separate. Evidence and correct JSON rose
+   from 215/256 to 239/256. Only three net gains came from 229 pairs
+   where both conversations received the operation. Keep continuation
+   optional and report unaided discovery separately. The
+   [reply diagnostics study](phases/payment-diagnostics.md) separates
+   malformed replies from refused calls without storing model text.
+   The earlier 17 failures all preceded any neutral message. A fresh
+   replication improved from 214 to 246 of 256 with continuation. A
+   separate 256-start GPT-OSS study identified 11 invalid tool names,
+   all after receiving the operation menu. The [tool-name recovery
+   study](phases/payment-tool-recovery.md) recovered all 12 triggered
+   GPT-OSS cases across two runs. Gemma never triggered the reminder.
+   GPT-OSS scored 103 to 112 of 128 in the main comparison and 108 to
+   107 of 128 on replication. Keep recovery opt-in. In the
+   [combined study](phases/combined-payments.md), continuation alone
+   reached 243/256 on unfamiliar ledgers and 250/256 on the original
+   inventory. Adding name recovery reached 247/256 and 255/256.
+   GPT-OSS recovered 12 of 13 reminders. Gemma triggered none.
+   **Publisher evaluation.** Before follow-ups, 849 of 1,024 starts
+   received evidence, 833 had verifiably correct counts and 778 also
+   met the format contract. Final supported answers reached 995.
+   [Independent discovery](phases/publisher-discovery.md) now separates
+   these measures across live payments, the CLI and reports. Compare
+   native titles, descriptions, documentation and their combination
+   on both portals under a fixed policy. In 640 trials specific titles
+   raised independent discovery from 105 to 118 of 128. Ash accounted
+   for 12 of the 13 net gains. Gemma fell from 52 to 15 of 64 when the
+   description included calculation documentation. See [inspection titles and payment
+   documentation](phases/inspection-placement.md) for the transfer and
+   placement experiments. More descriptive inspection titles lifted
+   independent discovery from 77 to 87 of 96, with supported first-pass
+   answers moving from 74 to 76. Payment documentation beside the
+   operation reached 107/128 versus 72 in the catalogue and 104 when
+   hidden. Keep the catalogue concise. Next, validate these choices in
+   a real publishing workflow with a different question type. Separate
+   discovery gains from first-pass answer quality in publisher reports.
+   [Publisher optimization](phases/publisher-optimization.md) connects
+   ordinary scan findings to prioritized edits and native sample studies
+   to precise change previews, matched retests and per-model outcomes.
+   In 576 starts the title-only changes raised supported first answers
+   from 99 to 109 of 128 for payments and 70 to 77 of 96 for inspections.
+   Rewriting payment summaries alongside titles reached 101 of 128.
+   In 256 fresh starts naming the ledger cleared a repeated-description
+   flag but gave only two more supported first answers, with opposite
+   GPT-OSS effects across portals. Pilot titles first on a publisher's
+   own sample and a new type of question. Confirm sample membership
+   before drawing conclusions from repeat scans.
 3. **Stakeholder reports.** In a portable report, connect a specific portal
    change to matched outcomes, evidence coverage, answer checks, time,
    requests and measured or estimated token use. Show uncertainty, missing
@@ -162,8 +356,8 @@ reviewed explanations separately before expanding the model roster.
    produced 5/12 and 8/12 Guided passes at 4,096 and 8,192 tokens, respectively,
    at a 240-second deadline. Optimized passed 12/12 at each limit. Keep the
    4,096 default and test a reusable summary on a new task.
-3. **Additional data domains · queued.** Start with procurement contracts and amendments,
-   then public spending, environmental monitoring and synthetic health
+3. **Additional data domains · underway.** Use the tested procurement
+   design when expanding to public spending, environmental monitoring and synthetic health
    statistics. Provide matched portal inputs, independently computed
    answers, misleading cases and held-out validation for each domain.
 
@@ -648,3 +842,116 @@ aggregates and stakeholder reporting as follow-up work.
 Revision 57 (18 December 2026). Implement the four CLI milestones. Ship
 versioned study plans, optional attachment, private review provenance,
 packaged instructions and a browser-free installed workflow check.
+
+Revision 58 (18 December 2026). Apply the fresh-session findings to
+workspace comparisons, portable reports, scan diagnostics and compact
+CLI output. Verify the same trials offline on both portals.
+
+Revision 59 (18 December 2026). Refine restricted operator guidance and
+compact skip counts. Add the two-portal procurement benchmark, held-out
+ledger, saved comparisons and next calculation experiment.
+
+Revision 60 (18 December 2026). Publish local contract and payment
+snapshots, compare 208 fresh attempts across two models and portals,
+and separate changes in calculation accuracy from delivery and timeouts.
+
+Revision 61 (18 December 2026). Add annual signed amendments and
+repeat the guided procurement comparison across three rounds. Verify
+the year-end value gain and prioritize separating selection errors
+from arithmetic on signed amounts.
+
+Revision 62 (18 December 2026). Offer verified procurement counts
+and signed sums through the workspace, repeat 672 guided attempts
+across two local portals and prioritize testing active versus newly
+awarded scope selection.
+
+Revision 63 (18 December 2026). Separate procurement scope descriptions
+from execution in the CLI and workspace. Compare all four combinations
+across 1,344 local attempts and record initial scope choices, delivered
+results, declines and matched accuracy.
+
+Revision 64 (18 December 2026). Add Birch and Willow to the two local
+fixtures. Keep the original sample intact with a repeatable alternate
+seed. Repeat all four conditions and report complete three-round groups.
+
+Revision 65 (18 December 2026). Compare fresh full and brief glossary
+runs on both new ledgers. Keep the short option experimental and move
+independent operation discovery to the next research priority.
+
+Revision 66 (18 December 2026). Compare independent selection of rows,
+a directory and inline operations. Track where the model stops between
+discovering a dataset and delivering a verified answer.
+
+Revision 67 (18 December 2026). Publish operation descriptions on both
+local portals. Compare first and final answers, operation delivery and
+the cost of one targeted follow-up across four discovery conditions.
+
+Revision 68 (18 December 2026). Compare signed net receipts and
+continuation wording. Test two additional payment operations and
+prioritize the gap between grouped result delivery and usable answers.
+
+Revision 69 (19 December 2026). Separate grouped facts and format,
+test a tool-free second submission and add two unequal ledgers.
+Prioritize catalogue discovery after reviewing the remaining misses.
+
+Revision 70 (19 December 2026). Compare catalogue summaries and question
+wording. Expose saved payment trials in Discovery and the CLI and show
+grouped checks on ordinary workspace agent runs.
+
+Revision 71 (19 December 2026). Add live payment discovery to the
+workspace and CLI. Compare catalogue detail and late JSON guidance on
+both local portals with per-trial delivery and recovery measurements.
+
+Revision 72 (19 December 2026). Compare concise descriptions against
+links, titles and full summaries. Show the path from dataset discovery
+to operation selection and evidence delivery in the workspace and CLI.
+
+Revision 73 (19 December 2026). Add an unfamiliar payment inventory and
+compare one neutral continuation with the same late-note control in the
+workspace, command line and reports.
+
+Revision 74 (19 December 2026). Trace protocol failures and refused
+calls in live payment trials and repeat the neutral continuation study.
+
+Revision 75 (19 December 2026). Test one bounded tool-name reminder
+in live payments. Preserve rejected requests as closed measurements
+and separate within-trial recovery from independent arm comparisons.
+
+Revision 76 (20 December 2026). Compare continuation with and without
+tool-name recovery on both payment inventories. Record message order,
+separate first-pass performance from final success and identify the
+publisher-facing reporting decision.
+
+Revision 77 (20 December 2026). Separate first-pass evidence, factual
+accuracy, format and assisted completion. Test native metadata under a
+fixed agent policy on the unfamiliar payment inventory.
+
+Revision 78 (20 December 2026). Compare descriptive titles on facility
+inspections. Isolate documentation placement under fixed publication
+and track which notes agents actually received before assistance.
+
+Revision 79 (20 December 2026). Add publisher recommendations, sampled
+title and summary reviews, native change previews and controlled retests
+through the workspace, CLI and reports.
+
+Revision 80 (20 December 2026). Prioritize the publisher pilot, then regression testing, workspace simplification and access comparisons. Begin 0.11a.
+
+Revision 81 (20 December 2026). Connect targeted checks to independent
+source choice. Assess the two-phase collaboration pilot and record the
+boundary between fixture acceptance and a live experiment.
+
+Revision 82 (20 December 2026). Record the live repeated title study
+and local decision report. Prioritize catalogue access and harder
+source choices ahead of staging and regression packaging.
+
+Revision 83 (20 December 2026). Record the staged function diagnostic
+and synthetic calibration ceiling. Prioritize more discriminating
+cases and randomized protocol confirmation before deployment.
+
+Revision 84 (20 December 2026). Record the randomized eight-view
+comparison. Prioritize reliable reads, clearer scope and position
+testing before integrating publisher comparisons.
+
+Revision 85 (20 December 2026). Record the schema diagnostic,
+the matched title comparison and structured source choice across
+the CLI and dashboard. Prioritize the unit and period tests.

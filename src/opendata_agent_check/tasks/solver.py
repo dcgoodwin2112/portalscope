@@ -110,7 +110,7 @@ def _size(history, definitions, system=shown.SYSTEM) -> int:
 
 
 def solve(model, question, key, condition, tools, budget, limits, redactor, attempt=1, guidance=None, judge=None,
-          trace=None) -> Trial:
+          trace=None, recover=None) -> Trial:
     """`trace`, where one is kept (`tasks.trace.Trace`), is told what was said; it changes nothing here."""
     trial = Trial(question.id, condition, attempt)
 
@@ -146,6 +146,16 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
             if trace is not None and trial.requests > written:
                 trace.shown(pending)  # the request that carried them was written, whatever came of it
             trial.terminal = error.terminal
+            if (recover is not None and error.category == "malformed" and not error.terminal
+                    and trial.requests == written + 1 and trial.requests < limits.turns
+                    and trial.tool_calls < limits.tool_calls):
+                reminder = recover(trial)
+                if reminder:
+                    # A rejected reply consumes a turn. Only the fixed reminder enters history.
+                    trial.turns += 1
+                    pending = []
+                    history.append({"role": "user", "text": reminder})
+                    continue
             if error.category != "budget":
                 return end("provider-error", error.category)
             if error.reason == "retry-wait":

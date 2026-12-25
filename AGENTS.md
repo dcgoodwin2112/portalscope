@@ -19,76 +19,78 @@ inventory in `tests/test_terminal.py`. Exercise the installed package with
 `python tools/wheel_workspace_check.py /absolute/path/to/venv/bin`.
 Keep execution, grading, disclosure and matched cohorts in shared Python.
 
-## Principle
+## Development workflow
 
-Execution finds bugs; unexecuted reasoning introduces errors. A reviewer's finding has no weight until it is reproduced by a command, a failing test, or a read at `file:line`. Findings without one are dropped.
+20 December 2026 · One process for the CLI, dashboard and offline viewer.
+[REVIEWERS.md](REVIEWERS.md) assigns roles. Start with the relevant plan
+and a short [phase record](phases/template.md) for substantial work. Name
+the driver, base revision, risk level, file ownership and acceptance examples.
+Continue through agreed work without waiting between steps.
 
-## Observatory workflow
-
-For the approved offline increments use [phases/observatory.md](phases/observatory.md)
-as the phase file. The following replaces the overlapping stage and review gates below
-for these increments only. Keep one branch and PR per increment, evidence for findings,
-dated reversible decisions, the code rules and the existing restrictions on external work.
-
-- For copy and layout, exercise the affected browser states including keyboard,
-  reduced motion, projector and narrow layouts. Skip unrelated mutation runs.
-- For navigation and display logic, check focused tests, changed Python mutations
-  and browser interactions. One independent acceptance and usability review
-  covers plan versus diff, cold read and adversarial examples.
-- Import, disclosure and script isolation are Full. Start with an independent
-  threat review. Require a security review of the diff and a separate fresh
-  audit of fixes before merge. Keep the same protections for network, MCP and model code.
-- Log evidence and open risks together. Run the suite, installed wheel smoke
-  test and full mutations once at the integrated code phase head before merge.
-  Browser checks are required for interactive behavior. CI stays manual until release.
-
-## Working unattended
-
-Work the current phase file in `phases/` (`phase-N.md`): do the next item whose "done when" is not yet true, run the checks, log the row, commit. No pause for approval inside the plan's scope.
-
-**Park, do not do** (record under "Parked" in `DECISIONS.md`, carry on with the next item, list parked items in the final report):
-
-- a request to any host that is not a local fixture or the loopback test server;
-- a real-model run, or anything else that spends money;
-- a new runtime or optional dependency;
-- a change to `PLAN.md`'s scope, or to its "Out of scope" list;
-- a version tag, a GitHub release, a PyPI upload, or a change to the repository's visibility;
-- force-push, history rewrite, or deleting a branch that is not merged.
-
-**Decide and log.** A choice the plan does not settle is made, then written to `DECISIONS.md` (date, choice, reason, how to reverse it). Never write that the owner decided something they did not.
-
-**Push and merge.** One branch and one pull request per phase. Push freely. Merge to `main` when the phase gates below pass.
-
-## Tiers
-
-| Tier | When | Reviews |
+| Level | Scope | Independent work |
 |---|---|---|
-| Small | docs, comments, test-only | none per stage; covered by the phase-end pass |
-| Medium | adapters, checks, reporting | stage review |
-| Full | fetcher, address or origin policy, redaction, robots, anything MCP, anything that calls a model | stage plan review, stage review with the security profile, second audit at phase end |
+| Small | Copy, styling, comments, low-risk tests | Focused checks and affected browser states |
+| Standard | Routine features, adapters and reporting | Review the integrated change |
+| Major | New capabilities, shared contracts and architecture | Review the plan first, then the integrated change and fresh operator acceptance |
+| Critical | Network policy, secrets, disclosure, untrusted imports, script isolation, MCP, model execution or grading integrity | Major checks plus a threat review before code, security review of the diff and separate fresh audit of fixes |
 
-## Stage cycle
+Apply the highest relevant level. Routine reuse of an existing bounded
+adapter is different from changing network permissions. Combine plan
+and threat review or code and security review when the brief covers both.
+Keep the final audit independent. Historical Medium and Full labels map
+to Standard and Critical. Earlier phase-specific exceptions are retired.
 
-1. Implement the change.
-2. Write or extend the test.
-3. **Reverse-mutate:** the test fails with the change reverted and passes with it. Mutations are listed in `tests/mutations.json` and run by `tools/mutation_check.py`; a surviving mutation is a test gap to close before the commit. While a stage is in progress run `tools/mutation_check.py --changed [REF]` (the mutations a change since `REF` can have affected); run the full set before the stage's last commit.
-4. Run the suite: `python -m unittest discover -s tests -t .`
-5. Medium and Full: the `stage-review` role on the stage diff. Reproduce or drop each finding.
-6. Commit; add the stage row to the phase file (tests, mutations, review tally).
+### Work and verification
 
-## Phase gates
+1. Define the smallest usable change, exclusions and tests. Capture
+   reversible decisions with date, reason and rollback in DECISIONS.md.
+   Record independent plan feedback and how it changed the work.
+2. Implement with tests. For behavioral Python changes add reverse
+   mutations in tests/mutations.json. Verify each relevant test passes
+   unmodified and fails under reversal. Run changed mutations against the
+   phase base while working. Skip unrelated sweeps for copy and layout.
+3. Exercise affected UI states in a browser, including keyboard, reduced
+   motion, narrow and desktop layouts. Use installed operator examples
+   for acceptance. Automate routine CLI parity through the action inventory.
+4. Review a specific integrated revision or diff. Reproduce findings, fix
+   them, then recheck affected paths. Review later substantive changes.
+   A clean review is valid. Record remaining risks and test evidence.
+5. Commit on a phase branch. Before merge, run the full suite, installed
+   wheel checks and full mutation set on the integrated code for behavioral
+   changes. Require passing named acceptance tests, resolved or explicitly
+   dispositioned findings and matching operator docs. Keep one PR per
+   usable increment. CI is manual until release and required for release.
 
-A phase merges when all of these hold:
+### Research integrity
 
-- every acceptance item in the phase file has a passing test named beside it;
-- `tools/mutation_check.py` reports no survivor (run locally);
-- the suite and the full mutation run pass locally on the pull request head. A CI run is not a gate until the project nears a stable release (waived by the owner, 9 December 2026); it can still be started by hand (`gh workflow run ci --ref BRANCH`: the tests on Python 3.11 to 3.14 and the wheel check), and is required before a release;
-- the phase-end roles in `REVIEWERS.md` have run, and every reproduced finding is fixed or logged in `DECISIONS.md` with the reason it stays;
-- `README.md` and `docs/reference.md` match what the tool does.
+Before trials used for recommendations, write the hypothesis, target
+selection rule, comparisons, allowed changes, answer checks, repeats,
+limits, handling of missing starts and criteria for improvement, harm,
+inconclusive and incomparable results. Select targets before viewing
+outcomes or take fresh baselines after exploration. Record no-edit
+variation and order effects. A single repeat gap is descriptive.
+Report model-specific regressions and keep first answers separate from
+assisted outcomes. Separate native capabilities from simulated ones.
+Use the independent review and analysis process in REVIEWERS.md.
+
+### Authorization
+
+Honor the owner's current scope. Without authorization, park external
+requests, paid or real-model runs, new dependencies, changes to project
+scope, publishing, releases, visibility changes and destructive Git work.
+Record the reason in DECISIONS.md and continue independent work. Approval
+for the collaboration pilot covers Fable review of scoped project material.
+It does not authorize benchmark inference or disclosure of private data.
+Only the coordinator controls shared portal fixtures and LM Studio.
+Keep local changes local unless external delivery is authorized.
 
 ## Findings bar
 
-A reviewer finding is acted on only with: evidence (a command and its output, a failing test, or `file:line` read in this session); one sentence on how a real run reaches the state; and a fix that is either verified (suite green, scenario passes) or labelled untested. Each role's tally (received / reproduced / dropped) goes in the phase file.
+For each implementation finding record a reachable scenario, command,
+failing test or file and line, consequence and verified fix or disposition.
+Drop unsupported claims. Distinguish design advice from observed defects.
+Record received / reproduced / dropped for audits, plus actual impact,
+integration effort and later escapes. Never set a quota for findings.
 
 ## Code rules
 

@@ -30,4 +30,4 @@ version = { attr = "opendata_agent_check.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-opendata_agent_check = ["schema/*.json", "schema/dcat-us-1.1/*", "schema/dcat-us-3.0/*", "profiles/*.json", "observatory/*.html", "observatory/*.css", "observatory/*.js", "workspace/*.js", "workspace/*.html", "workspace/*.css", "workspace/*.md", "workspace/operate-portalscope/SKILL.md"]
+opendata_agent_check = ["schema/*.json", "schema/dcat-us-1.1/*", "schema/dcat-us-3.0/*", "profiles/*.json", "observatory/*.html", "observatory/*.css", "observatory/*.js", "workspace/catalogue_sample.json", "workspace/payment_fixtures.json", "workspace/*.js", "workspace/*.html", "workspace/*.css", "workspace/*.md", "workspace/operate-portalscope/SKILL.md"]

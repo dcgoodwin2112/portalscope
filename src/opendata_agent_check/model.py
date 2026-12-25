@@ -51,6 +51,7 @@ class Dataset:
     modified: str = ""
     distributions: tuple = ()
     skipped_distributions: int = 0  # beyond the bound, or with an identifier the tool will not use
+    identity_verified: bool = True
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,7 @@ class Enumeration:
     total: int = None  # as the portal reports it, where it does
     truncated: bool = False
     skipped: int = 0  # identifiers that failed validation
+    titles: tuple = ()  # optional public labels returned with the listing
 
 
 @dataclass(frozen=True)

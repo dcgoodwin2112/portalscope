@@ -20,6 +20,7 @@ ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/imports.js": ("imports.js", "text/javascript"),
           "/builder.js": ("builder.js", "text/javascript"),
           "/guidance.js": ("guidance.js", "text/javascript"),
+          "/source.js": ("source.js", "text/javascript"),
           "/agents.js": ("agents.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
@@ -70,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError
             operation = payload.pop("action")
-            if importing != (operation in ("previewImport", "checkImport", "stageGrading", "studyPlan")):
+            if importing != (operation in ("previewImport", "checkImport", "stageGrading", "studyPlan", "sourceImpact")):
                 raise ValueError
             if operation == "unlock":
                 token = self.server.unlock(payload.get("code"))
