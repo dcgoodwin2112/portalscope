@@ -88,7 +88,19 @@ def parse(body) -> dict:
 
 def _protocols(tasks):
     """A legacy recording has no grouped markers. Never infer JSON from a reply."""
-    if "aggregate_questions" in tasks:
+    if "scope_guide" in tasks and (tasks["scope_guide"] not in ("procurement-scopes-v2", "procurement-scopes-brief-v1")
+            or (tasks["scope_guide"] == "procurement-scopes-brief-v1" and "aggregate_tools" in tasks)
+            or tasks.get("aggregate_tools") not in (None, "procurement-v1")
+            or "manual_prompt" in tasks or any(
+                q["template"] != "hand" or "answer_format" in q for q in tasks["questions"])):
+        raise CompareError("invalid procurement scope guidance")
+    if tasks.get("aggregate_tools") == "procurement-v1":
+        ids = tasks.get("aggregate_questions")
+        if (not ids or ids != [q["id"] for q in tasks["questions"]] or len(ids) != len(set(ids))
+                or any(q["template"] != "hand" or "answer_format" in q for q in tasks["questions"])
+                or "manual_prompt" in tasks):
+            raise CompareError("invalid procurement question selection")
+    elif "aggregate_questions" in tasks:
         ids = tasks["aggregate_questions"]
         eligible = {q["id"] for q in tasks["questions"] if q["template"] != "hand"}
         if not tasks.get("aggregate_tools") or not ids or len(ids) != len(set(ids)) or not set(ids) <= eligible:
@@ -340,13 +352,13 @@ def _declared(a, b):
     return None if found[0] == found[1] else found
 
 
-def _settings_apart(a, b) -> list:
+def _settings_apart(a, b, *, models=False) -> list:
     """Why two task runs cannot be set side by side at all: an empty list when they can."""
     first, second = a["tasks"], b["tasks"]
     why = []
     if _portal(a) != _portal(b):
         why.append("the portal or its platform")
-    why += [name for name, of in _TASK_SETTINGS if of(first) != of(second)]
+    why += [name for name, of in _TASK_SETTINGS if not (models and name == 'the model') and of(first) != of(second)]
     formats = {q["id"]: q.get("answer_format", shown.LINE) for q in first["questions"]}
     if any(q["id"] in formats and formats[q["id"]] != q.get("answer_format", shown.LINE) for q in second["questions"]):
         why.append("the answer format")
@@ -387,7 +399,7 @@ def _done(tasks, condition, common, made) -> dict:
             and type(t["attempt"]) is int and 1 <= t["attempt"] <= made}
 
 
-def _tasks(a, b, also=()):
+def _tasks(a, b, also=(), *, models=False):
     """Two task runs: for each condition, correct of completed over the (question, attempt) pairs that both
     runs completed, or why the two cannot be set side by side. None when neither file is a task run's.
     `also` names further runs: only pairs completed in each of them too are counted (`--common-with`)."""
@@ -402,7 +414,7 @@ def _tasks(a, b, also=()):
         apart = _settings_apart(a, other)
         if apart:
             raise CompareError("a run named with --common-with is not comparable with the first run: it differs in " + ", ".join(apart))
-    why = _settings_apart(a, b)
+    why = _settings_apart(a, b, models=models)
     if why:
         return {"comparable": False, "why": why, "conditions": [], "coverage": [], "also": len(also)}
     coverage, rows = [], []
@@ -429,6 +441,8 @@ def _tasks(a, b, also=()):
     if any(r["tasks"].get("aggregate_tools") != first.get("aggregate_tools")
            or menu(r["tasks"]) != menu(first) for r in every_run):
         coverage.append("Aggregate tools changed between runs. A difference cannot be attributed to the portal alone.")
+    if any(r["tasks"].get("scope_guide") != first.get("scope_guide") for r in every_run):
+        coverage.append("Procurement scope guidance changed between runs. The portal alone cannot explain differences.")
     if any(r["tasks"].get("manual_prompt") != first.get("manual_prompt") for r in every_run):
         coverage.append("Manual review instructions differ. Manual replies are excluded from paired scores.")
     # The attempts both runs set out to make: no more are counted or listed, whatever a trial's own number says.

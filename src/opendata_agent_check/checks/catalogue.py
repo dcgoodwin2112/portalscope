@@ -1,6 +1,8 @@
 """Layer 2: the catalogue, natively and as a DCAT-US export, and the sampled metadata."""
 
 import re
+from collections import Counter
+from dataclasses import replace
 
 from .. import dcatus, jsonio, netpolicy
 from ..jsonio import as_dict, text
@@ -209,6 +211,27 @@ def _validated(run, read, version, conforms, seqs) -> None:
                   "dcat_us_version": version, "federal_form": federal if version == "1.1" else None})
 
 
+def review_labels(sampled, items):
+    """Keep only closed observations about bounded adapter text, never the text itself."""
+    data = [s.dataset for s in sampled if s.dataset is not None]
+    titles = Counter(d.title.casefold() for d in data if d.title)
+    descriptions = Counter(d.description.casefold() for d in data if d.description)
+    for index,(s,item) in enumerate(zip(sampled,items,strict=True)):
+        d = s.dataset
+        if d is None:
+            continue
+        tags = [item.detail] if item.detail else []
+        if not d.title:
+            tags.append("Missing title")
+        elif titles[d.title.casefold()]>1:
+            tags.append("Repeated title")
+        if d.description and descriptions[d.description.casefold()]>1:
+            tags.append("Repeated description")
+        if tags:
+            items[index] = replace(item,detail=" · ".join(tags))
+    return {"publisher_sample":len(data)}
+
+
 def metadata(run) -> None:
     """The sampled datasets' metadata: readable without a key, and what it holds."""
     reads, fields = [], {name: [] for name in ("description", "licence", "modified", "dictionary-link", "distribution")}
@@ -243,4 +266,5 @@ def metadata(run) -> None:
         summary = f"{share(items)} sampled datasets have {words[name]}."
         if name == "dictionary-link" and not has_links:
             summary = "Not applicable: this platform keeps data dictionaries in its datastore, not as a link in the metadata."
-        add(run, f"catalogue.{name}", 2, items, summary)
+        evidence = review_labels(run.sampled,items) if name=="description" else None
+        add(run, f"catalogue.{name}", 2, items, summary, evidence=evidence)

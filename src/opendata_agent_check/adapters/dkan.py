@@ -106,6 +106,7 @@ class DkanAdapter(Adapter):
     # -- catalogue --------------------------------------------------------
 
     def enumerate(self, limit: int = ENUMERATION_LIMIT) -> Got:
+        titles = {}
         found, skipped, inspected, beyond, total, seqs = set(), 0, 0, False, None, ()
         # Never more pages than the limit needs, whatever the portal answers.
         for page in range(1, -(-limit // PAGE_SIZE) + 1):
@@ -136,12 +137,13 @@ class DkanAdapter(Adapter):
                     identifier = name.partition("/")[2]
                 if valid_key(identifier):
                     found.add(identifier)
+                    titles[identifier] = text(as_dict(item).get('title'))
                 else:
                     skipped += 1
             if count < PAGE_SIZE or inspected >= limit:
                 break
         truncated = beyond or (total is not None and total > inspected) or (total is None and inspected >= limit)
-        return Got("ok", value=Enumeration(tuple(sorted(found)), total, truncated, skipped), seqs=seqs, status=200)
+        return Got("ok", value=Enumeration(tuple(sorted(found)), total, truncated, skipped, tuple(titles.items())), seqs=seqs, status=200)
 
     def dataset_page_url(self, dataset) -> str:
         return self.url(f"/dataset/{self.segment(dataset.ref.key)}")
@@ -177,6 +179,7 @@ class DkanAdapter(Adapter):
                 dictionary_url=dictionary))
         licence = document.get("license")
         return self.got("ok", answer, value=Dataset(
+            identity_verified=document.get("identifier") == handle,
             ref=DatasetRef(handle, "dkan"), title=text(document.get("title")),
             description=text(document.get("description"), 2000), licence=text(licence, 300),
             modified=text(document.get("modified"), 40), distributions=tuple(distributions),

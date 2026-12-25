@@ -884,3 +884,428 @@ Settled by the owner on 2026-12-12: an opt-in transcript, not a timeline of what
 - Keep question drafts ephemeral. Verify again on save and compare a private keyed receipt covering the source, selection, input bytes, identities and references. A changed answer needs a fresh preview. Delete no existing revisions on a failed save. Revert to interactive drafts by omitting the terminal authoring actions.
 - Keep timestamped CLI assessments separate from browser reviews. Exclude them from human and automated totals. Hide that channel in the report and review pane to reverse the display without losing judgments.
 - Supply one operator guide and a shared optional skill with the wheel. Leave global skill directories unchanged. The agent files in the checkout route to the same guide. Remove a project's exported skill to opt out.
+
+## 18 December 2026 · Operator acceptance
+
+- Keep model comparisons explicit in the workspace. A portal change and
+  a model change have different controls. Match by graded attempt under
+  the existing target and key rules. Limit names to known public labels
+  or position aliases. Reverse by removing the model mode and using
+  individual reports.
+- Derive a blocked scan from a complete local request log with no HTTP
+  status. Preserve stored worker state so older recordings can be read
+  unchanged. Reverse by treating the diagnostic as advisory at launch.
+- Project compact results before the owner socket to reduce client-side
+  retention. Keep approval previews complete. Omit the flag to restore
+  the full operator response.
+
+## 18 December 2026 · Procurement baseline and operator handoff
+
+- Prefer serial foreground calls and explicit output paths in restricted
+  sessions. Publish only bounded reason counts in compact question output
+  to help diagnose exclusions. Use the full local view for deeper inspection.
+- Use two synthetic event ledgers, separate transaction and contract
+  identities, one attempt per cell and the prior two local models. This
+  tests transfer to a new task within a bounded budget. Repeat in fresh
+  stores before interpreting small differences between models or sites.
+- Preserve the existing supplied-key grader. Validate each key against
+  hand controls, SQLite and event replay outside the workspace. Retire
+  the checkout-only study helpers to reverse this choice without changing
+  the saved workspace format. Leave the local datasets in place for replay.
+
+## 18 December 2026 · Matched procurement views
+
+- Publish four versioned materialized snapshots per local portal. Keep
+  originals, cancelled contract values, other currencies, separate equal
+  payments and prior-year transactions so that a simple row total cannot
+  stand in for reconciliation. Keep all-publisher totals out of the data.
+  Retire the snapshot datasets independently if a live refresh pipeline
+  replaces them. This study does not install a scheduled refresh.
+- Re-run raw controls in new stores. Pair by business question, site,
+  ledger, model and method after checking exact wording and numeric keys.
+  Keep the raw row-count control separate because physical grain changes.
+  Leave ordinary workspace matching untouched. Revert to the original
+  raw-only study by omitting `--compare-views`.
+- A provider timeout or limit can leave a recorded attempt ungraded.
+  Show correct per attempt alongside accuracy on pairs with two grades.
+  Keep the attempt counts and failure reasons for future sensitivity checks.
+
+## 18 December 2026 · Repeated annual amendments
+
+- Materialize one signed delta per transaction in calendar 2025. Retain
+  changes before cancellation and exclude prior and future years. The
+  previous tables remain available. Omit `--annual` to run the older
+  studies. The separate seeder creates only the new annual datasets.
+- Keep guidance fixed and rotate table order in three fresh rounds.
+  Preserve every attempt, use common graded denominators, report the
+  raw row control separately and compare repeated success on the
+  same eight contexts.
+- Allow workspace operators to raise the per-template question limit
+  when eligible tables are absent. Retain the default five and its
+  existing receipt behavior. Omit the flag to restore the default.
+
+## 18 December 2026 · Verified procurement calculations
+
+- Reuse the workspace aggregate opt-in. Keep a distinct procurement
+  version for comparisons and previews. Pin the two synthetic sites,
+  identities and normalized records. Treat the numeric reference as
+  grading material only. Omit the flag to return to fetch-only trials.
+- Offer counts and signed sums over explicit business scopes. Preserve
+  fetch access and let the model choose. The scope definitions encode
+  domain knowledge, so future work can compare guidance alone with
+  execution. Replace this menu with a separately versioned operation
+  if a more general selection language is needed.
+- Keep synthetic IDs and results on verified workspace calls. Check the
+  prompt, journey and request log on restore. Report agreement separately
+  from accuracy. Keep raw answers and private keys out of exports.
+- Use two new isolated arms so temporal variation in the prior control
+  cannot determine the gain. Preserve the three-round design and compare
+  all eligible pairs including cases where the tool was ignored. Replay
+  prior studies independently with their original drivers.
+
+## 18 December 2026 · Procurement scope descriptions
+
+- Keep the original calculator and description for historical replay.
+  Opt in to the v2 glossary independently of execution. Omit the guide
+  to restore the previous behavior and approval format. The rules are
+  fixed by table type so questions and keys cannot select a scope.
+- Recheck all four arms on the same ledgers to separate wording from
+  execution. Guide-only trials use a verified setup read and only
+  expose fetch. Measure the common graded intersection, check pairwise
+  coverage and keep row checks separate. A new study can change the
+  allocation or ledgers without rewriting these private workspaces.
+
+## 18 December 2026 · Transfer to unfamiliar procurement ledgers
+
+- Preserve Cedar and Maple and the original default catalogue sample.
+  Use additive local Birch and Willow resources, matching question and
+  menu wording, isolated stores and seed 1 for question generation.
+  Omit the seed and transfer switch to restore the former selection
+  and approval format. Leave synthetic fixtures in place for replay.
+- Balance the order of concurrent pairs within each model. This removes
+  the earlier per-model imbalance. Preserve the old schedule in the
+  original runner. Keep the all-arm intersection and show sensitivity
+  on pairwise cohorts. Count repeatability only on complete triplets.
+
+## 18 December 2026 · Brief glossary follow-up
+
+- Repeat the full fetch condition in fresh stores alongside the brief
+  version. Hold scope labels, setup reads and order within jobs fixed.
+  Keep the two guide versions separate in approvals and reports. Choose
+  the original full guide to return to the earlier behavior.
+- Leave the brief version opt-in and fetch-only. More answers came with
+  more wrong numbers and little token saving. Revisit if independent
+  data show consistent gains. Preserve the clarified execution condition
+  as a reference for future discovery experiments.
+
+## 18 December 2026 · Independent operation discovery
+
+- Use one plain-language question per business intent on each ledger
+  and let the model choose its own representation. Keep the earlier
+  assigned-table studies as historical context. Restore those studies
+  to measure only operation choice with the table already supplied.
+- Expose the registered catalogue via one read-only tool. Simulate
+  publication using PortalScope links, leaving site metadata intact.
+  Offer rows, a separate directory link or inline operations. Use the
+  rows condition to disable this addition. Real portal publication
+  would need a separate experiment and source verification.
+- Keep the relative-link pilot separate after diagnosing refusals of
+  valid same-origin absolute links. The v2 reader accepts exactly the
+  two representations of an issued link. Reuse the v1 results only to
+  diagnose the original reader. Retain both stores for audit.
+
+## 18 December 2026 · Native operation publication and continuation
+
+- Publish only the eight registered Birch and Willow manifests per
+  local fixture. Use DKAN dictionary extensions and CKAN resource
+  descriptions to keep the original dataset descriptions and records
+  intact. Restore the known clean values with the guarded administrative
+  tool. Keep earlier studies readable and their stores separate.
+- Match client and portal rendering. Withhold operations on all older
+  distractors equally. Provide no fallback if live publication fails.
+  Keep rows-only and directory controls for comparison. A future native
+  executor needs a separate condition and its own receipts.
+- Use one continuation triggered by observed actions, never the answer
+  key. Allow a separate, mutually exclusive formatting reminder after
+  a result. Measure the first submission and cumulative costs in every
+  conversation. Read the first grade to reproduce no-recovery scoring.
+
+## 18 December 2026 · Receipt and payment comparisons
+
+- Cross receipt wording with a generic or targeted retry. Keep discovery
+  and budgets fixed. Separate receipt exposure from assignment. A retry
+  depends on visible actions, never a known grade. Compare all assigned
+  starts as well as actual stalls. Disable format recovery to isolate
+  continuation. The earlier native study remains independently replayable.
+- Keep distinct and grouped payment counts in a separate experiment.
+  Add two reader operations on top of the existing published menu,
+  leaving native metadata unchanged. Use the original menu alone to
+  reverse that addition. Keep the installed workspace unchanged.
+- Start a fresh v2 store after the pilot review. Bind the assignment to
+  the trial ID and record individual token reservations. Retain v1 only
+  for diagnostics. Omit results and selected IDs from public journeys
+  because they can expose reference values even without model prose.
+
+## 19 December 2026 · Grouped answer recovery
+
+- Add Alder and Linden in an isolated fixture collection with opposite
+  half-year imbalances and distinct contract and payment counts.
+  Preserve both previous samples. The new reader verifies the expanded
+  catalogue. To return to the earlier comparison use its frozen
+  16-resource reader and store. No cleanup of historical records or
+  automatic deletion of new site resources.
+- Use the existing grouped-answer checker to count facts separately
+  from strict JSON. Preserve bounded counts privately for regrading.
+  After a delivered grouped result allow one tool-free retry on
+  noncompliance, including empty replies. Skip explicit declines and
+  masked or oversized replies. Omit the previous free-form answer.
+  Score the first submission separately to recover the no-retry policy.
+
+## 19 December 2026 · Catalogue and prompt comparison
+
+- The original JSON system instruction already prohibits code fences.
+  Repeat the rule beside the question as a controlled treatment. Keep
+  benchmark defaults unchanged given the observed drop in Gemma discovery.
+  Select the original condition to omit the additional wording.
+- Keep the verified catalogue descriptions in link order. The reader
+  uses pinned strings checked against both sites before the run. Select
+  links alone to recover the prior display. No portal metadata changed.
+- Package the inspected, sanitized measurements as a read-only reference
+  with shared CLI and dashboard filters. Keep private trial readers and
+  real model launches in the checkout. To refresh the snapshot, audit
+  the new export and replace the bundled sample with its trials file.
+  Ordinary grouped trials expose only measured checks.
+
+## 19 December 2026 · Live payment discovery
+
+- Share the study runner between Discovery and the CLI. Limit it to
+  registered loopback fixtures and two models. Install the metadata pins
+  so a wheel can verify the same inventory. Rebuild the pins offline with
+  `python -m tools.payment_fixtures`. The bundled four-condition study
+  stays available without any grants.
+- Keep the initial prompt unchanged. Offer the late format note after
+  any first grouped calculation so delivery reveals nothing about which
+  ledger is correct. Select `original` to omit it. Keep the one tool-free
+  retry and record both stages so a no-retry policy can be evaluated.
+- Save only checked metrics and settings. This permits comparison and
+  reporting but cannot reconstruct raw responses. Use a new versioned
+  protocol for any future change to evidence or trace retention.
+
+## 19 December 2026 · Concise descriptions and operation paths
+
+- Test one short event and row-unit description per dataset kind in the
+  catalogue only. Keep titles, links, order, dataset pages, task text
+  and portal metadata constant. Use the previous three catalogue choices
+  explicitly to omit this condition.
+- Upgrade live payment measurements to `payment-discovery/2`. Accept a
+  choice only for an exact link previously sent on the requested ledger.
+  Record dispatch separately so an earlier failed tool call cannot erase
+  a choice. Reopen version 1 without inferring selections from delivery.
+  Reverting the workspace to version 1 requires a separate store for
+  version 2 runs.
+- Pool timing conditions for the catalogue comparison because the note
+  first appears with a grouped result. Preserve every individual arm,
+  all starts and matched views. A later decision can use one timing by
+  selecting its condition in the saved data.
+
+## 19 December 2026 · Neutral continuation on unfamiliar ledgers
+
+- Give each early submission the same eligibility regardless of grade,
+  including a correct guess. Prevent an answer oracle by sending only
+  a fixed message with the existing safe history and tools. Keep all
+  limits and the separate tool-free format correction. Select only
+  `late` to omit continuation.
+- Keep the original study as the default. Use a separate 20-link
+  inventory to hold catalogue size fixed and isolate the unfamiliar
+  tables. Keep the original twelve distractors. The eight additions
+  on each disposable site have their own identifiers. The original
+  inventory ignores them and its frozen samples are unchanged. Restore
+  a pre-seed site snapshot to undo the local additions.
+- Use protocol 3 for the early grade and delivery counters. Preserve
+  versions 1 and 2 on read. Use a separate store for a downgrade.
+  Cross the same four catalogue styles with late and continue,
+  reversing their order over rounds. Pair evidence across recorded
+  starts and selection among pairs with both links offered. Recompute
+  with the matched filter to require complete graded cases.
+
+## 19 December 2026 · Diagnose malformed replies
+
+- Use payment protocol 4 and expose only closed categories for terminal
+  failure and actual refusals. Keep identity errors separate. A missing
+  call is observable only after the existing validation checks. No model
+  reply or arguments are retained. Keep versions 1–3 readable without
+  inventing old measurements. Use a separate store for an older client.
+- Repeat the same matrix and change no prompts, gates, recovery conditions
+  or inference parameters. This distinguishes response shapes without
+  introducing a new intervention. Any change to how invalid replies
+  are handled should be a separate controlled comparison.
+
+- Distinguish the initial 512-start diagnostic study from a separate
+  GPT-OSS follow-up with protocol 4.1. The first study's validation label
+  could not distinguish ID, name, size or argument issues. Only the new
+  version can attribute these. Keep older results under their original
+  version. Pool labels back into validation to compare broad rates.
+
+### 19 December 2026 · One fresh call after a rejected name
+
+- Version 5 of live payments adds the optional `recover` policy. Pair it
+  only with `late` to hold the JSON note constant. Keep neutral continuation
+  separate and leave the default unchanged. The earlier diagnostic study
+  localized failures to name validation without proving a cause.
+- Require a single nonempty invalid string name, a usable argument object
+  and the existing identity, validation and credential checks. Discard the
+  rejected reply. A fixed message can ask for one new call without altering
+  the reader's capability list or budgets. Tool-free formatting stays
+  separate. Count evidence delivered on the rejected turn as prior evidence.
+- Preserve the failure marker, request, reservation and measured and
+  estimated usage separately from terminal diagnostics. Compare all recorded
+  starts in independent pairs and measure conversions in the same conversation.
+  Neither measure establishes which component produced the invalid name.
+- To reverse, hide the setup option and reject new recovery launches while
+  keeping the version 5 reader for existing studies. No portal changes.
+
+### 20 December 2026 · Combining payment follow-ups
+
+- Add `combined` as a separate opt-in timing paired with `continue`.
+  The question is whether tool-name recovery adds value when an agent
+  already has one opportunity to continue. Keep original defaults and
+  preserve the existing message text, limits, tools and exclusions.
+- Use version 6 for ordered message histories and per-request charges
+  in continuation and combined trials. Preserve version 5 as written.
+  Cost after the first message belongs to the latest intervention, with
+  separate accounting for any later format retry. Within-trial outcome
+  subsets can overlap. Compare all starts before matched-only results.
+- Test the original inventory only on successful delivery and verified
+  data. The criterion in `phases/combined-payments.md` is independent
+  of grades. Keep both comparisons separate and label repeat exposure.
+- To reverse, remove the new launch choice, keep the version 6 reader
+  and return to the independent continuation and recovery comparisons.
+  The portal data and supported model list are unchanged.
+
+### 20 December 2026 · Publisher evaluation
+
+- Hold the combined policy, menu, model limits and inventory fixed.
+  Start with a repeated task to isolate publisher changes. Replace only
+  native dataset titles and descriptions. Document the existing
+  PortalScope calculation without changing the API or exposing counts.
+  Reverse with the guarded restore operation and retain version 7 replay.
+- Use version 7 to bind a public metadata profile and unresolved batch
+  identities to a saved run. Compare all recorded starts before shared
+  grades. Treat the earliest rejected name as no initial answer. Keep
+  the first pre-format grade separately for older consumers. Revert
+  the presentation independently by hiding the new derived fields.
+- Two blocks run the same five profiles in opposite orders to reduce
+  sensitivity to drift. Repeated observations on four ledgers are
+  descriptive. Reserve general claims for a different domain.
+
+### 20 December 2026 · Inspection titles and documentation placement
+
+- Use the existing public sample inspections for a different subject with
+  similar grouped counting. Count exact failures by calendar half of the
+  dated visits. The native fiscal label and dates differ. Keep the seeded
+  rows intact. Revert with the guarded descriptive title restoration.
+- Hold the eight native reference descriptions fixed across six conditions.
+  Change delivery in the reader to separate early exposure, later placement,
+  repetition and added character count. Dataset and menu arrive together.
+  Restore the reference profile after the study. Retain version 8 playback
+  and sent-step location checks if removing the two setup choices.
+- Repeat both comparisons in reverse order. Keep all starts and report
+  variation by block, file, model and site. New subjects and genuinely
+  separate documentation requests would require distinct studies.
+
+### 20 December 2026 · Publisher optimization
+
+- Keep general scan advice separate from experimentally measured
+  outcomes. Only fixed observations on the existing bounded sample enter
+  findings. Expose missing titles and repeated text for review while
+  preserving the description-presence grade. Remove these optional labels
+  to revert. Historical scans without observations stay readable.
+- Use version 9 for two additional native metadata profiles. Preserve
+  currency units, synthetic status and the distinction between events
+  and payment rows. Keep tools and questions unchanged. Restore the
+  original fixture profile explicitly and retain replay if retiring the
+  treatment.
+- After the main study, test a single ledger name insertion against fresh
+  original runs. The raw summaries still repeated after the rewrite.
+  Keep this exploratory follow-up separate. The default sample excludes
+  the study files by design, so also check a fixed sample per portal
+  chosen to include all eight before looking at its findings. Drop the
+  extra samples without changing default sampling or existing grades.
+- Restrict performance verdicts to planned contrasts and exact settings.
+  Keep exploratory overlaps labelled. Report gains and losses on all
+  starts, and call out regressions even with a pooled gain. These are
+  observations with repeated files. Remove the assessment independently
+  of the underlying before-and-after measurements.
+
+### 20 December 2026 · Collaboration pilot and publisher roadmap
+
+- Use a single risk-based workflow. Codex coordinates, Fable 5.2 independently
+  reviews plans, methods and code. Begin with adversarial examples and defer
+  parallel production edits until 0.11b. Reassess after two phases. Restore
+  the earlier assignments from 199fa9e if the cost exceeds the benefit.
+- Select datasets explicitly because the default sample missed the edited
+  records. Preserve seeded checks and old recordings. Start with bounded
+  metadata and independently test source discovery in 0.11b. Disable the
+  explicit path to revert without changing historical samples.
+
+### 20 December 2026 · Selection receipts
+
+- Preserve the adapter's bounded text for `publisher-metadata/1`. Changing
+  shared parsing would affect historical checks. A title, description,
+  licence or resource difference prompts review before targeted generation.
+  Equivalent Unicode near a cutoff can differ. Masked changes, changes
+  beyond that cutoff and row edits may be invisible. Version any future
+  change and collect a new baseline before comparing across versions.
+- Store catalogue labels only in private workspace records. Persist the
+  selected IDs and check both membership and resolved identity on reuse
+  because a CKAN name can move between packages. Decline ambiguous or
+  incomplete resource inventories and repeated resource IDs. Keep ordinary
+  scans available if the portal cannot meet those requirements. To roll
+  back, disable targeted execution and retain saved receipts for reading.
+
+### 20 December 2026 · Independent source choice
+
+- Use an operator-selected catalogue, one choice and one checked row
+  count to separate source selection from numerical accuracy. Freeze
+  each verified result before the first turn. A premature or wrong-source
+  number can receive factual credit only. Preserve the method as
+  `source-choice/1`. Disable new starts or version a new protocol if the
+  assumptions change. Preserve historical results for reading.
+- Treat ordering as an observed variable. A fresh shuffle makes exact
+  order matches rare. Compare identical pools with equal settings and
+  frozen tables, flag position changes, and withhold causal judgments.
+  0.11c must balance or match positions before attributing a difference.
+- Keep independent review. Fable supplied an isolated scoring function
+  via text and Codex independently verified it. No new tooling or shared
+  write permissions are needed. Revisit parallel work if there is evidence
+  of net time savings. Defer real model evaluation to a separately approved
+  study design. Fixture acceptance establishes mechanics only.
+
+- **2026-12-20. Keep random source tests and version balanced rotations separately.**
+  Cyclic positions permit paired comparisons without silently changing
+  earlier experiments. Require two improvements above repeat variation,
+  control gaps and one position. Preserve failures in assigned counts.
+  Reverse by using the default shuffle and retiring the rotated study
+  command for new work. Preserve the protocol on recorded trials.
+- **2026-12-20. Separate operator comparisons from a frozen research schedule.**
+  The offline report accepts selected groups and omits literal edits for
+  privacy. Use a separate audit for the named synthetic study. Require
+  a new protocol and fresh evidence for changes to catalogue delivery.
+  Revisit when a general schedule registry exists. External staging
+  remains pending authorization for a specific site and manual edit.
+
+- **2026-12-20. Keep the staged function experiment in checkout tools.**
+  Varying the model interface in an isolated replay protects old
+  grades and avoids mixing assisted access into independent tests.
+  All calibration cells scored eight of eight. Defer staging and
+  preserve two unseen cases. Revisit adding a new workspace protocol
+  after a randomized confirmation with discriminating questions.
+  Retire the checkout modules to roll back without a store migration.
+
+- **2026-12-20. Compare eight virtual datasets from verified payments.**
+  Derive the views in memory on both platforms. This keeps production
+  paths unchanged while checking the same source data and scopes.
+  Interpret changes as interface results only. Retire the research
+  command without migrating workspace data or changing either portal.
+
+- **2026-12-20. Keep structured source choice opt-in.** Source-choice/3 uses two staged functions. A missing action, a wrong table and a provider fault require different handling. Leave the text default in place for providers without tool support. Require matching protocols for linked baselines and one method throughout each impact report. To reverse, disable new structured launches while retaining receipt validation and display for existing records. Keep the synthetic schema diagnostic separate from installed trials.

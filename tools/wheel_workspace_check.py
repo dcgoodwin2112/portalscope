@@ -25,6 +25,34 @@ def exercise(binary, platform):
             return data["data"]
 
         assert "workspace capabilities" in call("guide")["content"]
+        payments = call("payments", "--site", platform, "--ledger", "alder", "--model", "oss")
+        assert payments["planned"] == 4 and len(payments["trials"]) == 16
+        origin = {"dkan":"https://oac-dkan.ddev.site", "ckan":"https://localhost:8443"}[platform]
+        pay = call("procurement", "--dry-run", "--site", platform, "--model", "gemma",
+                   "--agent-model", "google/gemma-4-e2b", "--local", origin+"=127.0.0.1")
+        assert pay["bounds"][0]["trials"] == 32
+        fresh = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","late",
+                     "--timing","continue","--agent-model","google/gemma-4-e2b","--local",origin+"=127.0.0.1","--dry-run")
+        assert fresh["bounds"][0]["trials"] == 8
+        assert fresh["bounds"][0]["protocol"] == "payment-discovery/9"
+        for mode,ledger in (("descriptive","2024"),("beside","ash"),("optimized","elm"),("named","ash")):
+            arm = call("procurement","--site",platform,"--model","gemma","--ledger",ledger,"--timing","combined",
+                       "--catalogue",mode,"--agent-model","google/gemma-4-e2b",
+                       "--local",origin+"=127.0.0.1","--dry-run")
+            assert arm["bounds"][0]["trials"] == 1
+        profile = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","combined",
+                       "--catalogue","coverage","--agent-model","google/gemma-4-e2b",
+                       "--local",origin+"=127.0.0.1","--dry-run")
+        assert profile["bounds"][0]["trials"] == 1 and profile["approval"] != fresh["approval"]
+        recovery = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","late",
+                        "--timing","recover","--agent-model","google/gemma-4-e2b","--local",origin+"=127.0.0.1","--dry-run")
+        assert recovery["bounds"] == fresh["bounds"] and recovery["approval"] != fresh["approval"]
+        combined = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","continue",
+                        "--timing","combined","--agent-model","google/gemma-4-e2b","--local",origin+"=127.0.0.1","--dry-run")
+        assert combined["bounds"] == fresh["bounds"] and combined["approval"] not in (fresh["approval"],recovery["approval"])
+        subprocess.run([str(Path(binary).with_name("python")), "-c",
+                        "from opendata_agent_check.workspace.payment_reader import tables; assert len(tables()) == len(tables(True)) == 20 and 'elm' in tables(True)"],
+                       cwd=folder, env=env, check=True)
         call("skill", "--out", "SKILL.md")
         assert "workspace guide" in (folder/"SKILL.md").read_text()
         call("example", "--out", "study.json")
@@ -47,13 +75,49 @@ def exercise(binary, platform):
             assert call(*launch)["steps"] == result["steps"]
             first = result["steps"][0]["id"]
             assert call("show", first)["run"]["view"]["platform"] == platform
+            compact = call("show", first, "--compact")["run"]
+            assert compact["publisher"]["kind"] == "scan"
+            assert "Publisher optimization" in call("report",first)["content"]
+            assert compact["platform"] == platform and compact["requests"] and url not in str(compact)
             worker = subprocess.Popen([*command, "worker", "--local", url], cwd=directory, env=env,
                                       text=True, stdout=subprocess.PIPE)
             try:
                 assert json.loads(worker.stdout.readline())["event"] == "ready"
+                listing = call("show", first, "--attach")["run"]["selection"]
+                name = next(item["handle"] for item in listing["items"] if item["selected"])
+                chosen = call("scan", url, "--dataset", name, "--interval", "0", "--attach")
+                assert chosen["run"]["selection"]["targeted"]
+                prepared = call("questions", url, "--origin-run", chosen["id"], "--use-selection",
+                                "--interval", "0", "--attach")
+                assert prepared["run"]["view"]["coverage"]
+                def uid(n):
+                    return f"{n:08x}-0000-4000-8000-{n:012x}"
+                air, transit = ("air-quality","transit") if platform=="ckan" else (uid(1),uid(5))
+                pool = call("scan", url, "--dataset", air+":"+uid(101), "--dataset", transit+":"+uid(504),
+                            "--attach", "--interval", "0")
+                trial = call("find-source", pool["id"], "--question", "How many ridership records for 2026?",
+                             "--resource", uid(504), "--rotation", "1", "--attach", "--interval", "0", "--compact")
+                assert trial["run"]["control"] and trial["run"]["score"]["factual"]
+                assert "Supported answer" in call("report",trial["id"],"--attach")["content"]
+                staged = ("find-source", pool["id"], "--question", "How many ridership records for 2026?",
+                          "--resource", uid(504), "--rotation", "2", "--method", "structured", "--attach", "--interval", "0")
+                assert call(*staged,"--dry-run")["bounds"][0]["protocol"] == "source-choice/3"
+                sid = call(*staged, "--compact")["id"]
+                again = call("repeat",sid,"--attach","--compact")
+                assert again["run"]["method"] == "structured" and again["run"]["score"]["supported"]
+                assert not call("compare",trial["id"],sid,"--attach","--compact")["delta"]["comparable"]
+                assert "Structured catalogue" in call("report",sid,"--attach","--format","html")["content"]
+                group = {arm: [[""]*4 for _ in range(2)] for arm in ("edit", "control")}
+                (folder/"impact.json").write_text(json.dumps(dict(
+                    format="portalscope/impact/1", titles=[["Original", "Edited"]], groups=[group])))
+                assert call("impact", "impact.json", "--attach")["assessment"]["decision"] == "incomparable"
+                assert call("optimize",first,"--attach")["publisher"]["kind"] == "scan"
+                assert call("payments", "--site", platform, "--ledger", "alder", "--model", "oss",
+                            "--attach") == payments
                 other = call("scan", url, "--baseline", first, "--reuse", "--interval", "0", "--attach", "--detach")
                 assert call("watch", other["id"], "--attach", "--jsonl")["state"] == "finished"
                 assert call("compare", first, other["id"], "--attach")["delta"]["paired"]
+                assert call("compare", first, other["id"], "--attach", "--compact")["delta"]["paired"]
             finally:
                 worker.send_signal(signal.SIGINT)
                 worker.wait(15)

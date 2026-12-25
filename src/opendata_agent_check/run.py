@@ -179,7 +179,7 @@ class Run:
                    f"The portal is {value['platform'].upper()}{version}.{where}", evidence=evidence)
         return got
 
-    def _sample(self, listing) -> None:
+    def _wanted(self, listing):
         saved = self.options.saved_sample
         if saved is not None and (self.options.saved_base_path != self.adapter.written_path or self.adapter.written_path == MARK):
             # Before any identifier of that sample is asked for: the same keys on another installation are other datasets.
@@ -190,7 +190,11 @@ class Run:
             wanted = [(handle, None, False) for handle in choose(listing.value.handles, self.options.sample_size, self.options.seed)]
         else:
             wanted = []
-        for handle, saved_distributions, found_before in wanted:
+        return wanted
+
+    def _sample(self, listing) -> None:
+        saved = self.options.saved_sample
+        for handle, saved_distributions, found_before in self._wanted(listing):
             got = self.adapter.metadata(handle)
             # Gone means the earlier run read it and the portal now says it is not there (404).
             sampled = Sampled(handle, got, missing=found_before and got.outcome == "error" and got.status == 404,

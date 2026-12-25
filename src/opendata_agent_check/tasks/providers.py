@@ -162,7 +162,14 @@ class _Http(Model):
             raise ProviderError("malformed", attempts)
         for call in calls:
             if not (isinstance(call.id, str) and _ID.match(call.id) and isinstance(call.name, str) and _NAME.match(call.name)):
-                raise ProviderError("malformed", attempts)
+                raise self._invalid_call(body, text, calls, stop, attempts)
+        self._validate_strings(body, text, calls, attempts)
+        return Reply(text=text, calls=tuple(calls), stop=stop)
+
+    def _invalid_call(self, body, text, calls, stop, attempts):
+        return ProviderError("malformed", attempts)
+
+    def _validate_strings(self, body, text, calls, attempts):
         # What will be used is looked at as it will be used: the text as joined, the arguments as decoded.
         strings = [text]
         for call in calls:
@@ -178,7 +185,6 @@ class _Http(Model):
             # A provider, or something in front of it, sent the credential back. None of the reply is used:
             # it must not ride on into a tool call, a log or a report.
             raise ProviderError("malformed", attempts)
-        return Reply(text=text, calls=tuple(calls), stop=stop)
 
 
 class Anthropic(_Http):

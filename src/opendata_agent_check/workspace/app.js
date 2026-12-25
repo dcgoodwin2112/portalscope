@@ -14,9 +14,9 @@ const title = id => names[id] || id;
 const active = r => ["queued","running","stopping"].includes(r.state);
 const short = id => "#" + id.slice(0,6);
 const date = value => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : "Unknown time";
-const site = r => r.kind==="discovery"?r.settings.sites.join(" + ").toUpperCase():r.settings.url.replace(/^https?:\/\//,"").replace(/\/$/,"");
+const site = r => ["discovery","procurement"].includes(r.kind)?r.settings.sites.join(" + ").toUpperCase():r.settings.url.replace(/^https?:\/\//,"").replace(/\/$/,"");
 const display = r => r.label || site(r);
-const typeName = r => r.kind==="discovery"?"API discovery · "+r.settings.models.length+(r.settings.models.length===1?" model":" models"):r.kind==="agent"?"Agent test · "+r.settings.model+(r.settings.aggregates?" · Aggregates":"")+(r.settings.evidence?" · Evidence "+proofTitle(r.settings.evidence):""):r.kind==="questions"?(r.settings.addedIds?"Question set · Bulk":r.settings.added?"Question set · Custom":"Question set"):"Portal checks";
+const typeName = r => r.kind==="source"?"Source choice · "+r.settings.model:r.kind==="procurement"?(index?.procurement?.inspectionYears?.includes(r.settings.ledgers[0])?"Inspection discovery · ":"Payment discovery · ")+(index?.procurement?.profiles?.[r.settings.catalogues[0]]||r.settings.models.join(" + ")):r.kind==="discovery"?"API discovery · "+r.settings.models.length+(r.settings.models.length===1?" model":" models"):r.kind==="agent"?"Agent test · "+r.settings.model+(r.settings.scope_guide==="brief"?" · Brief guide":r.settings.scope_guide?" · Scope guide":"")+(r.settings.aggregates?" · Aggregates":"")+(r.settings.evidence?" · Evidence "+proofTitle(r.settings.evidence):""):r.kind==="questions"?(r.settings.addedIds?"Question set · Bulk":r.settings.added?"Question set · Custom":"Question set"):"Portal checks";
 const label = s => (s || "unknown").replaceAll("-"," ").replace(/^./, c=>c.toUpperCase());
 const nonce = () => crypto.randomUUID().replaceAll("-","");
 let index, timer, epoch=0, current, token=sessionStorage.getItem("session") || "";
@@ -42,7 +42,7 @@ function showSession(open){
   if(!open){page.replaceChildren(); modal.close(); clearTimeout(timer); ++epoch; token=""; sessionStorage.removeItem("session"); $("#code").focus()}
 }
 async function api(action,params={}){
-  const endpoint=["previewImport","checkImport","stageGrading","studyPlan"].includes(action)?"/api/import":"/api";
+  const endpoint=["previewImport","checkImport","stageGrading","studyPlan","sourceImpact"].includes(action)?"/api/import":"/api";
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
     body:JSON.stringify({action,...params}),cache:"no-store",credentials:"omit",redirect:"error"});
   if(res.status===401){showSession(false); throw Error("Session expired. Use the latest code in your terminal to reconnect.")}
@@ -61,14 +61,15 @@ function options(rows){return rows.map(r=>html`<option value="${r.id}">${r.pinne
 function byId(id){return index.runs.find(r=>r.id===id)}
 function runPath(r){return "run/"+r.id+"/"+(r.settings.baseline||"")}
 function status(value){return html`<span class="${value}">${value==="pass"?"✓ ":value==="fail"?"× ":""}${label(value)}</span>`}
-function coverage(r){return active(r)?"In progress":r.state!=="finished"?"Partial":r.complete?"Complete":html`<span class="warn">Incomplete</span>`}
+function runStatus(r){return r.diagnostic?html`<span class="warn">Blocked</span>`:status(r.state)}
+function coverage(r){return r.diagnostic?html`<span class="warn">No HTTP response</span>`:active(r)?"In progress":r.state!=="finished"?"Partial":r.complete?"Complete":html`<span class="warn">Incomplete</span>`}
 function kv(key,value){return html`<div class="kv"><span>${key}</span><b>${value}</b></div>`}
 function heading(value){return html`<div class="k">Runs &nbsp; / &nbsp; ${value}</div>`}
 function section(value){return html`<div class="cap">${value}</div>`}
 async function route(){
   const my=++epoch; clearTimeout(timer); modal.close(); say(); current=null;
   if(!token){showSession(false);return}
-  const [path,id,base]=location.hash.slice(1).split("/");
+  const [path,id,base,mode]=location.hash.slice(1).split("/");
   try{
     const list=await api("index");
     if(my!==epoch)return;
@@ -77,18 +78,29 @@ async function route(){
       for(const r of index.runs)r.kind="check";
       if(path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
     }
-    const nav=path==="discovery"||byId(id)?.kind==="discovery"?"discovery":
-      ["compare","reports","evidence","guidance"].includes(path)?path:"runs";
+    const nav=path==="discovery"||["discovery","procurement"].includes(byId(id)?.kind)?"discovery":
+      path==="impact"?"compare":["compare","reports","evidence","guidance"].includes(path)?path:"runs";
     document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.hash==="#"+nav));
     put($("#host"),index.active?html`<a href="#${runPath(byId(index.active))}">● Running ${short(index.active)}</a>`:"●  Local workspace");
     if(index.building)monitorVerification(index.building.id,my);
-    if(path==="discovery" || (path==="new" && byId(id)?.kind==="discovery")){
+    if(path==="discovery" || (path==="new" && ["discovery","procurement"].includes(byId(id)?.kind))){
       if(!index.discovery){
         put(page,html`<h1>Discovery requires a workspace restart</h1><p>This server started before the update.
           Launch the benchmark workspace from the PortalScope checkout.</p>
           <p class="callout"><code>sh tools/serve_discovery.sh --workspace ~/.portalscope/discovery</code></p>`);
         return;
       }
+      if(id==="procurement"||byId(id)?.kind==="procurement"){
+        if(path==="new" && base==="optimize"){
+          const {run}=await api("read",{id});
+          if(my!==epoch)return;
+          const proposal=run.publisher?.proposals?.find(x=>x.profile===mode);
+          if(!proposal){say("This run does not offer that retest.");return}
+          procurementSetup(run,proposal);
+        }else procurementSetup(byId(id));
+        return;
+      }
+      if(id==="payments"){await paymentStudy(my);return}
       const saved=discoveryRuns();
       if(path==="new" || id==="new" || !saved.length) discoverySetup(byId(id),base);
       else {const item=saved[0];await discoveryDetail(item,byId(item.settings.baseline)?.state==="finished"?item.settings.baseline:"",my)}
@@ -103,11 +115,19 @@ async function route(){
     if(path==="build"&&byId(id)?.kind==="questions"&&byId(id).state==="finished"&&byId(id).questionCount){
       await questionBuilder(id,my);return;
     }
+    if(path==="impact"){impactSetup(my);return}
+    if(path==="find-source" || (path==="new" && byId(id)?.kind==="source")){
+      const copy=path==="new"?byId(id):null;
+      await sourceSetup(copy?.settings.source||id,my,copy);
+      return;
+    }
     if(path==="run" && byId(id)){
       const match=base&&base!==id&&byId(base)?.state==="finished";
       if(base&&!match)say("The saved baseline is unavailable. Showing this run on its own.");
-      if(byId(id).kind==="discovery")await discoveryDetail(byId(id),match?base:"",my);
-      else if(byId(id).kind!=="check")await agentDetail(byId(id),match?base:"",my);
+      if(byId(id).kind==="source")await sourceDetail(id,match?base:"",my);
+      else if(byId(id).kind==="procurement")await paymentStudy(my,byId(id),match?base:"");
+      else if(byId(id).kind==="discovery")await discoveryDetail(byId(id),match?base:"",my);
+      else if(byId(id).kind!=="check")await agentDetail(byId(id),match?base:"",my,null,mode==="models"&&!!match);
       else await detail(id,match?base:"",my);
       return;
     }
@@ -122,7 +142,11 @@ async function route(){
     else if(path==="new"&&byId(id)?.kind==="questions")agentSetup(byId(id));
     else if(path==="reports") reports();
     else if(path==="compare") compareForm();
-    else if(path==="new" || !index.runs.length) setup(byId(id));
+    else if(path==="new" || !index.runs.length){
+      const copy=byId(id);
+      const full=copy?.kind==="check"&&copy.state==="finished"?(await api("read",{id})).run:copy;
+      if(my===epoch)setup(full,base==="select");
+    }
     else historyPage();
     if(index.active && !path?.startsWith("new")) refreshHistory(my);
   }catch(e){if(my===epoch)error(e)}
@@ -150,12 +174,92 @@ function historyRows(){
   const runs=sorted().filter(r=>[r.id,r.label,r.state,r.platform,typeName(r),site(r),...(r.settings.models||[]),...(r.kind==="discovery"?r.settings.models.map(dModel):[])].join(" ").toLowerCase().includes(query));
   put($("#runs"),runs.length?html`<table><thead><tr><th>Run</th><th>Portal</th><th>Started</th><th>State</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>
     ${runs.map(r=>html`<tr><td><a href="#${runPath(r)}">${r.pinned?"★ ":""}${short(r.id)} · ${display(r)}</a><p class="note">${typeName(r)}</p></td>
-    <td>${r.kind==="discovery"?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
-    <td>${status(r.state)}</td><td>${coverage(r)}</td><td><div class="row"><a href="#${runPath(r)}">Inspect</a>
+    <td>${["discovery","procurement"].includes(r.kind)?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
+    <td>${runStatus(r)}</td><td>${coverage(r)}</td><td><div class="row"><a href="#${runPath(r)}">Inspect</a>
     ${active(r)?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
     </tbody></table>`:html`<p class="empty">No runs match this filter.</p>`);
 }
-function setup(copy){
+function datasetPicker(source, update){
+  const selected=new Map();
+  const panel=$("#catalogue-pick");
+  const inventory=source?.selection, entries=new Map((inventory?.items||[]).map(x=>[x.handle,x]));
+  const specs=()=>[...selected].map(([handle,ids])=>handle+(ids.length?":"+ids.join(","):""));
+  put(panel,html`<div class="row"><b>Choose datasets</b><span class="right tag on" id="pick-count" aria-live="polite"></span></div>
+    <p class="note">${inventory?"Catalogue from "+short(source.id)+" · "+inventory.handles.length+" handles"+(inventory.limited?" · Partial listing.":"."):"Run a portal check to browse its catalogue, or enter a handle below."}
+    ${inventory?.limited?"Only visible handles can be selected.":""} Membership is checked again at launch.</p>
+    ${inventory?html`<label class="sub"><input type="search" id="catalogue-filter" aria-label="Filter catalogue" placeholder="Find a title or handle"></label>
+      <div class="pick-list" id="catalogue-options"></div><p class="note" hidden id="pick-empty">No matching datasets.</p>`:""}
+    <div class="row sub"><input class="grow" id="add-handle" maxlength="100" aria-label="Dataset handle" placeholder="DKAN identifier or CKAN package name">
+      <button type="button" id="add-dataset">Add handle</button></div>
+    <div id="chosen"></div><p class="note">Leave resource IDs empty to check the first three, or select up to three per dataset.</p>`);
+  function draw(){
+    $("#pick-count").textContent=selected.size+" / 20 selected";
+    for(const box of panel.querySelectorAll("[data-pick]")){
+      box.checked=selected.has(box.value);
+      box.disabled=!box.checked&&selected.size>=20;
+    }
+    put($("#chosen"),html`${[...selected].map(([handle,ids],n)=>{
+      const item=entries.get(handle);
+      return html`<div class="chosen-item"><div class="row"><b class="wrap">${n+1}. ${handle}</b>
+        <button type="button" class="link right" data-remove-pick="${handle}">Remove</button></div>
+        ${item?.resources.length?html`<details><summary>Resource IDs · ${ids.length?ids.length+" selected":"Default order"} · ${item.resources.length} available</summary>
+          ${item.resources.map((id,i)=>html`<label class="pick-option"><input type="checkbox" data-resource="${handle}" value="${id}" ${ids.includes(id)?"checked":""} ${ids.length>=3&&!ids.includes(id)?"disabled":""}>
+            <span class="wrap">${item.labels?.[i]||"Resource "+(i+1)}<small class="mono">${id}</small></span></label>`)}
+          </details>`:html`<label class="note">Optional resource IDs, comma-separated<input data-ids="${handle}" value="${ids.join(",")}" maxlength="302"></label>`}
+        </div>`;
+    })}`);
+    for(const b of panel.querySelectorAll("[data-remove-pick]"))on(b,()=>{selected.delete(b.dataset.removePick);draw()});
+    update();
+  }
+  function add(value){
+    const handle=value.trim();
+    if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(handle)||handle.includes(".."))throw Error("Enter one catalogue handle.");
+    if(!selected.has(handle)&&selected.size===20)throw Error("Select up to 20 datasets.");
+    if(!selected.has(handle))selected.set(handle,[]);
+    draw();
+  }
+  on($("#add-dataset"),()=>{add($("#add-handle").value);$("#add-handle").value=""});
+  $("#add-handle").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#add-dataset").click()}};
+  if(inventory){
+    put($("#catalogue-options"),html`${inventory.handles.map(h=>html`<label class="pick-option"><input type="checkbox" value="${h}" data-pick>
+      <span class="wrap">${(Object.hasOwn(inventory.titles,h)?inventory.titles[h]:"")||h}${(Object.hasOwn(inventory.titles,h)?inventory.titles[h]:"")?html`<small class="mono">${h}</small>`:""}</span></label>`)}`);
+    $("#catalogue-filter").oninput=e=>{
+      const term=e.target.value.trim().toLowerCase();
+      let count=0;
+      for(const row of panel.querySelectorAll(".pick-list label")){
+        row.hidden=!row.textContent.toLowerCase().includes(term);
+        if(!row.hidden)count++;
+      }
+      $("#pick-empty").hidden=count>0;
+    };
+    $("#catalogue-filter").onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
+    if(inventory.targeted)for(const item of inventory.items)selected.set(item.handle,item.selected.slice());
+  }
+  panel.onchange=e=>{
+    const box=e.target;
+    if(box.hasAttribute("data-pick")){
+      if(box.checked)selected.set(box.value,[]);else selected.delete(box.value);
+      draw();
+    }else if(box.dataset.resource){
+      const name=box.dataset.resource, keys=selected.get(name), parent=box.closest("details");
+      selected.set(name,box.checked?[...keys,box.value]:keys.filter(k=>k!==box.value));
+      parent.querySelector("summary").textContent="Resource IDs · "+(selected.get(name).length||"Default")+" selected";
+      for(const b of parent.querySelectorAll("input"))b.disabled=!b.checked&&selected.get(name).length>=3;
+      update();
+    }
+  };
+  $("#chosen").oninput=e=>{
+    const box=e.target;
+    if(box.dataset.ids){
+      const ids=box.value.trim();
+      selected.set(box.dataset.ids,ids?ids.split(",").map(x=>x.trim()):[]);
+    }
+  };
+  draw();
+  return specs;
+}
+
+function setup(copy,selecting=false){
   const s=copy?.settings || {url:index.sites.length===1?index.sites[0]:"",sample:5,budget:60,interval:1};
   let launch=nonce();
   put(page,html`${heading(copy?"Rerun "+short(copy.id):"New run")}
@@ -171,6 +275,8 @@ function setup(copy){
         <div class="row sub">${index.sites.map(u=>html`<button type="button" class="tag" data-site="${u}">${u}</button>`)}</div>
         <label class="space">Compare with<select id="baseline"></select></label>
         <label class="sub"><input type="checkbox" id="reuse">Reuse the baseline sample and distribution selection</label>
+        <label class="sub"><input type="checkbox" id="targeted">Choose specific datasets</label>
+        <div id="catalogue-pick" hidden></div>
         <div class="options">
           <label>Datasets<input type="number" required id="sample" min="1" max="20" value="${s.sample}"></label>
           <label>Request limit<input type="number" required id="budget" min="1" max="200" value="${s.budget}"></label>
@@ -182,6 +288,8 @@ function setup(copy){
     </form>
     ${index.runs.length?html`<div class="row space"><h2>Recent runs</h2><a class="right" href="#runs">All runs →</a></div><div class="panel scroll sub" id="runs"></div>`:""}`);
   const target=$("#target"), baseline=$("#baseline"), reuse=$("#reuse"), sample=$("#sample");
+  const targeted=$("#targeted");
+  let specs=()=>[];
   function normalize(value){
     try{
       const u=new URL(value);
@@ -194,11 +302,17 @@ function setup(copy){
     const local=url&&index.sites.includes(new URL(url).origin);
     const policy=!target.value?"Select a target":local?"Registered local site":
       url.startsWith("https:")?"HTTPS · public addresses only":"Check your portal URL";
-    const size=reuse.checked?base?.sample?.size:+sample.value;
-    sample.disabled=reuse.checked;
+    const size=targeted.checked?specs().length:reuse.checked?base?.sample?.size:+sample.value;
+    if(targeted.checked)sample.value=size||1;
+    sample.disabled=reuse.checked||targeted.checked;
+    $("#catalogue-pick").hidden=!targeted.checked;
+    target.readOnly=targeted.checked&&!!copy?.selection;
+    for(const button of page.querySelectorAll("[data-site]"))button.disabled=target.readOnly;
     const pace=+$("#interval").value, budget=+$("#budget").value;
     put($("#preview"),html`${kv("Platform","Auto-detect")}${kv("Requests per origin","Up to "+budget)}
-      ${kv("Minimum interval",pace+" s")}${kv("Sample",reuse.checked?size+" from "+short(base.id):"Up to "+size+" datasets")}
+      ${kv("Minimum interval",pace+" s")}${kv("Sample",reuse.checked?size+" from "+short(base.id):(targeted.checked?"":"Up to ")+size+(size===1?" dataset":" datasets"))}
+      ${targeted.checked?html`<div class="pick-summary"><span class="cap">Targeted scan · ${size}</span>
+        ${size?specs().map(x=>html`<p class="mono">${x}</p>`):html`<p class="warn">Choose at least one dataset.</p>`}</div>`:""}
       ${kv("External providers","None")}
       ${copy?html`<p class="note">${[["url",target.value],["budget",budget],["sample",size],["interval",pace]].filter(([k,v])=>s[k]!==v).map(([k])=>label(k)+" changed. ")}</p>`:""}
       ${budget<20+4*size?html`<p class="warn">Some checks may exceed this request limit.</p>`:""}
@@ -208,7 +322,7 @@ function setup(copy){
   function choose(){
     const base=byId(baseline.value);
     reuse.disabled=!base?.sample?.size;
-    reuse.checked=!reuse.disabled; update();
+    reuse.checked=!reuse.disabled&&!targeted.checked; update();
   }
   function targets(){
     const rows=sorted().filter(r=>r.kind==="check"&&r.state==="finished"&&normalize(r.settings.url)===normalize(target.value));
@@ -219,14 +333,25 @@ function setup(copy){
   target.oninput=targets; baseline.onchange=choose;
   document.querySelectorAll("[data-site]").forEach(b=>on(b,()=>{target.value=b.dataset.site;targets()}));
   $("#setup").oninput=update;
+  targeted.checked=selecting;
+  if(selecting&&!copy?.selection)throw Error("Run a new scan to browse the catalogue.");
+  specs=datasetPicker(copy,update);
+  reuse.onchange=()=>{if(reuse.checked)targeted.checked=false;update()};
+  targeted.onchange=()=>{if(targeted.checked)reuse.checked=false;update()};
   targets(); if($("#runs"))historyRows();
-  planButton($("#start"),()=>({target:target.value.trim(),step:{op:"scan",baseline:baseline.value,reuse:reuse.checked,
-    sample:reuse.checked?byId(baseline.value).sample.size:+sample.value,budget:+$("#budget").value,interval:+$("#interval").value}}));
+  function scanOptions(){
+    if(targeted.checked&&$("#add-handle").value.trim())throw Error("Add or clear the pending handle before starting.");
+    if(targeted.checked&&!specs().length)throw Error("Select at least one dataset.");
+    if(targeted.checked&&copy?.selection&&normalize(target.value)!==normalize(copy.settings.url))throw Error("Use the original portal for these selections.");
+    return {baseline:baseline.value,reuse:reuse.checked,
+      ...(targeted.checked?{datasets:specs()}:{sample:reuse.checked?byId(baseline.value).sample.size:+sample.value}),
+      budget:+$("#budget").value,interval:+$("#interval").value};
+  }
+  planButton($("#start"),()=>({target:target.value.trim(),step:{op:"scan",...scanOptions()}}));
   form($("#setup"),async()=>{
     $("#start").disabled=true; say();
     try{
-      const result=await api("start",{nonce:launch,url:target.value.trim(),baseline:baseline.value,reuse:reuse.checked,
-        sample:reuse.checked?byId(baseline.value).sample.size:+sample.value,budget:+$("#budget").value,interval:+$("#interval").value});
+      const result=await api("start",{nonce:launch,url:target.value.trim(),...scanOptions()});
       go("run/"+result.id+"/"+baseline.value);
     }catch(e){if(!(e instanceof TypeError))launch=nonce();throw e}
     finally{if($("#start"))$("#start").disabled=false}
@@ -234,17 +359,26 @@ function setup(copy){
 }
 function compareForm(){
   const rows=sorted().filter(r=>r.kind!=="questions"), ready=rows.filter(r=>r.state==="finished"&&rows.some(other=>other.id!==r.id&&other.kind===r.kind));
-  put(page,html`<div class="row"><h1>Compare runs</h1><a class="btn right" href="#discovery">Multi-model discovery →</a></div><p>Choose a saved baseline and a second run. Different sites can be inspected side by side.</p>
+  put(page,html`<div class="row"><h1>Compare runs</h1><a class="btn right" href="#impact">Publisher decision →</a><a class="btn" href="#discovery">Multi-model discovery →</a></div><p>Choose a saved baseline and a second run. Different sites can be inspected side by side.</p>
     ${ready.length && rows.length>1?html`<form id="pair" class="panel pad space">
       <label>Baseline<select id="left">${options(ready)}</select></label>
       <label class="space">Compare with<select id="right">${options(rows)}</select></label>
-      <button class="primary space">Compare findings →</button></form>`:html`<p class="empty">You need two runs, including a finished baseline. <a href="#new">Start a check →</a></p>`}`);
+      <button class="primary space">Compare findings →</button>
+      <button type="button" class="space" id="compare-models" hidden>Compare models →</button>
+      <p id="model-note" class="note" hidden>Compare different local models on the same portal. Only shared graded attempts count.</p></form>`:html`<p class="empty">You need two runs, including a finished baseline. <a href="#new">Start a check →</a></p>`}`);
   if(!$("#pair"))return;
   $("#left").value=(ready.find(r=>r.pinned)||ready.at(-1)).id;
+  function modelChoice(){
+    const enabled=canCompareModels(byId($("#left").value),byId($("#right").value));
+    $("#compare-models").hidden=$("#model-note").hidden=!enabled;
+  }
+  $("#right").onchange=modelChoice;
+  $("#compare-models").onclick=()=>go("run/"+$("#right").value+"/"+$("#left").value+"/models");
   function peers(){
     const base=byId($("#left").value);
     put($("#right"),options(rows.filter(r=>r.id!==base.id&&r.kind===base.kind)));
-    $("#pair button").textContent=base.kind==="discovery"?"Compare discovery trials →":base.kind==="agent"?"Compare agent trials →":"Compare findings →";
+    modelChoice();
+    $("#pair button").textContent=["discovery","procurement"].includes(base.kind)?"Compare discovery trials →":base.kind==="agent"?"Compare agent trials →":"Compare findings →";
   }
   $("#left").onchange=peers;peers();
   form($("#pair"),()=>{
@@ -262,6 +396,7 @@ async function detail(id,baseline,my){
     </div>
     <div class="row"><span class="mut" id="context"></span>${row.imported?html`<span class="tag">Read-only CLI import</span>`:html`<button id="edit" class="link">Name or pin run</button>`}</div>
     <section class="status panel space" id="stats"></section><div id="warning"></div>
+    <div id="selection"></div><div id="publisher-scan"></div>
     <div class="tabs">${["Findings","Requests","Sample","Activity"].map(t=>html`<button data-tab="${t}">${t}</button>`)}
     <span class="right" id="tracking"></span></div>
     <div class="split" id="work"><div id="list" class="panel">
@@ -298,8 +433,37 @@ async function detail(id,baseline,my){
         const last=state.data?.run.state;
         state.data=data;state.seq=data.run.seq;
         if(last!==data.run.state){
-          if(last)$("#announce").textContent="Run "+data.run.state;
+          if(last)$("#announce").textContent=data.run.diagnostic?"Scan blocked":"Run "+data.run.state;
           setActions(data.run);
+          const sel=data.run.selection, meta=data.delta?.metadata;
+          if(sel)put($("#selection"),html`<section class="panel pad space selection">
+            <div class="row"><b>${sel.targeted?"Targeted scan":"Catalogue"} · ${sel.handles.length} handles${sel.limited?" · Partial":""}</b>
+            <a class="btn right" id="select-datasets" href="#new/${id}/select">Choose datasets →</a>
+            ${sel.targeted?html`<a class="btn" id="use-datasets" href="#agent/${id}">Generate targeted questions →</a>
+              <a class="btn" id="find-source" href="#find-source/${id}">Test source choice →</a>`:""}</div>
+            ${meta?html`<p class="sub">Bounded metadata differed for ${meta.changed} of ${meta.datasets} datasets. Modification time differed for ${meta.modified}. Rows, schema and URLs were not compared.</p>
+            <p class="note">${Object.entries(meta.fields).map(([key,n])=>label(key)+" "+n).join(" · ")}</p>`:""}
+            ${sel.targeted?html`<details><summary>Selection receipt · ${sel.items.length} datasets</summary>
+            <p class="note">Bounded metadata only · ${sel.version}. Name or pin this run to reuse the selection.</p>
+            ${sel.items.map(x=>html`<div class="chosen-item"><b class="wrap">${x.handle}</b>
+            <p class="mono">ID ${x.key}</p><p>Selected resources · ${x.selected.join(", ")||"None"}</p>
+            <p class="mono">Metadata · ${x.metadata}</p></div>`)}</details>`:""}</section>`);
+          const advice=data.run.publisher;
+          if(advice){
+            put($("#publisher-scan"),html`<details class="panel pad space publisher"><summary>Publisher optimization · Changes ${advice.actions.length} · Review flags ${advice.review?.length||0}</summary>
+              <p>${advice.message}</p>
+              ${[...advice.actions,...(advice.review||[])].map((x,i)=>html`<div class="pub-action"><div><span class="k">${i+1} / ${x.items?"Review":"Fix"} · ${x.check} · ${x.proof}</span>
+                <h3>${x.title}</h3><p>${x.action}</p>
+                ${x.items?html`<p class="mono">Affected records · ${x.items.map(n=>data.run.view.rows.find(f=>f.id===x.check).items[n-1].key).join(", ")}</p>`:""}
+              </div><button data-proof="${x.check}">Inspect finding →</button></div>`)}
+              </details>`);
+            for(const button of document.querySelectorAll("[data-proof]"))on(button,()=>{
+              $("#filter").value="";$("#layer").value="0";
+              Object.assign(state,{query:"",filter:"All",layer:0});
+              switchTab("Findings",button.dataset.proof);
+              $("#inspector").focus();
+            });
+          }
         }
         redraw();
       }
@@ -317,7 +481,7 @@ async function detail(id,baseline,my){
 function setActions(r){
   put($("#actions"),active(r)?html`<button id="stop">■ Stop run</button>`:html`
     <a class="btn" href="#new/${r.id}">Rerun</a>
-    ${r.state==="finished"?html`<a class="btn" href="#agent/${r.id}">Test with an agent</a>`:""}<button class="primary" id="report">Generate report</button>`);
+    ${r.state==="finished"&&!r.diagnostic?html`<a class="btn" href="#agent/${r.id}">Test with an agent</a>`:""}<button class="primary" id="report">Generate report</button>`);
   if(active(r)){
     $("#stop").disabled=r.state==="stopping";
     on($("#stop"),async()=>{await api("stop",{id:r.id});$("#stop").disabled=true});
@@ -346,15 +510,15 @@ function redraw(){
   const changes=delta?.changes||{}, changed=Object.values(changes).filter(x=>x.kind==="changed").length;
   const passed=rows.filter(f=>f.status==="pass").length, failed=rows.filter(f=>f.status==="fail").length;
   const age=live?Math.max(0,Math.floor((Date.now()-Date.parse(r.started))/1000)):r.elapsed;
-  put($("#state"),html`<span class="tag">${status(r.state)}</span>`);
+  put($("#state"),html`<span class="tag">${runStatus(r)}</span>`);
   put($("#context"),html`${v.platform?.toUpperCase()||"Portal checks"} · <span id="elapsed">${age===null?date(r.started):age+" s"}</span> · ${coverage(r)}`);
   const events=r.events, latest=events.at(-1);
-  put($("#stats"),html`${metric(live?"Current activity":"Outcome",live?(r.activity||latest?.text||"Starting…"):status(r.state))}
+  put($("#stats"),html`${metric(live?"Current activity":"Outcome",live?(r.activity||latest?.text||"Starting…"):runStatus(r))}
     ${metric("Requests sent",(v.requests||0)+" of "+r.settings.budget+" allowed")}
-    ${metric("Findings"+(live?" so far":""),html`<i>${passed} passed</i> · <span class="warn">${failed} failed</span>`)}
+    ${r.diagnostic?metric("Readiness","Unknown"):metric("Findings"+(live?" so far":""),html`<i>${passed} passed</i> · <span class="warn">${failed} failed</span>`)}
     ${before?metric("Versus baseline",delta?.paired?changed+" changed · "+delta.unchanged+" same":live?"Awaiting match":"Side by side"):""}
     ${metric("Sample coverage",sample?sample.found+" of "+sample.size+" located":"No sample")}`);
-  const notes=[r.error,...(delta?.notes||[])].filter(Boolean);
+  const notes=[r.error,r.diagnostic?.message,before?.diagnostic?"Baseline · "+before.diagnostic.message:"",...(delta?.notes||[])].filter(Boolean);
   if(v.waived || before?.view?.waived)notes.push("Includes API requests made despite robots rules.");
   if(before&&before.view.complete===false&&v.complete===false&&!live){
     for(const phrase of ["the first run is incomplete","the second run is incomplete"]){
@@ -362,7 +526,7 @@ function redraw(){
     }
     notes.push("Both runs have incomplete coverage");
   }
-  if(!live&&v.complete===false&&!before)notes.push("Some items were refused or untested. Inspect coverage below.");
+  if(!live&&!r.diagnostic&&v.complete===false&&!before)notes.push("Some items were refused or untested. Inspect coverage below.");
   if(before && delta?.paired){
     const count=Object.values(changes).filter(c=>c.kind==="coverage").length;
     if(count)notes.push(count+" coverage differences");
@@ -477,8 +641,8 @@ function inspector(x,r,before){
         ${items.map(i=>html`<details><summary class="wrap">${seen.has(i.key)&&seen.get(i.key).status!==i.status?label(seen.get(i.key).status)+" → ":""}${label(i.status)} · ${i.key}</summary>
         <p>${i.detail||i.reason||i.status}</p>${seen.has(i.key)?html`<p>Before · ${seen.get(i.key).detail||seen.get(i.key).status}</p>`:""}</details>`)}
         ${f.omitted?html`<p>${f.omitted} items omitted.</p>`:""}`:""}
-      ${f.id==="access.api-link"?html`<p class="callout">This check measures whether clients can discover the API from the home page. A separate agent test can measure whether a model follows the link.</p>`:""}
-      ${r.state==="finished"&&f.id?html`<a class="btn space" href="#agent/${r.id}/${f.id}">Test with an agent →</a>`:""}
+      ${f.id==="access.api-link"?html`<p class="callout">This check measures whether clients can discover the API from the checked page. A separate agent test can measure whether a model follows the link.</p>`:""}
+      ${r.state==="finished"&&!r.diagnostic&&f.id?html`<a class="btn space" href="#agent/${r.id}/${f.id}">Test with an agent →</a>`:""}
       ${f.id==="api.sql"?html`<p class="callout">The SQL check tests a one-row query. It does not measure whether a model chose this operation.</p>`:""}`;
   }else if(x.q){
     const q=x.q, matches=r.view.rows.filter(f=>f.requests.includes(q.seq));
@@ -527,9 +691,9 @@ function edit(r){
 }
 function reports(){
   const rows=index.reports.sort((a,b)=>b.created.localeCompare(a.created));
-  put(page,html`<h1>Reports</h1><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
+  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#impact">Publisher decision →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
     <div class="panel scroll space">${rows.length?html`<table><thead><tr><th>Generated</th><th>Source runs</th><th>Actions</th></tr></thead><tbody>
-      ${rows.map(r=>html`<tr><td>${r.created}</td><td>${r.sources.map(id=>byId(id)?html`<a href="#run/${id}">${short(id)} </a>`:short(id)+" ")}</td>
+      ${rows.map(r=>html`<tr><td>${r.created}</td><td>${r.sources.length>4?r.sources.length+" source tests":r.sources.map(id=>byId(id)?html`<a href="#run/${id}">${short(id)} </a>`:short(id)+" ")}</td>
       <td><div class="row"><button class="link" data-report="${r.id}">Open report</button><button class="link" data-delete="${r.id}">Delete</button></div></td></tr>`)}
       </tbody></table>`:html`<p class="empty">No reports saved. <a href="#runs">View runs →</a></p>`}</div>`);
   document.querySelectorAll("[data-report]").forEach(b=>on(b,()=>preview({id:b.dataset.report},true)));
@@ -577,7 +741,7 @@ async function preview(params,saved=false){
   on($("#md"),()=>download(result.markdown,"text/markdown","md"));
 }
 
-// A study recipe never carries grants, input paths, private prompts or launch consent.
+// Study recipes can contain operator text and target IDs. Grants and consent stay local.
 function planButton(anchor,request){
   const button=document.createElement("button");
   button.type="button";button.textContent="Study plan";button.className="study-open";
@@ -586,6 +750,7 @@ function planButton(anchor,request){
     const data=request();
     if(data)renderPlan(await api("studyPlan",data));
   });
+  return button;
 }
 function renderPlan({plan,preview}){
   const target=plan.steps.some(x=>["scan","questions"].includes(x.op));
@@ -593,13 +758,15 @@ function renderPlan({plan,preview}){
   show(html`<h2 id="dialog-title">Study plan</h2>
     <p class="note">Preview only. No requests were sent. This file excludes site grants, keys and consent.</p>
     ${preview?html`<div class="callout">${preview.bounds.map(b=>html`<p>Step ${b.step} · ${b.maximum?"up to ":""}${b.trials} trials</p>
+      ${plan.steps[b.step-1]?.op==="find-source"?kv("Source method",(plan.steps[b.step-1].method||"text")+" · "+b.protocol):""}
       <p class="note">Up to ${b.max_model_requests} model requests · ${b.reply_tokens} tokens per reply ·
-      ${b.synthetic?b.trial_seconds+" s per trial · "+b.call_seconds+" s per call":b.run_seconds+" s per run"}</p>`)}
+      ${b.model_seconds?b.model_seconds+" s model deadline":b.synthetic?b.trial_seconds+" s per trial · "+b.call_seconds+" s per call":b.run_seconds+" s per run"}</p>`)}
     ${kv("Model recipients",preview.recipients.join(", ")||"None")}
     ${kv("Targets",Object.keys(preview.targets).join(", "))}
     ${preview.changes.map(c=>html`<p>Step ${c.step} · Changes from ${short(c.baseline)}</p>
       ${Object.entries(c.fields).length?Object.entries(c.fields).map(([k,v])=>kv(label(k),String(v.before)+" → "+String(v.after))):"Same settings"}`)}
     </div>`:""}
+    ${plan.steps.some(x=>x.op==="find-source")?html`<p class="warn">Private plan · includes question and target resource ID. Share the report instead.</p>`:""}
     <pre class="study-json">${JSON.stringify(plan,null,2)}</pre>
     <div class="row"><button id="study-export" class="primary">Export study plan ↓</button>
     <button id="study-copy">Copy CLI command</button></div>

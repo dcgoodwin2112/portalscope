@@ -302,6 +302,7 @@ function saveSetup(r){
 function repeatPanel(r,before){
   const choices=sorted().filter(x=>x.kind==="agent"&&x.state==="finished"&&![r.id,before.id].includes(x.id)&&
     x.settings.url===before.settings.url&&x.settings.model===before.settings.model&&
+    (x.settings.scope_guide??false)===(before.settings.scope_guide??false)&&
     !!x.settings.aggregates===!!before.settings.aggregates&&x.settings.guidance===before.settings.guidance&&x.settings.evidence===before.settings.evidence&&
     ["selected","conditions","attempts","budget","interval","tokens","seconds"].every(k=>JSON.stringify(x.settings[k])===JSON.stringify(before.settings[k])));
   return html`<details class="space"><summary>Check variation with a repeat baseline</summary>

@@ -27,6 +27,231 @@ to stream progress. For a plain file, supply a fresh `--out` path.
 | Manage the store | `configure`, `edit`, `remove`, `report`, `saved-report`, `delete-report` |
 | Keep jobs running for attached clients | `worker` |
 
+`workspace questions --sample-seed N` and **Sampling options** in the
+dashboard select a repeatable question sample. Seed 0 preserves the
+historical default. Seeds 1 through 999999 affect both dataset selection
+and the ranking of generated questions. The study field is `sample_seed`.
+Existing plans that omit it retain their approvals. The
+[transfer comparison](../phases/procurement-transfer.md) uses seed 1,
+18 datasets and up to 20 questions per template on each local site.
+
+`workspace questions --per-template N` sets the maximum admitted per
+template from 1 through 20. It defaults to 5. The study field is
+`per_template`. A larger limit can represent more tables from the same
+sample and use more of the existing request budget. It changes neither
+the sample nor the trial selection limit. See the
+[annual-amendment study](../phases/annual-amendments.md) for an example.
+
+Compact question results include `data.run.skip_reasons`. Each count
+covers skipped candidates among up to 100 recorded exclusions. Multiple
+candidates can refer to one table. Unrecognized reasons count as `other`.
+For a full example of supplied numeric grading and paired reports see
+the [procurement study](../phases/procurement.md). Its checkout-only
+[view comparison](../phases/procurement-views.md) pairs business questions
+across table IDs after checking the wording and numeric keys. Workspace
+`compare --models` still compares the models on a single question set.
+
+### Targeted dataset selection
+
+A new workspace check records up to 500 validated handles returned by
+the existing catalogue listing. No extra request is made to fetch titles.
+In Observatory open **Choose datasets** on the completed check. Search
+available titles or handles and check the records you want. Choose resource
+IDs under a dataset if metadata is available, or enter known IDs. Review
+the ordered selection and launch. Open **Selection receipt** and use
+**Name or pin run** to keep a named collection. Choose **Generate targeted
+questions** to test those resources. A rerun with reuse retains the selected
+resource IDs. See the [equivalent CLI workflow](../src/opendata_agent_check/workspace/guide.md#target-specific-datasets).
+
+- A `scan` step accepts `datasets`, an ordered array of 1–20 distinct
+  strings of the form `HANDLE` or `HANDLE:ID,ID` with up to three IDs.
+  Supply public identifiers only. Omit `sample` or set it to the array
+  length. Do not combine explicit selection with `reuse`. CLI equivalents
+  are repeated `--dataset` arguments. A private export includes requested
+  handles and any explicit resource IDs. It excludes the catalogue.
+- A `questions` step accepts `use_selection: true` with `originRun` set
+  to a finished local targeted scan ID or `@scan` following an explicit
+  selection step or a targeted repeat. The option revalidates membership,
+  installation, package identity, resources and bounded metadata before
+  generating questions. A question file's seed governs template ranking. The saved
+  workspace settings identify targeted runs. Use `--per-template` to
+  adjust coverage. `view.coverage` records each selected resource even
+  if the table was ineligible or the template cap excluded it.
+- The private receipt includes the current list window, redacted titles
+  where available, resolved IDs, resource labels and field digests.
+  Partial listings are flagged. Selection requires positive membership
+  in that window. A missing handle, missing or ambiguous selected ID,
+  incomplete resource inventory or unreachable metadata stops the job.
+  A reused CKAN slug must still resolve to the same package ID.
+- `publisher-metadata/1` compares the adapter's bounded, redacted,
+  NFC-normalized title, description, licence and sorted resource records
+  (ID, title, format and media type). Leading and trailing whitespace
+  are ignored. A timestamp-only change is counted separately. Changes
+  beyond bounds, masked values, source URLs, schema and rows may be
+  invisible. Text is bounded before Unicode normalization. Equivalent
+  encodings near a cutoff may produce different excerpts. Treat a detected
+  difference as a reason to inspect the source. CKAN prefers the licence ID
+  when present. A matching fingerprint does not establish unchanged data
+  or portal-wide coverage.
+  Compare two completed targeted checks on the same installation with
+  the same ordered identities and selection for `delta.metadata`. Portable
+  reports show counts only. Keep workspace records private.
+
+### Independent source choice
+
+On a completed targeted check choose **Test source choice**. Select one
+resource as the hidden target. Include at least one plausible rival, such
+as the previous year's table. Ask a question for which the total number
+of rows in the target table is the correct answer. The operator verifies
+the business meaning, ambiguity and absence of hints. PortalScope checks
+the count. See the [CLI walkthrough](../src/opendata_agent_check/workspace/guide.md#test-independent-source-choice).
+
+The source-choice protocols admit 2–8 tables from two or more datasets.
+All must pass the existing bounded reader and the scan's identity and
+metadata checks. Each candidate must have distinct visible metadata.
+Review rejected labels for links, hidden characters or identifiers.
+A numeric mention equal to a candidate count can block even a legitimate
+question. Short IDs can also match ordinary words. Preflight reads are
+sequential and do not establish an atomic snapshot.
+
+1. A model starts with the site URL, business question and action rules.
+   `CATALOGUE` requests numbered cards containing the bounded
+   public dataset and table titles and a description excerpt. Card order
+   is independent of the target. There is no general browser or URL tool.
+2. A single `{"read":N}` reveals the verified count for that card.
+   `{"rows":N}` answers. Both require an unsigned integer and no other
+   properties. An early answer or a bare integer can earn factual credit.
+   Support requires a correct choice, target count delivery, the right
+   number and the specified format. Delivery cannot establish reasoning.
+3. The local model has three requests, 60 seconds per request, 180 seconds
+   for the model phase and 2,048 tokens per reply. There are no retries.
+   A failed request is ungraded. The first-card control needs no model.
+4. Private workspace results retain the cards, counts, target, order seed
+   and fingerprints. Integrity checks detect accidental edits. The local
+   model name cannot establish immutable weights. Comparison requires
+   the same selection, question, protocol, registered name, request settings,
+   and table snapshots. Order changes are flagged separately. Unmatched observations remain
+   inspectable. Neither one pair nor this control estimates publisher impact.
+
+### Repeated title comparisons
+
+The default shuffle remains `source-choice/1`. A positive `--rotation`
+selects `source-choice/2` and makes that one-based card the first in a
+cyclic order. The model request specifies temperature zero and seed 41.
+Servers may ignore these settings. Both versions use the same grading
+and request limits. A rotated group uses each starting position once
+in each of four blocks per pool. This balances positions, not all orders.
+
+Use [the operator guide](../src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
+to prepare a private `portalscope/impact/1` file. The `impact` command
+and Publisher decision page read saved evidence offline. A group pairs
+A1 with B1 and restored A2 with B2 at the same positions, alongside
+a disjoint unchanged pool. Only declared title substitutions are allowed
+in recorded fields. Missing or mismatched evidence blocks a decision.
+Inspect `data.assessment.groups` for issues, counts by block, positions
+gained or lost and recorded request and token usage. Partial usage can
+be incomplete. The reported threshold is exclusive. See the
+[decision rule and local results](../phases/repeated-source.md).
+
+A manifest describes operator-selected cohorts. It cannot establish
+complete enrolment, model identity beyond the saved configuration or
+causal attribution. The local experiment has a separate schedule audit.
+Saved reports omit the literal edit, private IDs and URLs. Keep the
+manifest private and document any publishable wording separately.
+
+The [catalogue qualification tools](catalogue-access.md) separately
+test text, functions and assisted access on fixed synthetic inputs.
+They do not change the workspace's source tests or historical grades.
+
+The [eight-dataset comparison](catalogue-eight.md) reads both local
+portals to derive eight in-memory views, then compares two read
+methods in a matched randomized study.
+
+### Procurement trials
+
+For [independent operation discovery](../phases/procurement-discovery.md),
+run `python -m tools.run_procurement_discovery` from the checkout with
+`PYTHONPATH=src:.` for a read-only preview on both registered local sites.
+Add `--run-local-models` for the 504-trial study. Export the complete
+matrix offline with `python -m tools.procurement_discovery_results`.
+The model gets a portal URL, a question and a read tool. The researcher
+registers the synthetic fixtures and verifies the answer keys separately.
+The projected catalogue, optional operation links and verified calculations
+are provided by PortalScope. This checkout experiment leaves the installed
+grant Discovery workflow unchanged.
+
+The [native publication study](../phases/procurement-native.md) adds
+a fourth condition and records both initial and final grades. Preview
+with `python -m tools.run_native_procurement` and add
+`--run-local-models` for the registered local matrix. Export with
+`python -m tools.native_procurement_results`. The separate
+`tools.publish_procurement --local dkan` or `--local ckan` module
+checks metadata by default. Only its explicit `--action publish` and
+`--action restore` modes write local synthetic metadata. The profile
+declares PortalScope operations. Execution still runs in the reader.
+
+The [receipt and payment study](../phases/procurement-receipts.md)
+uses that same publication. From the checkout preview with
+`python -m tools.run_procurement_receipts` and
+`python -m tools.run_payment_discovery`. Add `--run-local-models` to
+each to run the respective 384 and 128 local conversations. Then
+`python -m tools.procurement_receipt_results` verifies both matrices
+offline and exports the comparison. The extra payment operations are
+supplied by PortalScope. Neither command writes to a portal.
+
+The [grouped-answer comparison](../phases/grouped-payments.md) adds
+Alder and Linden and separately scores counts, JSON compliance and
+evidence. Preview with `python -m tools.run_grouped_payments`, add
+`--run-local-models` for 256 local conversations and export offline
+with `python -m tools.grouped_payment_results`. Only eligible grouped
+submissions can receive a second request. It has no tools.
+
+The [catalogue experiment](../phases/catalogue-payments.md) crosses
+verified dataset summaries with a repeated format instruction.
+`portalscope workspace payments` reads bundled measurements. Optional
+filters include `--model gemma|oss`, `--site dkan|ckan`,
+`--ledger birch|willow|alder|linden` and `--matched` for cases graded
+in all four conditions. The command supports attachment, JSON output
+and `--out`. It never starts a model. From the checkout, preview with
+`python -m tools.run_catalogue_payments`, add `--run-local-models` to
+run or resume and export with `python -m tools.catalogue_payment_results`.
+Ordinary grouped agent results expose `run.grouped` through `show`,
+including compact output. Unmeasured discovery and retry values are null.
+
+The [four-way study](../phases/procurement-scopes.md) separates API guidance
+from business rules. Use **Explain procurement scopes** in Agent tests or
+`--scope-guide` in `workspace trials`. The study field is `scope_guide: true`.
+Preview bounds and the recorded task section identify `procurement-scopes-v2`.
+The rules describe each scope on the assigned table. The model chooses the
+scope independently. The guide alone adds a setup verification read per
+table and appends the rules to fetch. With `--aggregates` the same rules
+appear in the operation description and the setup read is shared. With
+neither flag, fetch has its usual description. With only `--aggregates`,
+the original description remains available. Model comparisons require
+matching guide and operation settings.
+
+For the [glossary comparison](../phases/procurement-glossaries.md),
+choose **Brief glossary** under **Explain procurement scopes**, or use
+`--brief-scope-guide` alone. This selects `scope_guide: "brief"` with
+`procurement-scopes-brief-v1` in preview bounds and recorded tasks.
+This variant is fetch-only. Selecting it disables aggregate operations
+and clears consent. Use the original `--scope-guide` for the full rules.
+Both variants require registered local procurement questions.
+
+On the two registered synthetic procurement fixtures, use
+`workspace trials SOURCE --aggregates` with a local model and only
+supplied numeric question IDs listed under `procurementIds` in
+`workspace show SOURCE`. Check `bounds[].aggregate_tools` in the preview
+for `procurement-v1`. The model can still use fetch. Each verified count
+or signed sum uses one full, independently checked local table read,
+plus one setup read per distinct table. Operations are computed by
+PortalScope. See the [scope rules and comparison protocol](../phases/verified-procurement.md).
+The workspace journey records `calculation` (scope, operation, sorted
+synthetic IDs, result), `shown` and, for a submitted answer against a
+delivered result, `answerAgrees`. A match does not certify that the
+chosen scope answers the question. The existing grant menu and manual
+evidence options use separate selections.
+
 The default foreground command takes the same exclusive lease as the
 browser server. To share the store, launch `workspace worker` or opt in
 with `serve --attach-cli`. Use a short private path. The owner checks local
@@ -37,6 +262,449 @@ origins, certificates, imports and model IDs at owner launch. Clients use
 assessment records its source and time and never changes human reviews.
 An exported setup is inert. A preview digest detects changes and records
 the operator's choice when passed back. It does not authenticate a person.
+
+## Live payment discovery
+
+Use **Discovery → Payments & inspections** or the equivalent workspace operation
+`procurement`. This study requires the two small local model registrations
+or a selected subset and the corresponding local synthetic inventory.
+It does not seed the sites. In the prepared checkout, start the owner
+in one terminal and run the preview in another from the same checkout.
+
+```sh
+sh tools/serve_discovery.sh --workspace "$HOME/.portalscope/payments" --attach-cli
+```
+
+```sh
+payment_workspace() {
+  PYTHONPATH=src .venv/bin/python -m opendata_agent_check workspace \
+    --workspace "$HOME/.portalscope/payments" --attach "$@"
+}
+payment_workspace procurement --model gemma --model oss --site dkan --site ckan \
+  --rounds 4 --workers 4 --dry-run
+```
+
+Review the two local recipients and targets. With approval, replace
+`--dry-run` with `--consent DIGEST --detach` using the returned approval
+digest. Inspect `watch ID --jsonl`, `payments --id ID --matched` or
+`report ID --save --format html --out report.html` with the same function.
+Use `stop ID` to end a job and `repeat ID --dry-run` for a fresh comparison.
+The standalone CLI accepts the same study with explicit grants on each
+launch. A saved run can be read without the grants.
+
+Repeat `--model gemma|oss` and `--site dkan|ckan` to select participants.
+Choose ledgers within one inventory. The default group is
+`--ledger birch|willow|alder|linden`. The second group accepts
+`--ledger ash|elm|oak|spruce`. Repeat the option for each ledger.
+Choose `--catalogue links|titles|concise|summaries` (all by default).
+Omitting `--timing` selects both `original` and `late`. Use `continue`
+or `recover` by itself or pair either one with `late`. Use `combined`
+alone or with `continue`. Rounds and workers each
+default to one and accept 1–4. One model runs at a time. A trial allows
+360 seconds, 120 seconds per request, a 100,000-token reservation budget,
+4,096 tokens per response, 12 turns and 8 tool calls. The last request can
+exceed its reservation. PortalScope records the reported usage. It verifies
+the 20 resources before sending any questions. It calculates from verified
+rows. The late note accompanies the first grouped calculation, including
+a calculation on a different ledger. A format retry cannot use tools.
+
+`payments --id ID` uses the saved study filters described above. Matched
+cases require first and final grades for every selected condition on the
+same model, site, ledger and round. Baseline comparisons pair individual
+graded trials with the same condition and case. A correct JSON reply can
+lack supporting evidence. Check `supported`, `unsupported`, `exposed`
+and `failures` alongside the scores. `deliveryPairs` compares original
+with late within the chosen cohort when PortalScope sent the intended
+calculation in both graded trials. It also holds catalogue detail fixed.
+A written request counts as sent even if the model later times out. Unsupported counts valid final
+objects without the intended grouped result or source rows. No model text
+or submitted numbers are saved. The [experiment log](../phases/live-procurement.md)
+describes the controls and limitations.
+
+### Reading the operation path
+
+The [concise study](../phases/concise-payments.md) adds a catalogue-only
+description of the event and the unit of each row to the same 20 titles.
+PortalScope supplies this text from a fixed mapping. Dataset pages, menus
+and calculations stay unchanged. Four catalogues crossed with two
+timings give eight trials per model, site, ledger and round. A plan that
+omits the catalogue group includes the new option. Explicitly choose
+`links`, `titles` and `summaries` to reproduce the earlier matrix.
+
+Use **Operation selection** to see all selected timings combined, then
+inspect each condition. In `payments --id ID`, read `catalogues` for the
+combined counts, `conditions` for individual treatments, and `trials` for
+each ordered path. The same model, site, ledger and matched filters apply.
+Each group has an `operations` summary. The fields count trials once.
+
+- `offered` requires the exact half-year link for the requested ledger
+  in a dataset page sent to the provider. `selected` requires the model
+  to ask for that link in a later reply. Compute selection rate as
+  selected divided by offered. Zero offers leaves that rate undefined.
+- `dispatched` counts calls the reader started, even if verification
+  failed. A prior call or a limit may block dispatch. The trial's
+  `steps` show tool calls the solver processed, including refusals.
+  `firstChoice` counts the first dispatched calculation by category.
+- `delivered` on the parent group counts target results sent.
+  `operations.evidence` also includes sent rows for a qualifying dataset.
+  Divide it by starts for the evidence rate. `gaps` splits undelivered
+  trials into missed datasets, missing links, skipped links, blocked
+  dispatch and unsent results. Missing categories have count zero.
+
+### Testing neutral continuation
+
+Select **Unfamiliar ledgers** and **Test neutral continuation** in
+Discovery. Keep both conditions checked for the paired comparison.
+The equivalent preview on the prepared workspace is
+
+```sh
+payment_workspace procurement --model gemma --model oss --site dkan --site ckan \
+  --ledger ash --ledger elm --ledger oak --ledger spruce \
+  --timing late --timing continue --rounds 4 --workers 4 --dry-run
+```
+
+The second inventory exchanges eight raw and payment datasets while
+retaining twelve distractors. Both conditions receive identical initial
+instructions and the late note. An agent that submits an answer after
+seeing the catalogue or a dataset, before any accepted request for rows or
+a calculation, qualifies for one additional message with tools enabled.
+Refused calls do not disqualify a stop. The message gives no clue about the grade or next step. The usual
+request, turn, tool, time and token limits still apply. A provider
+failure cannot trigger the message. The separate tool-free format
+retry still requires a grouped result.
+
+In `payments --id ID`, a trial’s `stop` holds its early grade, turn,
+measured tokens so far, and whether a continuation was attempted and
+sent. It is null without such an answer. `first` is the grade before
+any format retry, after any continuation. `final` includes the retry.
+`continuation.neutral.stages` splits follow-ups by the furthest
+page reached. Use `after.evidence` and `newlyCorrect` to count outcomes
+after a sent message. `blockedCorrect` counts initially correct answers
+before an attempted but unsent message. `additionalTokens` includes subsequent tool use and
+format recovery. The comparison uses independent conversations.
+`continuation.pairs` requires both records for the model, portal, ledger,
+round and catalogue. The default includes errors. `selection` counts
+gains and losses only across `bothOffered` pairs. `--matched` first limits
+the study to complete graded cases across all selected conditions.
+See the [trial log](../phases/continuation-payments.md) for limitations.
+
+### Tool-name recovery
+
+For the same sites, models, ledgers and rounds, replace the timing options
+in the neutral comparison with `--timing late --timing recover`. Preview
+again before authorizing. In Discovery, choose **Test tool-name recovery**.
+Each pair uses the same late JSON note in separate conversations. Both
+allow the existing tool-free format correction. Neither prompts the agent
+after an early answer.
+
+A single invalid nonempty tool name can trigger one reminder. The reply
+must pass identity, structure, finish, identifier, argument decoding and
+credential checks. An empty name, multiple calls, a valid but unknown
+tool name or a tool-free retry cannot trigger it. PortalScope discards
+the entire rejected reply. It sends a fixed message with the original
+history and definitions, using the same budgets. A new call must still
+pass the reader's schema and link checks. Ordinary tool use can continue.
+
+Use **All starts**. Under **Show**, choose **Reminder attempted** to
+inspect rejected requests across conditions. The `recovery` summary in
+`payments --id ID` and `show ID --compact` includes these measurements.
+
+- `control` and `treatment` count all starts in each arm. `invalid` counts
+  trials with a name failure before a reminder or format retry, including
+  ineligible name errors. `terminalNames` counts trials ending on a name
+  failure. A repeated error can count in both.
+- `beforeCorrect` counts correct JSON in the treatment without a reminder.
+  `after` covers trials with a written reminder, including failures.
+  `supported` requires correct JSON and delivered evidence. `newSelection`
+  and `newEvidence` exclude steps already reached on the rejected request.
+  `viaFormat` counts successes that used the separate format retry.
+- `pairs` matches model, site, ledger, round and catalogue. Gains and
+  losses compare independent starts. `--matched` removes cases with any
+  incomplete trial and can hide the failures this experiment measures.
+- A treatment trial's `recovery` is null or records the original rejection,
+  request number, reminder reservation and delivery, measured and estimated
+  cost through rejection and the format retry estimate. `extraRequests`,
+  `extraTokens` and `extraEstimated` cover the rest of those conversations,
+  including format retries. `first` is the answer before format correction.
+  The [study notes](../phases/payment-tool-recovery.md) explain the limits.
+
+### Combining the two follow-ups
+
+Use **Add recovery to neutral continuation** or preview a paired run
+with the same registered local models and targets.
+
+```sh
+portalscope workspace --workspace "$WORKSPACE" --attach procurement \
+  --model gemma --model oss --site dkan --site ckan \
+  --ledger ash --ledger elm --ledger oak --ledger spruce \
+  --timing continue --timing combined --rounds 4 --workers 4 --dry-run
+```
+
+The preview covers 512 starts, 256 in each condition. Follow the same
+consent procedure as for other live payments. Both conditions send the
+same late JSON note and can continue once after an early answer. Only
+`combined` can request a fresh call after a rejected name. Either
+follow-up may come first. Each consumes the existing request, token
+and time allowances. A separate format correction remains tool-free.
+
+Use `payments --id ID` or `show ID --compact`. The `recovery` comparison
+now pairs continuation alone with the combined policy at fixed model,
+portal, ledger, round and catalogue. In `recovery.sequence`, `control`
+and `treatment` each describe their own recorded starts.
+
+- `early` counts qualifying early replies, `continued` counts written
+  continuations, `blocked` counts unsent attempts and `blockedCorrect`
+  identifies any correct answers before those blocked attempts.
+  `gained` and `lost` compare early and final JSON correctness only
+  after written continuations. `reached` counts subsequent evidence.
+- `order` partitions trials by messages actually sent. The keys are
+  `none`, `stop`, `recovery`, `stop-recovery` and `recovery-stop`.
+  Missing keys count as zero. A trial with both messages can appear
+  in both outcome summaries. Use **Both messages sent** and **Lost a
+  correct early answer** under **Show** to inspect the paths.
+- `total` counts each request after the first follow-up once. `costs`
+  assigns it to the latest message, with a separate bucket for subsequent
+  tool-free format retries. `recovery.extraTokens` and related fields
+  already overlap these totals. Do not sum them. Trial `charges` records
+  each reservation, delivery and measured or estimated charge. An
+  unwritten last request costs zero.
+- `--matched` excludes incomplete cases. Use all starts to include
+  terminal rejections. Interpret independent arm differences alongside
+  the number of within-conversation conversions. See the
+  [combined study](../phases/combined-payments.md).
+
+### Diagnosing reply failures
+
+Use **All starts** in Discovery and choose **Malformed replies** or
+**Refused calls** under **Show** to inspect every condition within the
+current model, portal and ledger filters. Choose a condition again to
+return to that condition. The matched filter removes incomplete cases.
+A missing measurement on an older run is different from a zero count.
+
+`payments --id ID` returns `diagnostics` for the active sample, each
+catalogue and each condition. The compact run summary covers all starts.
+The `failures` breakdown covers terminal malformed replies. It distinguishes
+unreadable or ambiguous envelopes, malformed message structure, provider
+validation, unsupported finish reasons, tool finishes with no calls
+(with or without nonblank text), and calls during tool-free retries.
+The `phases` counts use the last intervention actually sent, with format
+retry taking precedence over continuation or tool-name recovery. Identity mismatches remain
+a separate model error. These codes describe the observed response.
+They do not establish whether the model or serving software caused it.
+
+A refused call is a recoverable event. `refusedCalls` counts events,
+`refusedTrials` counts affected starts and `correctAfterRefusal` counts
+those that ended with correct JSON. Trial `refusals` align in order
+with refused steps. Codes distinguish unknown tools, unusable argument
+objects, schema errors and unavailable links. A trial can contain a
+refusal and later end with a malformed reply. The terminal `fault` is
+null unless the final reason is malformed. `diagnosticLabels` provides
+the display text. No reply, tool parameters or provider error text are
+stored. See the [diagnostic study](../phases/payment-diagnostics.md).
+
+Live payment and inspection studies use `payment-discovery/9`. This adds
+the coordinated title and summary profile. Version 8 added
+inspection years and documentation delivery records. Version 7 added verified
+publisher profiles and preserved unresolved trial assignments
+for partial runs. Version 6 added the combined
+policy and per-request accounting to continuation and combined trials.
+Version 5 introduced optional tool-name recovery. The initial version 4
+study grouped provider validation failures together. Version 4.1
+distinguishes invalid content type or size, excessive call counts, invalid
+call identifiers, empty or invalid tool names, and invalid argument
+values. The generic label covers remaining validation failures.
+The report appendix lists each affected trial once. Version 3 retains
+early-stop measurements without these diagnostics. Version 2 retains
+operation measurements and version 1 retains answer and delivery
+measurements. Versions 1 and 2 have no early-stop measurements.
+
+### Independent discovery and native metadata
+
+For live payment studies, use the **First pass** panel or the `readiness`
+object in `payments --id ID` and `show ID --compact`. It includes every
+recorded start, with unresolved batch assignments counted as unknown in
+versions 7 through 9. Condition rows use settled trials. Select **Matched only** to
+exclude any case missing a grade in a selected condition. This can hide
+failures. Compare the all-start results first.
+
+- `evidence` counts target rows or half-year counts sent before any neutral
+  continuation, tool-name reminder or format retry. A selected link alone
+  is insufficient. The first pass retains the configured tools and any
+  late note. This measures discovery within PortalScope's reader.
+- `facts`, `wrong` and `unknown` distinguish verified counts, contradictions
+  and missing or ungradable answers. `compliant` checks the JSON contract
+  independently. `supportedFacts` requires evidence. `supported` requires
+  evidence, correct counts and valid JSON on the first pass.
+- `final` counts supported successes at the end. `assisted` counts those
+  reached with help. `routes` partitions final successes into direct,
+  format only, continuation, reminder or both messages. The last three
+  may also include format correction. `observations` follows trial order.
+  The original `first` field still means before a tool-free format retry.
+
+**Compare publisher changes.** Choose **Unfamiliar ledgers → Study
+condition** in Payments & inspections. Select the baseline or a single registered
+profile. The workspace only reads. Each study checks all 20 public
+datasets and their contents, uses the verified native titles and
+descriptions in the catalogue and verifies dataset metadata again on
+access. A mismatch stops the study. The question, link order, calculation
+menu and follow-ups stay fixed.
+
+```sh
+portalscope workspace --workspace "$WORKSPACE" --attach procurement \
+  --model gemma --model oss --site dkan --site ckan \
+  --ledger ash --ledger elm --ledger oak --ledger spruce \
+  --catalogue published --timing combined --rounds 4 --workers 4 --dry-run
+```
+
+Check the preview, then use the authorized consent procedure above.
+The alternatives to `published` are `specific` (titles), `coverage`
+(description of scope and unit), `reference` (documentation of the
+PortalScope calculation in the description), `bundle` (all three),
+`optimized` (specific titles plus short summaries, without a calculation note)
+and `named` (insert the ledger name into four repeated descriptions).
+These are experiments. The profile names make no claim about performance.
+Only the eight synthetic records in this inventory vary. These are
+separate runs. Use `compare BEFORE AFTER --compact` or
+`report AFTER --baseline BEFORE --save` to match the model, portal,
+ledger and round across profiles. `delta.readiness` includes errors
+and breaks down gains and losses by model and portal. The older graded
+delta excludes incomplete trials and checks correct JSON alone.
+
+### Publisher optimization
+
+Open **Publisher optimization** on a completed check or run
+`portalscope workspace --workspace "$WORKSPACE" optimize RUN_ID`.
+For DKAN and CKAN checks, inspect the failed checks and their affected
+items. Access comes before catalogue and field edits. Refused and
+untested items are excluded from failure counts. Scans cannot measure
+model performance. Repeat with `scan URL --baseline RUN_ID --reuse`
+and compare the same sample after editing.
+
+New scans also review missing titles and repeated titles or descriptions
+in readable records. The `catalogue.description` pass/fail status still
+measures presence. Review flags compare case-folded adapter text
+(bounded to 200 characters for titles and 2,000 for descriptions).
+Truncation and shared boilerplate can create matches. Confirm in the
+source. Flags include all members of a repeated group. The returned
+item numbers are one-based positions in that check. Confirm the edited
+datasets are in the sample before using a repeat check to assess the edit.
+Earlier scans
+without `publisher_sample` have no such observations. Reports include
+controlled suggestions and counts. Dataset text stays out of the report.
+
+For the registered local samples, run `published` or `inspections`
+with the combined policy. Open the resulting study to review files
+ranked by missed evidence, then by unsupported answers after evidence.
+Proposals show the complete publication, even when testing fewer files.
+Review both the ledger and its payment view on both sites. A description
+maps to DKAN `description` or CKAN `notes`. These are predefined edits
+to known synthetic records. A finished baseline can propose a change even
+when it has no misses. A proposal is a hypothesis.
+
+| Baseline | Candidate | Fields changed |
+|---|---|---|
+| `published` | `specific` | Eight titles |
+| `published` | `named` | Four ledger descriptions, titles and payment views unchanged |
+| `published` | `optimized` | Eight titles and eight descriptions |
+| `specific` | `optimized` | Eight descriptions with titles held fixed |
+| `inspections` | `descriptive` | Three inspection titles |
+
+Choose **Set up matched retest** or export the selected step. Use the
+same configured workspace with its portal and model grants. For example,
+on an attached local workspace with a finished `published` baseline, use
+
+```sh
+portalscope workspace --workspace "$WORKSPACE" --attach optimize "$BEFORE"
+portalscope workspace --workspace "$WORKSPACE" --attach optimize "$BEFORE" \
+  --candidate specific --out candidate.json
+portalscope workspace --workspace "$WORKSPACE" --attach plan candidate.json
+```
+
+Check the plan, recipients and bounds. Export and preview never change
+the portal or call a model. Only an authorized local operator should
+hold the chosen profile on both disposable sites using the fixture
+maintenance procedure below. Restore any preceding profile first.
+After authorization, run the study with the reviewed digest.
+
+```sh
+portalscope workspace --workspace "$WORKSPACE" --attach run candidate.json \
+  --approve "$DIGEST" --consent "$DIGEST"
+portalscope workspace --workspace "$WORKSPACE" --attach compare "$BEFORE" "$AFTER" --compact
+portalscope workspace --workspace "$WORKSPACE" --attach report "$AFTER" --baseline "$BEFORE" --save
+```
+
+Restore after completion. `show` includes `run.publisher` and `compare`
+adds `delta.publisher` for supported studies. A matched verdict requires
+a registered contrast, completed current-protocol runs, identical ordered
+model, site and file selections, rounds, workers and timing, and every
+planned start. A descriptive overlap can still appear on other comparisons.
+Higher and lower indicate the direction of observed count changes in
+independent evidence, supported first answers and supported final answers.
+Mixed means both directions occurred. Inspect individual model and site
+counts for regressions. These labels carry no statistical confidence claim.
+
+### Inspection titles and documentation placement
+
+Under **Discovery → Payments & inspections**, choose one inventory and
+study condition per run. Both use the combined policy. In the CLI, keep
+the model, site, timing, worker and round flags from the previous example.
+
+**Facility inspections · title test** uses three public synthetic files
+within the 19-entry sample catalogue. For example, preview the original
+titles with the following command.
+
+```sh
+portalscope workspace --workspace "$WORKSPACE" --attach procurement \
+  --model gemma --model oss --site dkan --site ckan \
+  --ledger 2023 --ledger 2024 --ledger 2025 \
+  --catalogue inspections --timing combined --rounds 4 --workers 4 --dry-run
+```
+
+Repeat with `descriptive` while that title profile is published.
+The originals already name the subject. The longer titles identify the
+visit, date and result categories. The agent counts exact Fail visits
+in January–June and July–December of each file year by inspection date.
+The reader verifies every page against the seeded files, offers compact
+date and result rows and three calculations for each inspection file.
+The other 16 entries offer metadata only. These are calendar halves,
+independent of the fiscal-year label in the native metadata.
+
+**Payments · documentation placement** uses `ash`, `elm`, `oak` and
+`spruce` as in the previous payment example. Hold the native `reference`
+profile throughout. Supply one of the following values to `--catalogue`.
+PortalScope controls where the verified note appears in the reader.
+
+| Value | What reaches the agent |
+|---|---|
+| `silent` | Original text with the calculation note removed |
+| `listing` | Calculation note in the catalogue only |
+| `detail` | Calculation note in the opened dataset description only |
+| `beside` | Same note beside the calculations in the opened dataset |
+| `length` | Neutral catalogue text matched by character count |
+| `twice` | Calculation note in both catalogue and dataset description |
+
+The dataset and menu share one response. Moving the note changes its
+position and context, without an extra call. No new portal API is installed.
+The neutral text can tokenize differently. In `payments --id ID`, `placement`
+counts trials sent each note before assistance, including openings of
+other study ledgers. Counts can overlap. They establish delivery only.
+Use `readiness` over all starts for the outcome and compare within each
+inventory and study family. Version 8 saves the delivery location on
+sent steps. Previous studies remain readable.
+
+**Local fixture maintenance.** Only an authorized operator of the two
+disposable development sites should change publication. From the checkout
+with its virtual environment active, use `python -m tools.publisher_profiles
+specific` for a read-only check. Add `--action hold` to publish the
+registered change to both sites while a separate terminal or browser runs
+a study. Wait for completion, then press Return and verify the restoration
+message. The tool checks the local Docker projects, exact identities,
+ownership, current metadata, same-resource pins and rows. It refuses
+unexpected starting values. If the host exits during a test, first verify
+that no study or publisher is active, then use the same profile with
+`--action restore`. Investigate any unexpected state before continuing.
+Restoration resets the dataset text. Native revision history and update
+times can persist. Never point this helper at production sites.
 
 ## Live workspace
 
@@ -1001,7 +1669,13 @@ Markdown or script-free HTML. A partial run can produce a partial record
 only. Reports include run IDs, platform where known, counts, limitations,
 check identifiers and request numbers. They omit site addresses, user
 run labels, raw summaries, sample identifiers, traces and headers.
-Agent reports include the public author, source and review date. Review
+Single-agent and portal-change reports include the public author, source
+and review date. **Compare models** counts matched attempts by grading
+source and omits individual author and source labels. Choose two finished
+agent tests with different local models and matching conditions. The
+dashboard and `workspace compare A B --models` share the same matching
+rules. See the [operator guide](../src/opendata_agent_check/workspace/guide.md#compare-two-local-models-offline).
+A scan that recorded no HTTP response has a diagnostic report only. Review
 the report before sharing. The CLI files and workspace remain private.
 
 Use **Name or pin run** to remove an inactive local run and its standard

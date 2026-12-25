@@ -281,3 +281,52 @@ needs live model authorization for a future performance comparison.
   Use exclusive access for deletion. The short-path constraint comes
   from the operating system’s Unix socket limit. The local checks do
   not cover hosted providers, live inference or a release deployment.
+
+## Operator acceptance follow-up
+
+18 December 2026 · Codex implementation · Local verification
+
+Four independent sessions, one per operator and portal, completed the
+same task on local DKAN and CKAN. Codex and Claude Code each generated
+questions, ran Gemma 4 E2B and GPT-OSS 20B and produced reports. Two
+initial Codex scans recorded no HTTP response. The subsequent scans
+reached both sites. The historical data remains unchanged.
+
+| Operator need | Implementation | Regression tests |
+|---|---|---|
+| Compare two models without claiming the portal changed | Explicit workspace model mode, paired counts by method and key source, saved HTML and Markdown | `Terminal.test_models`, `Terminal.test_model_keys` |
+| Detect a scan that never reached HTTP | Derive a diagnostic from recorded attempts, stop the study, preserve inspection | `Terminal.test_blocked` |
+| Keep full evidence out of routine agent transcripts | Project a compact response at the owner for local and attached calls | `Terminal.test_compact`, `Terminal.test_discovery` |
+
+Replay used copies of the four stores and verified model scores against
+all 32 original trials. Each model completed eight direct and eight
+guided attempts. Both answered all guided attempts correctly. GPT-OSS
+answered one direct attempt correctly and Gemma answered none. These
+are repeated observations on the same small grant sample. They provide
+a regression check for the comparison and report, without establishing
+relative performance on other data.
+
+### Follow-up verification
+
+- Independent plan review covered model identity and configuration,
+  scan evidence and the owner socket. Independent security review
+  found that a reply without an answer can be malformed or an explicit
+  decline. It also identified missing key provenance. The fixes preserve
+  those distinctions and exclude manual work from paired scores.
+- A fresh audit distinguished all-attempt and paired declines, and
+  reproduced changing portal instructions under the same source label.
+  The regression in `Terminal.test_portal_guidance_comparison` exercises
+  two different DKAN guidance texts. The report and dashboard warn
+  that the recorded source does not prove the content stayed fixed.
+- 2,003 tests passed. The affected mutation check against `bd4695c`
+  detected all 230 changes including nine new cases. The full repository
+  mutation pass remains a pre-merge check.
+- Clean wheel checks passed on both loopback fixtures, including
+  attachment, saved reports, MCP, scripted tasks and validation. The
+  installed CLI regenerated all four comparison reports from copies,
+  reopened them byte for byte, detected both unreachable scans, and
+  reduced comparison data from roughly 32 KB to 2 KB per session.
+- Chrome exercised keyboard selection, switching comparison modes,
+  report preview, save and reopen, and blocked scans with reduced motion
+  at 1280 × 720 and 375 × 820. No browser errors or page overflow.
+  No live model calls or new external portal requests were needed.
