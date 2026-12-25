@@ -59,6 +59,30 @@ def options(argv):
     add("save-evaluation", "baseline", "name")
     add("evaluate", "id").description = "Review with --dry-run, then pass --request-id and --approve. Models also require --consent."
     add("retire-evaluation", "id").add_argument("--confirm", required=True)
+    from ..publication import FORMATS
+    cmd = add("suitability", "id")
+    cmd.description = "Check selected resources in a finished scan offline. Choose one or more requirements."
+    cmd.add_argument("--baseline", help="Earlier scan of the same portal and resource selection.")
+    cmd.add_argument("--dataset", help="Limit to a sampled catalogue handle.")
+    cmd.add_argument("--profile", help="Saved suitability profile ID. Omit inline requirements.")
+    add("profiles").description = "List private suitability profiles and requirements."
+    add("delete-profile", "id").add_argument("--confirm", required=True, help="Repeat the exact profile ID.")
+    save_profile = add("save-profile", "name")
+    save_profile.description = "Save requirements without a dataset, site or scan."
+    for target in (cmd, save_profile):
+        target.add_argument("--format", choices=sorted(FORMATS), help="Declared file type.")
+        target.add_argument("--access", choices=("api", "download", "both"))
+        target.add_argument("--max-age", type=int, dest="age", help="Maximum resource age in UTC days at scan time.")
+        target.add_argument("--max-interval", type=int, dest="interval", help="Maximum declared days between updates.")
+        target.add_argument("--current", action="store_const", const="current", dest="status")
+        for name in ("subject", "area", "grain"):
+            target.add_argument("--"+name, help="Exact public resource label, ignoring case.")
+    cmd.add_argument("--save", action="store_true", help="Save a summary in Reports without private labels.")
+    cmd = add("performance", "repeat")
+    cmd.description = "Connect a named agent repeat to a matched targeted rescan offline."
+    cmd.add_argument("--scan", required=True, help="Later scan that reused the original targeted selection.")
+    cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
+    cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
     cmd = add("regression", "id")
     cmd.description = "Check a finished named repeat offline against its fixed baseline. Use --workspace DIR and, for an attached owner, --attach."
     cmd.add_argument("--min-coverage", type=int, required=True, help="Minimum matched percent per method (1–100).")
@@ -158,6 +182,11 @@ def options(argv):
     cmd.add_argument("--format", choices=("html", "markdown"), default="markdown")
     management.register(add)
     parsed = p.parse_args(remaining)
+    if parsed.op in ("suitability","save-profile"):
+        fields = ("format", "access", "age", "interval", "status", "subject", "area", "grain")
+        parsed.requirements = {k:vars(parsed)[k] for k in fields if vars(parsed)[k] is not None}
+        if parsed.op == "suitability" and parsed.profile is not None and parsed.requirements:
+            raise Problem("Use --profile without inline requirements.")
     if parsed.op == "capabilities":
         parsed.operations = sorted(commands.choices)
     if shared.compact and (shared.dry_run or parsed.op not in COMPACT):
@@ -326,6 +355,16 @@ def dispatch(api, a, emit):
         return api.actions["saveEvaluation"](baseline=a.baseline, name=a.name)
     if a.op == "retire-evaluation":
         return api.actions["retireEvaluation"](id=a.id, confirm=a.confirm)
+    if a.op == "profiles":
+        return api.actions["profiles"]()
+    if a.op == "delete-profile":
+        return api.actions["deleteProfile"](id=a.id, confirm=a.confirm)
+    if a.op == "save-profile":
+        return api.actions["saveProfile"](name=a.name, requirements=a.requirements)
+    if a.op == "suitability":
+        return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
+    if a.op == "performance":
+        return api.performance(a.repeat, a.scan, a.profile, a.save)
     if a.op == "regression":
         return dict(api.regression(a.id, a.min_coverage, a.max_losses, a.save), gate=a.gate)
     if a.op == "evaluate":

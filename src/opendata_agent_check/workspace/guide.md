@@ -94,6 +94,215 @@ a fresh request ID. Avoid inferring a portal defect from this attempt.
 A refusal with an HTTP status, partial findings, or an imported check
 without a request log cannot establish this failure.
 
+## Check dataset suitability
+
+In a completed readiness scan choose **Check suitability**. Set the
+conditions a user actually needs. The initial example asks for CSV and
+a successful Data API query. Select a dataset to narrow the results.
+Expand a resource for the expected value, observation, evidence field
+and suggested publisher action. Changing conditions clears the previous
+result. Save an aggregate report from the results panel.
+
+The CLI uses the same operation. With RUN_ID set to the workspace
+scan ID, try each requirement separately or combine them.
+
+```sh
+ps_work suitability "$RUN_ID" --format csv --access api
+ps_work suitability "$RUN_ID" --max-age 30 --max-interval 7 --current
+ps_work suitability "$RUN_ID" --subject Housing --area Toronto --grain Building --save
+```
+
+Use `--dataset HANDLE` for one sampled handle. For a running workspace
+started with `--attach-cli`, use `--attach` and the same directory without
+repeating local grants. No portal or model calls are made. Legacy
+recordings and imported checks need a fresh workspace scan. Review
+the request budget before starting one.
+
+Read `data.resources` privately. Each selected condition on one resource
+must be supported for a match. A contradiction overrides unknown evidence.
+A declared retirement always conflicts. Unidentified resources, additional
+skipped distributions and unread datasets are reported separately.
+Zero checked means no conclusion. Results cover the scan selection only.
+Do not interpret these counts as an overall readiness or accuracy score.
+
+* `--access api` uses the scan's DataStore result. `download` checks
+  HTTP success and `both` requires both on the same resource. A successful
+  HTTP response cannot verify file contents. A refused or untested probe
+  is unknown. The readiness scan checks at most one download per dataset.
+* `--format` compares recognized format and media type declarations.
+  Conflicting known types fail. Missing or unrecognized evidence stays
+  unknown. Use `suitability --help` for supported types.
+* `--max-age` uses UTC calendar days at scan start from resource
+  `last_modified` (CKAN) or distribution `modified` (DKAN). Date-only
+  values are calendar dates. Future values and timestamps without an
+  offset are unknown. Dataset metadata edits do not count.
+* `--max-interval` checks resource `accrualPeriodicity` for a fixed
+  number of days, daily or weekly. A monthly observation series says
+  nothing about its publication schedule.
+* `--current` requires an explicit publication status. A standard CKAN
+  lifecycle state of active alone cannot prove currency. Retirement on
+  either dataset or resource takes precedence.
+* Subject, area and grain compare short public resource fields `subject`,
+  `spatial` and `row_grain` ignoring case. These optional fields may be
+  unavailable on a portal. No interpretation of titles or descriptions
+  is attempted. An unequal label is a literal conflict, not a semantic
+  determination.
+
+Use public labels only. The JSON output contains private operator detail.
+With `--save`, export the aggregate snapshot using
+`ps_work saved-report "$REPORT_ID" --format html --out suitability.html`
+with REPORT_ID from `data.report_id`. Counts may describe small groups.
+Review them before sharing.
+
+### Save and reuse requirements
+
+Open **Check suitability** on a completed scan. Choose requirements and
+select **Save as profile**. Give the profile a short name. On any other
+scan in this workspace, select the saved profile to run the check offline.
+Changing requirements makes a custom copy. Changing the dataset or
+baseline keeps the profile selected. Use **Save as profile** with a new
+name to keep a variation. Reload the page to see another client's saves.
+
+```sh
+ps_work save-profile "Weekly releases" --format csv --access api --max-age 7
+ps_work profiles
+ps_work suitability "$RUN_ID" --profile "$PROFILE_ID"
+ps_work suitability "$AFTER" --baseline "$BEFORE" --profile "$PROFILE_ID" --save
+```
+
+Set PROFILE_ID to the returned `data.id`. The private list includes IDs,
+names and requirements. `save-profile` accepts all inline requirement
+options from `suitability`. With `--profile`, leave out inline conditions.
+You can still use `--dataset`, `--baseline` and `--save`. For a running
+workspace launched with `--attach-cli`, add `--attach` to each command.
+The report omits the profile name, ID and free text. Review the counts
+and public conditions before sharing. Keep detailed CLI output private.
+
+Profiles store only requirements. Choose the site, scan and dataset
+separately. Resource age is measured at each scan's UTC date. A text match
+uses the portal's explicit label and cannot establish semantic equivalence
+across sites. Use **Prepare agent questions** to investigate accuracy
+separately. Only the scan context carries over. Question generation
+contacts the portal. Review the selected datasets before starting it.
+
+The private library holds up to 64 profiles. Names are unique ignoring
+case, repeated spaces and compatible Unicode spellings. Use short public
+labels without secrets or personal data. To remove a profile, check the
+name and ID, then confirm **Delete** or use the exact ID twice.
+
+```sh
+ps_work delete-profile "$PROFILE_ID" --confirm "$PROFILE_ID"
+```
+
+Existing reports remain available. A new profile with the same name
+gets a different ID. Refresh after deletion in another client. If profile
+validation fails, keep using inline conditions. Close the workspace and
+restore its private `.suitability-profiles.json` from a known good backup
+with owner-only permissions. Preserve the original for recovery.
+
+### Verify a publisher change
+
+In **Publisher fixes**, open **Verify a fix against resource requirements**.
+Check the conditions you care about. After editing the portal externally,
+choose **Review retest settings**. Keep sample reuse on. Starting a repeat
+contacts the portal. Open **Check suitability** on the completed repeat
+in the same tab to apply your conditions once. After a reload, re-enter
+your requirements. To use two existing scans offline, open the later
+scan and choose the earlier one in the comparison selector.
+
+For the CLI, set BEFORE to the earlier workspace ID. Review the next
+steps with the same workspace and site grants as the original scan.
+
+```sh
+ps_work optimize "$BEFORE"
+ps_work scan "$SITE" --baseline "$BEFORE" --reuse --dry-run
+```
+
+For an authorized retest run the scan without `--dry-run`. Use the same
+budget and interval as before. Set AFTER to the finished repeat ID.
+With both scans saved, the following step works entirely offline.
+
+```sh
+ps_work suitability "$AFTER" --baseline "$BEFORE" --format csv --access api --save
+```
+
+Both scans must cover the same installation and complete, identifiable
+selection of dataset and resource IDs. The baseline must start earlier
+than the repeat. A renamed CKAN package can match by ID. Use the later
+handle with `--dataset`. Replaced resources need a new baseline.
+
+Read `data.comparison.changes` for resource totals and `fields` inside
+that comparison for individual requirements. Each resource and requested
+condition has a previous observation or state in `before`.
+
+| Change | Earlier → later |
+|---|---|
+| resolved | Conflict → match |
+| verified | Unknown → match |
+| regressed | Match → conflict |
+| lostEvidence | Match → unknown |
+| newConflict | Unknown → conflict |
+| unresolved | Conflict → unknown |
+| unchanged | Same classification, possibly different observations |
+
+Review publication warnings too. Missing status cannot prove currency.
+Age changes as time passes and access probes can vary independently of
+edits. The comparison measures observed suitability for these requirements.
+It does not establish which edit caused a change or how an agent would answer.
+
+## Compare suitability and answers
+
+To see how agents answered on the resources you checked, start with a
+**targeted** scan. Save a requirements profile. Generate questions with
+**Use the exact datasets and resources**, run the baseline with your
+approved settings, then save it as a named evaluation. Rescan the original
+selection before repeating that evaluation. Let each run finish before
+starting the next. Ties at one-second precision cannot establish order.
+
+In **Evaluations**, open the saved evaluation and select **Compare
+suitability and answers**. Choose the profile, rescan and finished repeat.
+Select **Compare**. You can also start from a paired suitability check.
+The comparison covers the entire selection even if the scan view was
+filtered to one dataset. Expand a resource to see each question, field and
+paired score. For verified minimum and maximum questions, expand **Target
+row evidence by attempt**. A measured row and value can accompany a wrong
+answer. A missing observation cannot establish absence. Inspect the individual answers before attributing a change.
+
+For the same sequence from the CLI, see the targeted scan example below
+and [named evaluations](#named-evaluations). For an authorized site, start
+with `scan "$SITE" --dataset "$HANDLE:$RESOURCE"` and generate with
+`questions "$SITE" --origin-run "$SCAN" --use-selection`. Save the
+finished baseline trial with `save-evaluation "$TRIAL" "Grant checks"`.
+Use `scan "$SITE" --baseline "$SCAN" --reuse` for the rescan. Preview
+and launch the evaluation under the usual model consent rules.
+
+The following comparison is offline. REPEAT is the finished repeat run
+ID returned by evaluate. RESCAN is the later readiness scan ID.
+
+```sh
+ps_work performance "$REPEAT" --scan "$RESCAN" --profile "$PROFILE_ID" --save
+ps_work saved-report "$REPORT_ID" --format html --out performance.html
+```
+
+* Use portal-verified questions about individual selected resources.
+  Handwritten answers, ordinary samples, mismatched identities, incompatible
+  runner settings and changed dependencies cannot support this comparison.
+* Compare the profile matches among resources with questions first. Other
+  resources can change the full-sample count without affecting the test.
+  The profile is applied retrospectively and never sent to a model.
+* For each method, read correct out of **all planned** attempts. Completed,
+  limit reached and other or unverified add up to planned. An unsuccessful
+  completed answer includes an explicit no-answer. Missing, stale or
+  incomplete attempts cannot earn credit.
+* Matched scores use completed attempts on both sides with identical
+  question and answer fingerprints. Gains and losses refer to the same
+  question, method and attempt number. Independent attempts can vary.
+  Any missing pair makes the comparison inconclusive. A repeat cannot
+  establish what caused a change. A metadata check cannot verify all rows.
+* Keep detailed JSON private. Reports use aggregate counts, generic runner
+  type and requirement categories. Local report records retain source IDs.
+  Keep a separate private mapping if comparing exports across models.
+
 ## Find work in the publisher workspace
 
 Use the same private directory in both clients. In this section
@@ -104,6 +313,9 @@ append `--attach` to each command. Keep grants on that owner.
 | Observatory | CLI |
 |---|---|
 | Runs and New check | `list`, `list --kind check`, `scan URL`, `show RUN` |
+| Saved requirements | `profiles`, `save-profile NAME --format csv`, `suitability RUN --profile ID` |
+| Suitability and answers | `performance REPEAT --scan RESCAN --profile ID --save` |
+| Check suitability | `suitability RUN --format csv --access api` |
 | Questions | `list --kind questions`, `questions URL`, `trials SET` |
 | Evaluations | `evaluations`, `list --kind agent`, `evaluate ID --dry-run` |
 | Compare | `compare BASELINE REPEAT` |

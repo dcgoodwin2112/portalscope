@@ -100,6 +100,8 @@ async function route(){
     workspaceActivity(my);
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
+    if(path==="performance"){await performancePage(id,my,base);return}
+    if(path==="suitability"){await suitabilityPage(id,my,base);return}
     if(path==="questions"){questionLibrary();return}
     if(path==="tools"){specialistTools();return}
     if(path==="discovery" || (path==="new" && ["discovery","procurement"].includes(byId(id)?.kind))){
@@ -169,12 +171,13 @@ async function route(){
     else if(path==="new" || !path&&!index.runs.length){
       const copy=byId(id);
       const full=copy?.kind==="check"&&copy.state==="finished"?(await api("read",{id})).run:copy;
-      if(my===epoch)setup(full,base==="select");
+      if(my===epoch)setup(full,base==="select",base==="retest");
     }
     else historyPage();
   }catch(e){if(my===epoch)error(e)}
 }
 function currentSection(path,id){
+  if(path==="performance")return "evaluations";
   const kind=byId(id)?.kind;
   if(["tools","discovery","guidance","evidence","impact","find-source"].includes(path)||
       (["run","new"].includes(path)&&["source","discovery","procurement"].includes(kind)))return "tools";
@@ -511,7 +514,9 @@ function datasetPicker(source, update){
   return specs;
 }
 
-function setup(copy,selecting=false){
+function setup(copy,selecting=false,retest=false){
+  const draft=retest&&fitDraft?.id===copy?.id?fitDraft:null;
+  if(draft)fitDraft=null;
   const s=copy?.settings || {url:index.sites.length===1?index.sites[0]:"",sample:5,budget:60,interval:1};
   let launch=nonce();
   put(page,html`${heading(copy?"Rerun "+short(copy.id):"New run")}
@@ -613,6 +618,7 @@ function setup(copy,selecting=false){
     $("#start").disabled=true; say();
     try{
       const result=await api("start",{nonce:launch,url:target.value.trim(),...scanOptions()});
+      if(draft&&reuse.checked&&baseline.value===draft.id)fitDraft={...draft,repeat:result.id};
       go("run/"+result.id+"/"+baseline.value);
     }catch(e){if(!(e instanceof TypeError))launch=nonce();throw e}
     finally{if($("#start"))$("#start").disabled=false}
@@ -660,6 +666,7 @@ async function detail(id,baseline,my,failures=false){
         ${layers.map((_,i)=>html`<button type="button" data-layer="${i}" aria-controls="work"></button>`)}
       </div>
     </section><div id="warning"></div>
+    <div id="fit-entry"></div>
     <div class="scan-actions"><div id="publisher-scan"></div><div id="selection"></div></div>
     <div class="tabs">${["Findings","Requests","Sample","Activity"].map(t=>html`<button data-tab="${t}">${t}</button>`)}
     <span class="right" id="tracking"></span></div>
@@ -711,6 +718,10 @@ async function detail(id,baseline,my,failures=false){
           if(last)$("#announce").textContent=data.run.diagnostic?"Scan blocked":"Run "+data.run.state;
           setActions(data.run);
           const sel=data.run.selection, meta=data.delta?.metadata;
+          if(data.run.state==="finished"&&!data.run.diagnostic)put($("#fit-entry"),html`
+            <div class="row panel pad space"><div><h3>Dataset suitability</h3>
+            <p>${sel?.suitability?"Check format, access and freshness against a user’s needs.":"Run a fresh check to capture resource evidence."}</p></div>
+            <a class="btn right" id="open-fit" href="#suitability/${id}/${baseline||""}">Check suitability →</a></div>`);
           if(sel)put($("#selection"),html`<details class="panel pad space selection" ${meta?"open":""}>
             <summary>Choose datasets${sel.targeted?" & review selection":""} · ${amount(sel.handles.length,"handle")}${sel.limited?" · Partial":""}</summary>
             <div class="row sub">
@@ -728,6 +739,7 @@ async function detail(id,baseline,my,failures=false){
           if(advice){
             put($("#publisher-scan"),html`<details class="panel pad space publisher"><summary>Publisher fixes · ${amount(advice.actions.length,"change")} · ${amount(advice.review?.length||0,"review flag")}</summary>
               <p>${advice.message}</p>
+              ${advice.suitability?html`<a id="publisher-fit" href="#suitability/${id}/${baseline||""}">Verify a fix against resource requirements →</a>`:""}
               <p class="note">Test discovery separately. <a href="#impact">Review matched title tests →</a></p>
               ${[...advice.actions,...(advice.review||[])].map((x,i)=>html`<div class="pub-action"><div><span class="k">${i+1} / ${x.items?"Review":"Fix"} · ${x.check} · ${x.proof}</span>
                 <h3>${x.title}</h3><p>${x.action}</p>

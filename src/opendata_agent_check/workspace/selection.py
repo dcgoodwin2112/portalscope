@@ -96,6 +96,14 @@ def signature(record):
     return digest([record["digest"], record["settings"], record["selection"]])
 
 
+def receipt_handle(row, by_key):
+    """Ordinary sample replay requests CKAN package IDs, not catalogue names."""
+    ref = row.dataset.ref
+    if by_key and ref.platform == "ckan" and row.requested is not None:
+        return ref.name if row.handle == ref.key else ""
+    return row.handle
+
+
 class CatalogueRun(Run):
     """Capture the existing listing without adding a request or changing ordinary samples."""
     receipt = None
@@ -150,11 +158,12 @@ class CatalogueRun(Run):
                         or used.intersection(selected) or dataset.skipped_distributions):
                     raise Problem("Selected resources are missing, duplicated or incomplete. Inspect dataset metadata.")
                 used.update(selected)
-            if not safe(row.handle) or not safe(dataset.ref.key):
+            handle = receipt_handle(row, self.options.saved_sample is not None and not targeted)
+            if not safe(handle) or not safe(dataset.ref.key):
                 continue
-            if row.handle in handles and (title := label(dataset.title)):
-                titles[row.handle] = title
-            item = dict(handle=row.handle, key=dataset.ref.key, selected=[k for k in selected if safe(k)],
+            if handle in handles and (title := label(dataset.title)):
+                titles[handle] = title
+            item = dict(handle=handle, key=dataset.ref.key, selected=[k for k in selected if safe(k)],
                         resources=[r.ref.key for r in dataset.distributions if safe(r.ref.key)],
                         labels=[label(r.title) for r in dataset.distributions if safe(r.ref.key)],
                         skipped=dataset.skipped_distributions, **fingerprint(dataset))

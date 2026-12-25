@@ -6,7 +6,7 @@ import time
 
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
-from . import evaluations, regression, selection, source_tools
+from . import evaluations, profiles, regression, selection, source_tools
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
 
@@ -30,6 +30,7 @@ def header(record):
         **({"sourceResult": source_choice.result_label(record)}
            if record.get("kind") == "source" and record["state"] == "finished" else {}),
         "targeted": bool((record.get("selection") or {}).get("targeted")),
+        "hasSuitability": bool((record.get("selection") or {}).get("suitability")),
         "configuration": record.get("configuration", ""),
         **({"evaluationRun": record["evaluationRun"]} if record.get("evaluationRun") else {}),
         "manualPrompt": (view.get("tasks") or {}).get("manual_prompt"),
@@ -48,6 +49,9 @@ def public(record):
         if issue := source_tools.catalogue_issue(record):
             data["catalogueIssue"] = issue
     if advice := publisher.recommendation(data):
+        if data["kind"] == "check" and data["hasSuitability"] and not data["imported"]:
+            advice["suitability"] = dict(command="suitability", scan=data["id"],
+                                         help="Choose requirements. Add --baseline EARLIER to verify a change.")
         data["publisher"] = advice
     if record.get("kind") == "agent":
         # Include setup in sent totals. Task usage separately records budget charges.
@@ -84,7 +88,11 @@ class Actions:
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
-                            regression=self.regression,
+                            regression=self.regression, suitability=self.suitability,
+                            performance=self.performance,
+                            profiles=partial(profiles.listing, workspace),
+                            saveProfile=partial(profiles.create, workspace),
+                            deleteProfile=partial(profiles.delete, workspace),
                             saveEvaluation=partial(evaluations.save, workspace),
                             retireEvaluation=partial(evaluations.retire, workspace),
                             evaluationPlan=partial(evaluations.preview, workspace),
@@ -339,6 +347,36 @@ class Actions:
         save(self.w.root / (key + ".json"), record)
         self.w.reports[key] = record
         return key
+
+    def suitability(self, id, requirements=None, dataset=None, persist=False, baseline=None, profile=None):
+        from . import suitability
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save a report.")
+        with self.w.lock:
+            if profile is not None:
+                if requirements is not None:
+                    raise Problem("Choose a saved profile or inline requirements, not both.")
+                requirements = profiles.resolve(self.w, profile)
+            if baseline is None:
+                result = suitability.assess(self.w.lookup(id), requirements, dataset)
+                render, sources = suitability.lines, [id]
+            else:
+                result = suitability.compare(self.w.lookup(baseline), self.w.lookup(id), requirements, dataset)
+                render, sources = suitability.comparison_lines, [baseline, id]
+            if persist:
+                result["report_id"] = self._snapshot(render(result), sources)
+            return result
+
+    def performance(self, repeat, scan, profile, persist=False):
+        from . import performance
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the comparison.")
+        with self.w.lock:
+            result = performance.assess(self.w, repeat, scan, profile)
+            if persist:
+                sources = [result[k] for k in ("origin","source","baseline","scan","repeat")]
+                result["report_id"] = self._snapshot(performance.lines(result), sources)
+            return result
 
     def regression(self, id, min_coverage, max_losses, persist=False):
         if type(persist) is not bool:

@@ -1,6 +1,6 @@
 """PortalScope · AI Agent Observatory for open data portals."""
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 REPOSITORY_URL = "https://github.com/dcgoodwin2112/portalscope"
 # Keep the existing crawler identity so portal operators’ robots.txt rules still apply.

@@ -30,7 +30,36 @@ against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,
 control variation and gaps in the evidence.
 
-**Status: 0.10.0, a pre-release.** It has been run on a handful of installations; the test sites are listed in [docs/evidence.md](docs/evidence.md). Treat a `fail` on another portal as something to verify.
+**0.11.0 development preview** · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
+
+Verify findings against your own portal before making changes.
+
+## Try the Observatory
+
+Use a disposable local portal to explore the workflow without a model
+or a public site. From the checkout, create a virtual environment and
+start the fixture in your first terminal.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python tools/fixture_portal.py dkan 8765
+```
+
+In a second terminal at the same checkout, start the Observatory.
+
+```sh
+.venv/bin/portalscope serve --local http://127.0.0.1:8765
+```
+
+Open the printed loopback URL, enter the one-time code from that terminal,
+choose the registered site and select **Start portal checks**. The sample
+includes intentional gaps. Select one failed check to see the supporting
+evidence. Stop both processes with Control-C when finished.
+
+![PortalScope showing coverage, catalogue checks and a missing API link on the DKAN fixture](docs/images/readiness.png)
+
+[View the setup screen](docs/images/setup.png) · [Use the CLI](#run-from-a-terminal-or-an-agent-session) · [Check dataset suitability](src/opendata_agent_check/workspace/guide.md#check-dataset-suitability) · [Compare suitability and answers](src/opendata_agent_check/workspace/guide.md#compare-suitability-and-answers)
 
 ## Install
 
@@ -123,6 +152,21 @@ receipt and compare bounded metadata on a repeat.
 table before answering a row-count question. Open **Test source choice**
 on a targeted scan or run [workspace find-source](docs/reference.md#independent-source-choice).
 A scripted first-card control is available without a model.
+
+On a new completed scan, choose **Check suitability** to check a user's
+requirements against individual resources. Inspect format, API and file
+access, update frequency, freshness, status and scope. Save a summary
+without contacting the portal again. The [same CLI workflow](src/opendata_agent_check/workspace/guide.md#check-dataset-suitability)
+starts with `portalscope workspace suitability RUN --format csv --access api`.
+After a publisher edit, choose **Review retest settings** to reuse the sample.
+[Compare saved scans](src/opendata_agent_check/workspace/guide.md#verify-a-publisher-change)
+by adding `--baseline EARLIER` to the later scan's suitability command.
+Select **Save as profile** to reuse a set of requirements across portals.
+The [profile guide](src/opendata_agent_check/workspace/guide.md#save-and-reuse-requirements)
+covers the matching commands, private storage and report contents.
+For targeted scans, [compare suitability and answers](src/opendata_agent_check/workspace/guide.md#compare-suitability-and-answers)
+from a named evaluation. See which resources met the profile, which
+questions agents answered correctly and where attempts went missing.
 
 On completed portal checks, expand **Publisher fixes** to inspect the
 finding behind a suggestion, then rerun the same sample after

@@ -18,6 +18,19 @@ Use `workspace compare A B --models --compact` for matched local trials
 and `workspace report B --baseline A --models --format html --out models.html`
 for a shareable comparison. Leave off `--models` for portal changes.
 
+For publisher requirements, run `portalscope workspace suitability RUN --format csv --access api`
+on a completed workspace scan. The [suitability guide](../src/opendata_agent_check/workspace/guide.md#check-dataset-suitability)
+covers scope, interpretation and aggregate reports. To verify a change
+offline, pass the later scan ID as RUN and add `--baseline EARLIER`.
+Read the [retest instructions](../src/opendata_agent_check/workspace/guide.md#verify-a-publisher-change)
+before collecting a new scan. For repeat use, [save a requirements profile](../src/opendata_agent_check/workspace/guide.md#save-and-reuse-requirements)
+with `workspace save-profile NAME --format csv --access api`. Use
+`workspace suitability RUN --profile ID` on each chosen scan.
+For [suitability and answers](../src/opendata_agent_check/workspace/guide.md#compare-suitability-and-answers),
+use `workspace performance REPEAT --scan RESCAN --profile ID --save` on a
+named repeat after a targeted rescan. Show correct out of planned alongside
+matched scores and missing attempts. A match alone predicts no grade.
+
 For saved work, use the [publisher workspace commands](../src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace).
 Find question sets with `workspace list --kind questions --compact` and
 reports with `workspace list --kind report --compact`. Match the repeat

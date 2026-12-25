@@ -1,6 +1,6 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · Revision 138 · 24 December 2026
+**AI Agent Observatory** · Revision 143 · 25 December 2026
 
 PortalScope helps publishers check how AI agents use DKAN and CKAN,
 investigate failures and evaluate a change against the same questions.
@@ -8,9 +8,12 @@ The terminal and the local Observatory share runs, grades and reports.
 The [public repository](https://github.com/dcgoodwin2112/portalscope)
 uses GPL-2.0-or-later. The project domain is `portalscope.dev`.
 
-**Current package 0.10.0, pre-release.** The milestones below describe
-work in the checkout. A completed local study does not publish a new
-version or change the installed defaults.
+**0.11.0 development preview.** The last tagged pre-release is 0.10.0.
+The [publication checkpoint](phases/publication.md) consolidates product
+work through suitability and measured performance. See the
+[changelog](CHANGELOG.md) for user-facing changes. Keep private research
+separate and publish approved product increments at phase boundaries.
+No package upload or new tag is part of this checkpoint.
 
 ## Current priority · Demo readiness
 
@@ -33,6 +36,46 @@ Limit changes after the freeze to blockers.
 Codex coordinates implementation with Fable 5.2 and Opus 5.6 under
 the [standing assignments](REVIEWERS.md). The next experiments below
 remain parked until after the demo.
+
+## 0.26 · Dataset suitability
+
+[Publisher checks](phases/publisher-suitability.md) in the Observatory
+and CLI use resource evidence captured during normal workspace scans.
+Keep matches, contradictions and evidence gaps separate. Review the saved
+summary before sharing. No automated interpretation of private requests.
+The independent research corpus remains outside grading. Future discovery
+evaluations require reviewed questions and contemporaneous evidence.
+
+### 0.26b · Verify publisher changes
+
+[Suitability comparisons](phases/suitability-retest.md) connect Publisher
+fixes and CLI optimization advice to a repeat of the same selection.
+Review requirements that became verifiable, resolved conflicts and lost
+matches separately. The report describes observations on paired resources.
+
+### 0.26c · Reusable suitability profiles
+
+[Private requirements profiles](phases/suitability-profiles.md) let
+publishers check repeated scans and different portals with the same
+conditions. The Observatory and CLI share profiles. Site selection,
+model permissions and grading stay independent. The new link to question
+setup carries only scan context.
+
+### 0.26d · Suitability and measured performance
+
+[Compare suitability and answers](phases/profile-performance.md) connects
+a saved profile and targeted scans to a fixed evaluation in the Observatory
+and CLI. The local no-edit check on DKAN and CKAN found the grant table met
+both requirements, but the agents returned no correct minima in 16 planned
+attempts. The study measures this workflow and repeat variation only.
+
+The per-attempt evidence view found no confirmed delivery of the minimum.
+The maximum reached all 16 attempts but only seven answers were correct.
+
+Next, compare a publisher-provided single-row minimum and maximum operation
+with the existing paged access on fresh local questions. Keep an unchanged
+control, verify the returned values independently and track discovery,
+delivery and accuracy separately. Defer any live publisher recommendation.
 
 ## Publisher workflow and access methods
 

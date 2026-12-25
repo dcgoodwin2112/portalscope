@@ -9,6 +9,7 @@ from dataclasses import replace
 
 from .. import jsonio, netpolicy
 from ..jsonio import INVALID, as_dict, as_int, as_list, field_names, text, url_text
+from ..publication import publication
 from ..model import Dataset, DatasetRef, Distribution, Enumeration, Got, ResourceRef, Rows, valid_key
 from .base import ENUMERATION_LIMIT, JSON, MAX_DISTRIBUTIONS, Adapter
 
@@ -173,6 +174,7 @@ class DkanAdapter(Adapter):
             seen.add(key)
             dictionary = url_text(data.get("describedBy"))
             distributions.append(Distribution(
+                publication=publication(data, document, "dkan"),
                 ref=ResourceRef(key, handle, index), title=text(data.get("title")),
                 media_type=text(data.get("mediaType"), 100), format=text(data.get("format"), 50),
                 download_url=url_text(data.get("downloadURL")), access_url=url_text(data.get("accessURL")),

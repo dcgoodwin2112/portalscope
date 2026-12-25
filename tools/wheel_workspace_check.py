@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def exercise(binary, platform):
@@ -94,6 +95,10 @@ def exercise(binary, platform):
             checks = call("evaluations", "--compact")["reports"]
             assert checks == call("list", "--kind", "report", "--compact")["reports"]
             assert checks[0]["check"]["repeat"] == repeated and checks[0]["check"]["platform"] == platform.upper()
+            preset = call("save-profile", "Portable CSV", "--format", "csv", "--access", "api")
+            fit = call("suitability", first, "--format", "csv", "--access", "api", "--save")
+            assert fit["checked"] and fit["report_id"] and sum(fit["counts"].values()) == fit["checked"]
+            assert "Dataset suitability" in call("saved-report", fit["report_id"])["content"]
             assert "claims" in call("capabilities")["specialists"]["evidence"]
             call("retire-evaluation", named, "--confirm", named)
             assert "Maximum losses 0" in call("saved-report", decision["report_id"])["content"]
@@ -141,11 +146,41 @@ def exercise(binary, platform):
                     format="portalscope/impact/1", titles=[["Original", "Edited"]], groups=[group])))
                 assert call("impact", "impact.json", "--attach")["assessment"]["decision"] == "incomparable"
                 assert call("optimize",first,"--attach")["publisher"]["kind"] == "scan"
+                attached = call("suitability", first, "--format", "csv", "--access", "api", "--attach")
+                assert attached["resources"] == fit["resources"]
                 assert call("payments", "--site", platform, "--ledger", "alder", "--model", "oss",
                             "--attach") == payments
                 other = call("scan", url, "--baseline", first, "--reuse", "--interval", "0", "--attach", "--detach")
                 assert call("watch", other["id"], "--attach", "--jsonl")["state"] == "finished"
                 assert call("compare", first, other["id"], "--attach")["delta"]["paired"]
+                # The general sample can include an intentionally unreadable dataset.
+                questions = call("questions", url, "--origin-run", pool["id"], "--use-selection",
+                                 "--interval", "0", "--attach")
+                time.sleep(1.05)
+                base = call("trials", questions["id"], "--first", "1", "--condition", "fetch-guided",
+                            "--interval", "0", "--attach")
+                named = call("save-evaluation", base["id"], "Sample performance", "--attach")
+                time.sleep(1.05)
+                repeat_pool = call("scan", url, "--baseline", pool["id"], "--reuse", "--interval", "0", "--attach")
+                retest = call("suitability", repeat_pool["id"], "--baseline", pool["id"], "--format", "csv",
+                              "--access", "api", "--attach", "--save")
+                assert retest["comparison"]["changes"] == {"unchanged":2}
+                assert call("profiles","--attach")["profiles"] == [preset]
+                check = call("suitability", repeat_pool["id"], "--baseline", pool["id"],
+                             "--profile", preset["id"], "--attach")
+                assert check == {k:v for k,v in retest.items() if k != "report_id"}
+                time.sleep(1.05)
+                preview = call("evaluate", named["id"], "--dry-run", "--attach")
+                measured = call("evaluate", named["id"], "--request-id", preview["request_id"],
+                                "--approve", preview["approval"], "--attach")
+                performance = call("performance", measured["id"], "--scan", repeat_pool["id"],
+                              "--profile", preset["id"], "--save", "--attach")
+                assert performance["complete"] and performance["tested"] == 1 and performance["fit"]["checked"] == 2
+                assert performance["methods"][0]["matched"] == 1
+                assert "Guided" in call("saved-report",performance["report_id"],"--attach")["content"]
+                call("delete-profile", preset["id"], "--confirm", preset["id"], "--attach")
+                assert not call("profiles","--attach")["profiles"]
+                assert "Suitability comparison" in call("saved-report", retest["report_id"], "--attach")["content"]
                 assert call("compare", first, other["id"], "--attach", "--compact")["delta"]["paired"]
             finally:
                 worker.send_signal(signal.SIGINT)
