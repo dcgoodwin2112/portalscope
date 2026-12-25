@@ -88,6 +88,17 @@ def parse(body) -> dict:
 
 def _protocols(tasks):
     """A legacy recording has no grouped markers. Never infer JSON from a reply."""
+    if "count_guidance" in tasks and (tasks["count_guidance"] not in ("mcp-count-v1", "mcp-count-minimal-v1")
+            or "mcp" not in tasks["conditions"]
+            or any(k in tasks for k in ("page_guidance", "scope_guide", "manual_prompt", "aggregate_tools"))
+            or any(q.get("template") != "row-count" for q in tasks["questions"])):
+        raise CompareError("invalid count guidance")
+    fixed = ("fixed-pages-v1", "fixed-pages-retain-v1")
+    if "page_guidance" in tasks and (tasks["page_guidance"] not in ("next-offset-v1", "running-extreme-v1", *fixed)
+            or (set(tasks.get("conditions", {})) != {"alone"} if tasks["page_guidance"] in fixed else "alone" in tasks.get("conditions", {}))
+            or any(k in tasks for k in ("aggregate_tools", "scope_guide", "manual_prompt")) or any(
+                q.get("template") not in ("minimum", "maximum") for q in tasks["questions"])):
+        raise CompareError("invalid pagination guidance")
     if "scope_guide" in tasks and (tasks["scope_guide"] not in ("procurement-scopes-v2", "procurement-scopes-brief-v1")
             or (tasks["scope_guide"] == "procurement-scopes-brief-v1" and "aggregate_tools" in tasks)
             or tasks.get("aggregate_tools") not in (None, "procurement-v1")
@@ -441,6 +452,10 @@ def _tasks(a, b, also=(), *, models=False):
     if any(r["tasks"].get("aggregate_tools") != first.get("aggregate_tools")
            or menu(r["tasks"]) != menu(first) for r in every_run):
         coverage.append("Aggregate tools changed between runs. A difference cannot be attributed to the portal alone.")
+    if any(r["tasks"].get("count_guidance") != first.get("count_guidance") for r in every_run):
+        coverage.append("MCP count guidance changed between runs. The portal alone cannot explain differences.")
+    if any(r["tasks"].get("page_guidance") != first.get("page_guidance") for r in every_run):
+        coverage.append("Pagination guidance changed between runs. The portal alone cannot explain differences.")
     if any(r["tasks"].get("scope_guide") != first.get("scope_guide") for r in every_run):
         coverage.append("Procurement scope guidance changed between runs. The portal alone cannot explain differences.")
     if any(r["tasks"].get("manual_prompt") != first.get("manual_prompt") for r in every_run):

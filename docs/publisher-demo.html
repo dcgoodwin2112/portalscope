@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Can an agent answer from our data? · PortalScope</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#f1f6ff;--muted:#c0cfe2;--mint:#6eedda;--amber:#ffc28f;--line:#324965;--panel:#11233b}
+body{background:#080f1b;color:var(--ink);margin:0;font:clamp(16px,1.34vw,21px)/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;
+ padding:14px 4vw;background:#0f1e32;border-bottom:1px solid var(--line)}
+header strong{display:flex;align-items:center;gap:11px;letter-spacing:-.03em;font-size:1.2em}
+svg,a,strong,.label{color:var(--mint)}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+a{font-weight:600;text-underline-offset:5px}
+a:hover,a:focus-visible{color:var(--ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+main{width:min(92%,1160px);margin:auto}
+section{padding:clamp(24px,5vh,56px) 0;min-height:100vh;border-bottom:1px solid var(--line)}
+section:first-child{min-height:calc(100vh - 66px);scroll-margin-top:66px}
+.label{font:600 .86em/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.075em}
+h1,h2{font-size:clamp(30px,3.7vw,56px);letter-spacing:-.03em;line-height:1.11;margin:12px 0}
+p{margin:9px 0;color:var(--muted)}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:22px 0;padding:clamp(15px,2.2vw,30px)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:26px;align-items:center}
+.numbers{display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap}
+.numbers b{display:block;font-size:clamp(32px,4.5vw,66px);line-height:1.1;color:var(--mint);font-variant-numeric:tabular-nums}
+.numbers span{color:var(--muted)}
+.numbers .loss,.loss{color:var(--amber)}
+.track{display:grid;grid-template-columns:20fr 6fr;gap:4px;margin:14px 0 6px}
+.track span{background:var(--mint);height:10px;border-radius:2px}
+.track span+span{background:var(--amber)}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:10px 6px;border-bottom:1px solid var(--line)}
+thead th{font-size:.88em;color:var(--muted);font-weight:550}
+tbody tr:last-child>*{border:0}
+caption{text-align:left;font-weight:650;margin-bottom:6px}
+.next{display:flex;gap:16px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin-top:20px}
+.next a{font-size:.94em}
+@media(max-width:730px){
+ .flow{grid-template-columns:1fr;gap:16px}
+ .numbers{justify-content:space-between}
+ nav{gap:14px;font-size:14px}
+ .panel.matrix{padding:12px}
+ table{font-size:14px;table-layout:fixed}
+ td,th{padding:8px 2px;overflow-wrap:anywhere}
+ .matrix th:first-child{width:24%}
+ .matrix th:nth-child(2){width:21%}
+ .matrix th:nth-child(3){width:29%}
+}
+@media print{
+ :root{--ink:#0a2035;--muted:#25415a;--mint:#006552;--amber:#954600;--line:#95aabe;--panel:#fff}
+ body,header{background:#fff;font-size:12pt}
+ nav,.next a,.track{display:none}
+ main{width:100%}
+ section,section:first-child{min-height:0;padding:20px 0;break-inside:avoid}
+ section+section{break-before:page}
+ h1,h2{font-size:24pt}
+}
+</style>
+</head>
+<body>
+<header id="top">
+<strong><svg aria-hidden="true" viewBox="0 0 28 28" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.45">
+<ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(-36 14 14)"/><ellipse cx="14" cy="14" rx="13" ry="6" transform="rotate(36 14 14)"/><circle cx="14" cy="14" r="3" fill="currentColor"/></svg>PortalScope</strong>
+<nav aria-label="Examples"><a href="#access">Readiness</a><a href="#evidence">Largest grant</a><a href="#change">Comparison</a></nav>
+</header>
+<main>
+<section id="access" aria-labelledby="access-title">
+<div class="label">01 / DKAN · Recorded example · Synthetic grants</div>
+<h1 id="access-title">Can an agent find the API?</h1>
+<p>We checked one dataset on a local portal. All 26 checks ran, and six found problems.</p>
+<div class="panel flow">
+<div>
+<div class="numbers"><span><b>20</b> passed</span><span><b class="loss">6</b> failed</span></div>
+<div class="track" aria-hidden="true"><span></span><span></span></div>
+</div>
+<div><strong>The homepage gave no link to the API description.</strong>
+<p>The DataStore query passed. A client starting on the homepage might still miss that endpoint.</p></div>
+</div>
+<p>Try linking the documentation or API description from the homepage. Repeat the same checks, then test whether agents discover the API independently.</p>
+<div class="next"><b>Readiness checks alone cannot predict answer accuracy.</b><a href="#evidence">Follow the evidence →</a></div>
+</section>
+<section id="evidence" aria-labelledby="evidence-title">
+<div class="label">02 / CKAN · Recorded example · Synthetic grants</div>
+<h2 id="evidence-title">Did the largest grant reach the agent?</h2>
+<p>GPT-OSS tried two questions three times each. Direct used the API, Guided added API instructions, and MCP used a tool connector.</p>
+<div class="panel matrix">
+<table>
+<caption>Largest grant · Attempt 3 · Target at row 105</caption>
+<thead><tr><th scope="col">Method</th><th scope="col">Whole rows</th><th scope="col">Target in preview</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><th scope="row">Direct</th><td>111</td><td>Matched</td><td class="loss">Wrong</td></tr>
+<tr><th scope="row">Guided</th><td>111</td><td>Matched</td><td><strong>Correct</strong></td></tr>
+<tr><th scope="row">MCP</th><td>100</td><td>No match</td><td class="loss">Wrong</td></tr>
+</tbody>
+</table>
+</div>
+<p>One selected preview per method. Direct and Guided both received the target row and value. The preview cannot tell us how the agent used them or why the answers differed.</p>
+<div class="next"><b>Correct out of six per method · Direct 1 · Guided 4 · MCP 2</b><a href="#change">Compare a change →</a></div>
+</section>
+<section id="change" aria-labelledby="change-title">
+<div class="label">03 / DKAN · Recorded example · Synthetic grants</div>
+<h2 id="change-title">The score stayed the same. Four grades changed.</h2>
+<p>In a separate DKAN test, PortalScope added a hint about fetching the next page. The portal stayed the same. We compared GPT-OSS on six matched Guided attempts.</p>
+<div class="panel flow">
+<div class="numbers"><span><b>2/6</b> before</span><span><b>2/6</b> with hint</span></div>
+<div><strong>Two answers became correct.</strong> <b class="loss">Two became wrong.</b>
+<p>The other two were wrong both times. A single comparison cannot establish what caused the changes.</p></div>
+</div>
+<p>Which lost answer would matter most to your users? These examples illustrate a testing method. They do not rank DKAN and CKAN.</p>
+<div class="next"><b>Choose one dataset, one owner and three questions to test.</b><a href="#top">Back to start ↑</a></div>
+</section>
+</main>
+</body>
+</html>

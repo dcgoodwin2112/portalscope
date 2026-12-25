@@ -23222,8 +23222,8 @@
   {
     "id": "observe-trace-only",
     "file": "src/opendata_agent_check/observatory/__init__.py",
-    "old": "tasks(trace[\"results\"])",
-    "new": "tasks(compare.load(task_dir))",
+    "old": "document = trace[\"results\"]",
+    "new": "document = compare.load(task_dir)",
     "tests": [
       "tests.test_observatory"
     ]
@@ -27335,7 +27335,7 @@
   {
     "id": "fixed-one-turn",
     "file": "src/opendata_agent_check/tasks/solver.py",
-    "old": "if fixed and reply.calls:",
+    "old": "if (fixed or prefixes) and reply.calls:",
     "new": "if False:",
     "tests": [
       "tests.test_workspace_claims.ClaimChecks.test_fixed_terminal_call"
@@ -47153,6 +47153,2886 @@
     "new": "added=better(False)",
     "tests": [
       "tests.test_score_controls"
+    ]
+  },
+  {
+    "id": "publisher-retest-gains",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "direction = \"gained\" if now else \"lost\"",
+    "new": "direction = \"lost\" if now else \"gained\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-outside",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "- len(result[\"matched\"]) for t in (left, right)",
+    "new": "- len(result[\"matched\"]) for t in (right, left)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-defer",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if not partial:\n            # Include methods",
+    "new": "if True:\n            # Include methods",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "\"pairs\", \"movement\", \"moved\"",
+    "new": "\"pairs\", \"moved\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-checks",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "sum(x[\"status\"] == \"fail\" for x in view[\"rows\"])",
+    "new": "0",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-title",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "REPORT_TYPES.get(title, \"Saved report\")",
+    "new": "REPORT_TYPES.get(title, title)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-counts",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "{m['gained']} gained",
+    "new": "0 gained",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-source",
+    "file": "src/opendata_agent_check/workspace/source_choice.py",
+    "old": "return \"Wrong count\" if score[\"receipt\"] else \"Unsupported answer\"",
+    "new": "return \"Wrong count\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "publisher-retest-distinct",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if baseline == id:\n                raise Problem(\"Select two distinct runs.\")",
+    "new": "if False:\n                raise Problem(\"Select two distinct runs.\")",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_retest"
+    ]
+  },
+  {
+    "id": "evaluation-identity",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "if pin != item[\"pin\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluation_approval"
+    ]
+  },
+  {
+    "id": "evaluation-model",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "if data[\"recipients\"] and consent != approval:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluation_approval"
+    ]
+  },
+  {
+    "id": "evaluation-approval",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "if approval != data[\"approval\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-nonce",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "[\"evaluation/1\", id, nonce, pin, data[\"approval\"]]",
+    "new": "[\"evaluation/1\", id, pin, data[\"approval\"]]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-trace",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "step.update(baseline=row[\"id\"], trace=False)",
+    "new": "step.update(baseline=row[\"id\"])",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-unique",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "e[\"name\"].casefold() == name.casefold()",
+    "new": "e[\"name\"] == name",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-release",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "if confirm != id:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-protect",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if any(id in (r[\"id\"], e[\"source\"]) for r, e in evaluations.entries(self.w)):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-attached",
+    "file": "src/opendata_agent_check/workspace/owner.py",
+    "old": "\"run\", \"plan\", \"evaluate\")):",
+    "new": "\"run\", \"plan\")):",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluation_approval"
+    ]
+  },
+  {
+    "id": "evaluation-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "pick(e, \"id\", \"baseline\", \"source\", \"runs\")",
+    "new": "e",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-association",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "**({\"evaluationRun\": evaluation} if evaluation else {}))",
+    "new": "**{})",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "evaluation-baseline",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "data = api.read(key, result[\"baseline\"])",
+    "new": "data = api.read(key)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "regression-loss",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "lost > maximum",
+    "new": "lost >= maximum",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-coverage",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "pairs * 100 >= planned * minimum",
+    "new": "pairs * 100 > planned * minimum",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-missing",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "sum(original.values()) - before",
+    "new": "0",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-settings",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "studies.TRIALS | studies.export(w, id)[\"steps\"][0] != step",
+    "new": "False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-integrity",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "experiments.digest(raw) != current[\"digest\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-zero",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "covered=pairs > 0 and",
+    "new": "covered=",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-boolean",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "type(min_coverage) is not int",
+    "new": "not isinstance(min_coverage, int)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-gate",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "if a.op == \"regression\" and a.gate:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-attach",
+    "file": "src/opendata_agent_check/workspace/owner.py",
+    "old": "((\"regression\", \"impact\",",
+    "new": "((\"impact\",",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-persist",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if type(persist) is not bool:\n            raise Problem(\"Choose whether to save a report.\")",
+    "new": "if False:\n            raise Problem(\"Choose whether to save a report.\")",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-versions",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "\"manual_prompt\", \"tool_version\"",
+    "new": "\"manual_prompt\", \"manual_prompt\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-manual",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "if any(question in manual for question, _, _ in delta[\"matched\"]):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_regression"
+    ]
+  },
+  {
+    "id": "regression-methods",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "if not all(m[\"covered\"] for m in methods):",
+    "new": "if not any(m[\"covered\"] for m in methods):",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evaluations"
+    ]
+  },
+  {
+    "id": "library-retirement",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "retired=active.get(check[\"evaluation\"]) != check[\"baseline\"]",
+    "new": "retired=False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-safe-fields",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "or set(check) != {\"evaluation\"",
+    "new": "or False and set(check) != {\"evaluation\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-loss-type",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "type(check[\"max_losses\"]) is not int",
+    "new": "not isinstance(check[\"max_losses\"], int)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-coverage",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "check[\"min_coverage\"] <= 100",
+    "new": "check[\"min_coverage\"] <= 101",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-pair",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "or [check[\"baseline\"], check[\"repeat\"]] != entry[\"sources\"]",
+    "new": "or False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-presence",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if key not in self.w.records]",
+    "new": "if False]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-save",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "record[\"check\"] = check",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-safe-source",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "        sources = []",
+    "new": "        pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-safe-date",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "        created = \"Unknown time\"",
+    "new": "        pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "entry = pick(row, \"id\", \"title\", \"created\", \"sources\", \"missingSources\")",
+    "new": "entry = dict(row)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-filter",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "if r[\"kind\"] == a.kind]",
+    "new": "if True]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-evaluations",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "if r.get(\"check\", {}).get(\"retired\") is False",
+    "new": "if True",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "library-tools",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "specialists=data[\"specialists\"]",
+    "new": "specialists={}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_publisher_library"
+    ]
+  },
+  {
+    "id": "access-method-intersection",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "set.intersection",
+    "new": "set.union",
+    "tests": [
+      "tests.test_access.Access.test_common"
+    ]
+  },
+  {
+    "id": "access-method-availability",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "if not shared:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_access.Access.test_unavailable"
+    ]
+  },
+  {
+    "id": "access-method-planned",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "len(questions) - len(manual)",
+    "new": "len(questions)",
+    "tests": [
+      "tests.test_access.Access.test_common"
+    ]
+  },
+  {
+    "id": "access-method-loss",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "lost=len(direct - right)",
+    "new": "lost=0",
+    "tests": [
+      "tests.test_access.Access.test_common"
+    ]
+  },
+  {
+    "id": "access-method-errors",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "or call[\"error\"]",
+    "new": "or False",
+    "tests": [
+      "tests.test_access.Access.test_delivery"
+    ]
+  },
+  {
+    "id": "access-method-later",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "is True and call[\"turn\"] < row[\"turns\"]:",
+    "new": "is True:",
+    "tests": [
+      "tests.test_access.Access.test_delivery"
+    ]
+  },
+  {
+    "id": "access-method-schedule",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "len(cells[m]) != len(asked)*attempts",
+    "new": "False",
+    "tests": [
+      "tests.test_access.Access.test_invalid"
+    ]
+  },
+  {
+    "id": "access-method-private",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "if not replay or replay.get(\"cut\"):",
+    "new": "if not replay:",
+    "tests": [
+      "tests.test_access.Access.test_delivery"
+    ]
+  },
+  {
+    "id": "access-method-scripted",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "scripted=view[\"model\"][\"provider\"] == \"scripted\"",
+    "new": "scripted=False",
+    "tests": [
+      "tests.test_access.Access.test_recordings"
+    ]
+  },
+  {
+    "id": "access-method-workspace",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "data=c.get(\"data\") and c.get(\"chars\", 0) > 0,",
+    "new": "data=False,",
+    "tests": [
+      "tests.test_terminal.Terminal.test_access_summary"
+    ]
+  },
+  {
+    "id": "access-method-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "out[\"access\"] = r[\"access\"]",
+    "new": "out[\"access\"] = {}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_access_summary"
+    ]
+  },
+  {
+    "id": "access-method-reports",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "lines.extend(access.describe(comparison))",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_access_summary"
+    ]
+  },
+  {
+    "id": "live-mcp-grant",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "sites.get(origin) != \"127.0.0.1\" or str(origin) in grants",
+    "new": "False",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_registration"
+    ]
+  },
+  {
+    "id": "live-mcp-duplicate",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "for x in args.local) != 1",
+    "new": "for x in args.local) < 1",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_registration"
+    ]
+  },
+  {
+    "id": "live-mcp-package",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "package.get(\"name\") != \"@aborruso/ckan-mcp-server\" or package.get(\"version\") != version",
+    "new": "False",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_registration"
+    ]
+  },
+  {
+    "id": "live-mcp-host",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "CKAN_PRIVATE_HOSTS=origin.host",
+    "new": "CKAN_PRIVATE_HOSTS=\"other\"",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_registration"
+    ]
+  },
+  {
+    "id": "live-mcp-verify",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "if _identity(self.origin, self.profile, self.command) == self.identity:",
+    "new": "if True:",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_registration"
+    ]
+  },
+  {
+    "id": "live-mcp-caps",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "requests=calls+EXTRA_REQUESTS",
+    "new": "requests=calls",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-challenge",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if \"mcp\" in conditions and (aggregates or scope_guide or evidence != \"off\"):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-review",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "if a.approve != preview[\"approval\"] and any(\"mcp\" in bound for bound in preview[\"bounds\"]):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-selection",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "self.mcp = condition == \"mcp\"",
+    "new": "self.mcp = False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-tools",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "or c.name in mcptool.TOOLS",
+    "new": "or False",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_model"
+    ]
+  },
+  {
+    "id": "live-mcp-transport",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "**local_mcp.transport(self.w, s)",
+    "new": "**{}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-study",
+    "file": "src/opendata_agent_check/workspace/studies.py",
+    "old": "bounds[-1][\"mcp\"] = experiments.local_mcp.review(w, address, portal, chosen, s[\"attempts\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "pick(used, \"mcp_calls\", \"mcp_requests\")",
+    "new": "{}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-profile",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "mcp=[grant.describe() for grant in self.w.mcp.values()]",
+    "new": "mcp=[]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-reports",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "elif \"mcp\" in s[\"conditions\"]:",
+    "new": "elif False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_live_mcp"
+    ]
+  },
+  {
+    "id": "live-mcp-shutdown",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "self.job.ending_session = True",
+    "new": "self.job.ending_session = False",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_stop"
+    ]
+  },
+  {
+    "id": "live-mcp-binding",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if current != mcp_review:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_stop"
+    ]
+  },
+  {
+    "id": "live-mcp-tree",
+    "file": "src/opendata_agent_check/workspace/local_mcp.py",
+    "old": "digest.update(_fingerprint(path).encode())",
+    "new": "pass",
+    "tests": [
+      "tests.test_local_mcp.LocalMCP.test_registration"
+    ]
+  },
+  {
+    "id": "selector-method",
+    "file": "tools/mutation_check.py",
+    "old": "test == module or test.startswith(module + \".\")",
+    "new": "test == module",
+    "tests": [
+      "tests.test_mutation_check"
+    ]
+  },
+  {
+    "id": "selector-boundary",
+    "file": "tools/mutation_check.py",
+    "old": "test == module or test.startswith(module + \".\")",
+    "new": "test.startswith(module)",
+    "tests": [
+      "tests.test_mutation_check"
+    ]
+  },
+  {
+    "id": "selector-shared",
+    "file": "tools/mutation_check.py",
+    "old": "if any(not Path(name).match(\"test_*.py\") for name in inputs):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_mutation_check"
+    ]
+  },
+  {
+    "id": "parity-request-kind",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "protocol = sum((r.get(\"purpose\") or \"\").startswith(\"mcp:\") for r in sent)",
+    "new": "protocol = 0",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_mcp_counts"
+    ]
+  },
+  {
+    "id": "parity-compact-sent",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "out[\"requestsSent\"] = r[\"requestsSent\"]",
+    "new": "pass",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_mcp_counts"
+    ]
+  },
+  {
+    "id": "parity-report-double",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "{sent['portal']} {portal_label}{protocol}",
+    "new": "{sent['portal']+sent['mcp']} {portal_label}{protocol}",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_mcp_counts"
+    ]
+  },
+  {
+    "id": "parity-baseline-method",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "if \"mcp\" in old[\"conditions\"] or \"alone\" in old[\"conditions\"] else",
+    "new": "if False else",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_baseline_tools"
+    ]
+  },
+  {
+    "id": "parity-legacy-delivery",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "if missing else f\"{sum(c['shown'] for c in calls)} results delivered to a later turn\"",
+    "new": "if False else \"0 results delivered to a later turn\"",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_ckan_interruption_and_legacy"
+    ]
+  },
+  {
+    "id": "parity-unavailable-method",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "shared = set.intersection(*(set(g) for g in graded.values()))",
+    "new": "shared = set.intersection(*(set(g) for g in graded.values() if g)) if any(graded.values()) else set()",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_unavailable"
+    ]
+  },
+  {
+    "id": "parity-stale-repeat",
+    "file": "src/opendata_agent_check/workspace/regression.py",
+    "old": "covered=pairs > 0 and pairs * 100 >= planned * minimum",
+    "new": "covered=True",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_stale_retest"
+    ]
+  },
+  {
+    "id": "selector-imports",
+    "file": "tools/mutation_check.py",
+    "old": "            importing_tests(modules)",
+    "new": "            pass",
+    "tests": [
+      "tests.test_mutation_check"
+    ]
+  },
+  {
+    "id": "parity-model-unknown",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "if any(type(c.get(\"shown\")) is not bool or type(c.get(\"clipped\")) is not bool for c in verified):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_incomplete_aggregate_evidence"
+    ]
+  },
+  {
+    "id": "parity-aggregate-unknown",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "if any(type(c.get(\"shown\")) is not bool for c in verified)",
+    "new": "if False",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_incomplete_aggregate_evidence"
+    ]
+  },
+  {
+    "id": "parity-delivery-positive",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "{sum(c['shown'] for c in calls)} results delivered",
+    "new": "0 results delivered",
+    "tests": [
+      "tests.test_workspace_consistency.Surfaces.test_mcp_counts"
+    ]
+  },
+  {
+    "id": "selector-intermediate",
+    "file": "tools/mutation_check.py",
+    "old": "(ROOT / \"tests\").rglob(\"*.py\")",
+    "new": "(ROOT / \"tests\").rglob(\"test_*.py\")",
+    "tests": [
+      "tests.test_mutation_check.Selection.test_imported_helpers"
+    ]
+  },
+  {
+    "id": "changed-evidence-version",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "dict(version=2, scripted",
+    "new": "dict(version=1, scripted",
+    "tests": [
+      "tests.test_access.Access.test_changed_evidence"
+    ]
+  },
+  {
+    "id": "changed-evidence-outcome",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "base[\"outcome\"] == other[\"outcome\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_access.Access.test_changed_evidence"
+    ]
+  },
+  {
+    "id": "changed-evidence-direction",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "\"lost\" if base[\"outcome\"] == \"correct\"",
+    "new": "\"gained\" if base[\"outcome\"] == \"correct\"",
+    "tests": [
+      "tests.test_access.Access.test_changed_evidence"
+    ]
+  },
+  {
+    "id": "changed-evidence-reason",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "reason in (\"time\", \"output-tokens\", \"tool-calls\")",
+    "new": "True",
+    "tests": [
+      "tests.test_access.Access.test_changed_evidence"
+    ]
+  },
+  {
+    "id": "changed-evidence-attempt",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "dict(question=q+1, attempt=n",
+    "new": "dict(question=q+1, attempt=1",
+    "tests": [
+      "tests.test_access.Access.test_changed_evidence"
+    ]
+  },
+  {
+    "id": "changed-evidence-source",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "tool in (\"fetch\", \"query_rows\", \"sample_rows\") and \"measurement\" in call",
+    "new": "\"measurement\" in call",
+    "tests": [
+      "tests.test_access.Access.test_preview"
+    ]
+  },
+  {
+    "id": "changed-evidence-rows",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "rows_kept=facts[\"rows_kept\"]",
+    "new": "rows_kept=facts[\"rows\"]",
+    "tests": [
+      "tests.test_access.Access.test_preview"
+    ]
+  },
+  {
+    "id": "changed-evidence-count",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "or not coverage.valid(facts, header, step)",
+    "new": "or False",
+    "tests": [
+      "tests.test_access.Access.test_preview"
+    ]
+  },
+  {
+    "id": "changed-evidence-history",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "if state == \"unknown\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_access.Access.test_preview"
+    ]
+  },
+  {
+    "id": "changed-evidence-private",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "row.pop(\"replay\", None)",
+    "new": "pass",
+    "tests": [
+      "tests.test_access.Access.test_bound_journey"
+    ]
+  },
+  {
+    "id": "changed-evidence-bind",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "c.get(\"trial\") != i+1",
+    "new": "False",
+    "tests": [
+      "tests.test_access.Access.test_bound_journey"
+    ]
+  },
+  {
+    "id": "changed-evidence-order",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "c.get(\"call\") != len(calls)+1",
+    "new": "False",
+    "tests": [
+      "tests.test_access.Access.test_bound_journey"
+    ]
+  },
+  {
+    "id": "changed-evidence-cut",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "or path.get(\"cut\") or",
+    "new": "or False or",
+    "tests": [
+      "tests.test_access.Access.test_bound_journey"
+    ]
+  },
+  {
+    "id": "changed-evidence-omit-header",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "self.row[\"coverageHeader\"] = self.tracker.header",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_changed_outcomes"
+    ]
+  },
+  {
+    "id": "changed-evidence-private-stdout",
+    "file": "src/opendata_agent_check/cli.py",
+    "old": "summary if args.details else access.counts_only(summary)",
+    "new": "summary",
+    "tests": [
+      "tests.test_terminal.Terminal.test_changed_outcomes"
+    ]
+  },
+  {
+    "id": "changed-evidence-cli-detail",
+    "file": "src/opendata_agent_check/cli.py",
+    "old": "access.inspect(summary) if args.details else",
+    "new": "access.describe(summary) if args.details else",
+    "tests": [
+      "tests.test_terminal.Terminal.test_changed_outcomes"
+    ]
+  },
+  {
+    "id": "changed-evidence-trace-guide",
+    "file": "src/opendata_agent_check/observatory/replay.py",
+    "old": "row[\"replay\"][\"guidance\"] = True",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_changed_outcomes"
+    ]
+  },
+  {
+    "id": "changed-evidence-visibility",
+    "file": "src/opendata_agent_check/observatory/data_visibility.py",
+    "old": "call[\"measurement\"] = access.measured(step[\"coverage\"], header, step[\"requests\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_access.Access.test_recorded_pages"
+    ]
+  },
+  {
+    "id": "changed-evidence-timeout",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "counts[\"timeout\"] += 1",
+    "new": "counts[\"other\"] += 1",
+    "tests": [
+      "tests.test_access.Access.test_timeout"
+    ]
+  },
+  {
+    "id": "changed-evidence-guided-presence",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if \"guidance\" in path and path.get(\"sent\") is True:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_access.Access.test_bound_journey"
+    ]
+  },
+  {
+    "id": "changed-evidence-question-type",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "type(q) is not int or type(n) is not int or q not in asked",
+    "new": "q not in asked",
+    "tests": [
+      "tests.test_access.Access.test_invalid"
+    ]
+  },
+  {
+    "id": "changed-evidence-clipping",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "counts.get(\"clipped\") is c[\"clipped\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_access.Access.test_bound_journey"
+    ]
+  },
+  {
+    "id": "mcp-visible-profile",
+    "file": "src/opendata_agent_check/tasks/mcptool.py",
+    "old": "and rows is not None and intact",
+    "new": "and rows is not None",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_formatter"
+    ]
+  },
+  {
+    "id": "mcp-visible-returned",
+    "file": "src/opendata_agent_check/tasks/mcptool.py",
+    "old": "returned=len(rows), total=total",
+    "new": "returned=0, total=total",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_formatter"
+    ]
+  },
+  {
+    "id": "mcp-visible-typed",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "not isinstance(result, mcptool.RowResult)",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-resource",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "call.arguments.get(\"resource\") != tracker.table",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-reply",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "req.get(\"outcome\") == \"answered\"",
+    "new": "True",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-session",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "owner(text) != text",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-redact-count",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "owner(redactor.secrets(str(v)))",
+    "new": "str(v)",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-request",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "request.get(\"trial\") != entry[\"trial\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-column",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "field in r and r[field] is None",
+    "new": "field in r and not r[field]",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_counts"
+    ]
+  },
+  {
+    "id": "mcp-visible-missing",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "sum(field not in r for r in rows)",
+    "new": "0",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_counts"
+    ]
+  },
+  {
+    "id": "mcp-visible-sample",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "if page[\"tool\"] == \"sample_rows\" else \"page\"",
+    "new": "if False else \"page\"",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_counts"
+    ]
+  },
+  {
+    "id": "mcp-visible-balance",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "page[\"missing\"] == rows",
+    "new": "page[\"missing\"] <= rows + 1",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-closed",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "set(page) != keys | {\"tool\", \"partial\"}",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-bounds",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "rows <= page[\"rows\"] <= mcpbroker.MAX_ROWS",
+    "new": "page[\"rows\"] <= mcpbroker.MAX_ROWS",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_guard"
+    ]
+  },
+  {
+    "id": "mcp-visible-excerpt",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "len(text) != min(cap, page[\"chars\"])",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_excerpt"
+    ]
+  },
+  {
+    "id": "mcp-visible-distribution",
+    "file": "src/opendata_agent_check/tasks/mcp_visibility.py",
+    "old": "n == kept - page[\"missing\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_excerpt"
+    ]
+  },
+  {
+    "id": "mcp-visible-file-writer",
+    "file": "src/opendata_agent_check/tasks/trace.py",
+    "old": "entry[\"mcp_page\"] = page",
+    "new": "pass",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_replay"
+    ]
+  },
+  {
+    "id": "mcp-visible-file-validate",
+    "file": "src/opendata_agent_check/tracepage.py",
+    "old": "or not mcp_visibility.matches(entry[\"mcp_page\"], entry, TEXT)",
+    "new": "or False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_replay"
+    ]
+  },
+  {
+    "id": "mcp-visible-file-log",
+    "file": "src/opendata_agent_check/tracepage.py",
+    "old": "del step[\"mcp_page\"]",
+    "new": "pass",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_replay"
+    ]
+  },
+  {
+    "id": "mcp-visible-card",
+    "file": "src/opendata_agent_check/observatory/data_visibility.py",
+    "old": "if \"mcp_page\" in step:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_replay"
+    ]
+  },
+  {
+    "id": "mcp-visible-later",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "call[\"shown\"] and call[\"turn\"] < trial[\"turns\"]",
+    "new": "call[\"shown\"]",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_workspace"
+    ]
+  },
+  {
+    "id": "mcp-visible-view-trial",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "request.get(\"trial\") != i",
+    "new": "False",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_workspace"
+    ]
+  },
+  {
+    "id": "mcp-visible-workspace-projection",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if (i+1, len(calls)) in pages:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_workspace"
+    ]
+  },
+  {
+    "id": "mcp-visible-retained",
+    "file": "src/opendata_agent_check/access.py",
+    "old": "elif \"values_kept\" in p:",
+    "new": "elif False:",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_workspace"
+    ]
+  },
+  {
+    "id": "mcp-visible-sessions",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "clean(previous(value))",
+    "new": "clean(value)",
+    "tests": [
+      "tests.test_mcp_visibility.Pages.test_sessions"
+    ]
+  },
+  {
+    "id": "mcp-visible-journey",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "entry[\"mcp_page\"] = page",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_mcp_visibility"
+    ]
+  },
+  {
+    "id": "mcp-visible-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "out[\"mcpVisibility\"] = r[\"mcpVisibility\"]",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_mcp_visibility"
+    ]
+  },
+  {
+    "id": "mcp-visible-api",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "data[\"mcpVisibility\"] = visibility",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_mcp_visibility"
+    ]
+  },
+  {
+    "id": "mcp-visible-report",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "if visible := experiments.mcp_visibility(row):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_mcp_visibility"
+    ]
+  },
+  {
+    "id": "target-rows-minimum",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "(min if question.template == \"minimum\" else max)",
+    "new": "max",
+    "tests": [
+      "tests.test_target_rows.Targets.test_identity"
+    ]
+  },
+  {
+    "id": "target-rows-unique",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "values.count(value) != 1",
+    "new": "False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_identity"
+    ]
+  },
+  {
+    "id": "target-rows-id-unique",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "len(set(ids)) == len(rows)",
+    "new": "True",
+    "tests": [
+      "tests.test_target_rows.Targets.test_identity"
+    ]
+  },
+  {
+    "id": "target-rows-system-id",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "not k.startswith(\"_\")",
+    "new": "True",
+    "tests": [
+      "tests.test_target_rows.Targets.test_identity"
+    ]
+  },
+  {
+    "id": "target-rows-exact",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "parse_float=Written",
+    "new": "parse_float=float",
+    "tests": [
+      "tests.test_target_rows.Targets.test_precision"
+    ]
+  },
+  {
+    "id": "target-rows-number-cut",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "if end > self.kept:",
+    "new": "if end >= self.kept:",
+    "tests": [
+      "tests.test_target_rows.Targets.test_exact_boundary"
+    ]
+  },
+  {
+    "id": "target-rows-complete",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "if same and self.pos <= self.kept:",
+    "new": "if same:",
+    "tests": [
+      "tests.test_target_rows.Targets.test_exact_boundary"
+    ]
+  },
+  {
+    "id": "target-rows-conflict",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "if has_id and not same:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_target_rows.Targets.test_exact_boundary"
+    ]
+  },
+  {
+    "id": "target-rows-duplicate",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "len(probe.states) > 1",
+    "new": "False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_exact_boundary"
+    ]
+  },
+  {
+    "id": "target-rows-mask",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "or \"REDACTED\" in text",
+    "new": "or False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_exact_boundary"
+    ]
+  },
+  {
+    "id": "target-rows-owner",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "or owner(text) != text",
+    "new": "or False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_whole_mcp"
+    ]
+  },
+  {
+    "id": "target-rows-method",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "entry[\"state\"] != \"returned\"",
+    "new": "False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_whole_mcp"
+    ]
+  },
+  {
+    "id": "target-rows-page",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "entry[\"chars\"] != len(text)",
+    "new": "False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_whole_mcp"
+    ]
+  },
+  {
+    "id": "target-rows-other",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "return ids is not None and ids != [tracker.table]",
+    "new": "return False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_other_table"
+    ]
+  },
+  {
+    "id": "target-rows-other-mcp",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "return call.arguments.get(\"resource\") not in (None, tracker.table)",
+    "new": "return False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_other_table"
+    ]
+  },
+  {
+    "id": "target-rows-admission",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "[\"status\"] != \"asked\"",
+    "new": "[\"status\"] == \"asked\"",
+    "tests": [
+      "tests.test_target_rows.Targets.test_delivery"
+    ]
+  },
+  {
+    "id": "target-rows-dispatch",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "confirmed=c[\"shown\"] and",
+    "new": "confirmed=True and",
+    "tests": [
+      "tests.test_target_rows.Targets.test_delivery"
+    ]
+  },
+  {
+    "id": "target-rows-reply",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "confirmed=c[\"shown\"] and c[\"turn\"] < trial[\"turns\"]",
+    "new": "confirmed=c[\"shown\"]",
+    "tests": [
+      "tests.test_target_rows.Targets.test_delivery"
+    ]
+  },
+  {
+    "id": "target-rows-sequence",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "seq <= previous",
+    "new": "seq < previous",
+    "tests": [
+      "tests.test_target_rows.Targets.test_delivery"
+    ]
+  },
+  {
+    "id": "target-rows-tools",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "and len(path[\"calls\"]) == trial[\"tool_calls\"]",
+    "new": "and True",
+    "tests": [
+      "tests.test_target_rows.Targets.test_delivery"
+    ]
+  },
+  {
+    "id": "target-rows-source",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "or req.get(\"trial\") != i",
+    "new": "or False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_binding"
+    ]
+  },
+  {
+    "id": "target-rows-request",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "or req[\"sent\"] is not True",
+    "new": "or False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_binding"
+    ]
+  },
+  {
+    "id": "target-rows-version",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "type(path.get(\"targetTracking\")) is not int",
+    "new": "False",
+    "tests": [
+      "tests.test_target_rows.Targets.test_binding"
+    ]
+  },
+  {
+    "id": "target-rows-cut",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "not path.get(\"cut\") and",
+    "new": "True and",
+    "tests": [
+      "tests.test_target_rows.Targets.test_binding"
+    ]
+  },
+  {
+    "id": "target-rows-cap",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "if p.get(\"scope\") not in (\"page\", \"filtered\") or",
+    "new": "if False or",
+    "tests": [
+      "tests.test_target_rows.Targets.test_binding"
+    ]
+  },
+  {
+    "id": "target-rows-source-cache",
+    "file": "src/opendata_agent_check/tasks/runner.py",
+    "old": "self.trace.track_table(len(result.questions), question, source)",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_target_rows"
+    ]
+  },
+  {
+    "id": "target-rows-capture",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "entry[\"targetState\"] = state",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_target_rows"
+    ]
+  },
+  {
+    "id": "target-rows-native",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "entry[\"purpose\"] == \"task-fetch\" and self.view[\"journeys\"]",
+    "new": "False and self.view[\"journeys\"]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_target_rows"
+    ]
+  },
+  {
+    "id": "target-rows-show",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "data[\"targetVisibility\"] = tracked",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_target_rows"
+    ]
+  },
+  {
+    "id": "target-rows-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "out[\"targetVisibility\"] = r[\"targetVisibility\"]",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_target_rows"
+    ]
+  },
+  {
+    "id": "target-rows-report",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "if tracked := targets.summary(row):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_target_rows"
+    ]
+  },
+  {
+    "id": "target-rows-copy",
+    "file": "tools/grant_order.py",
+    "old": "swapped[87], swapped[187] = swapped[187], swapped[87]",
+    "new": "pass",
+    "tests": [
+      "tests.test_target_rows.Targets.test_fixtures"
+    ]
+  },
+  {
+    "id": "target-rows-collection",
+    "file": "tools/seed_procurement.py",
+    "old": "return COLLECTION, grants(views.rsplit(\"-\", 1)[1])",
+    "new": "return COLLECTION, grants(\"dkan\")",
+    "tests": [
+      "tests.test_target_rows.Targets.test_fixtures"
+    ]
+  },
+  {
+    "id": "target-rows-projection",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "0 if target.column in row else None",
+    "new": "0",
+    "tests": [
+      "tests.test_target_rows.Targets.test_projection"
+    ]
+  },
+  {
+    "id": "target-rows-unmeasured",
+    "file": "src/opendata_agent_check/workspace/targets.py",
+    "old": "unmeasured += int(delivered_data)",
+    "new": "unmeasured += 0",
+    "tests": [
+      "tests.test_target_rows.Targets.test_unmeasured"
+    ]
+  },
+  {
+    "id": "grant-boundary-site",
+    "file": "tools/grant_order.py",
+    "old": "require(site in (\"dkan\", \"ckan\") and type(boundary) is bool)",
+    "new": "pass",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_local_guards"
+    ]
+  },
+  {
+    "id": "grant-boundary-sample",
+    "file": "tools/grant_order.py",
+    "old": "require(choose(before, size, *seed) == choose(before | additions, size, *seed))",
+    "new": "pass",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_local_guards"
+    ]
+  },
+  {
+    "id": "grant-boundary-collision",
+    "file": "tools/grant_order.py",
+    "old": "require(not additions.intersection(before) and len(before | additions) < ENUMERATION_LIMIT)",
+    "new": "pass",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_local_guards"
+    ]
+  },
+  {
+    "id": "grant-boundary-collection",
+    "file": "tools/grant_order.py",
+    "old": "prefix = \"grant-boundary-\" if boundary else \"grant-order-\"",
+    "new": "prefix = \"grant-order-\"",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_local_guards"
+    ]
+  },
+  {
+    "id": "grant-boundary-seeding",
+    "file": "tools/seed_procurement.py",
+    "old": "return COLLECTION, boundary(views.rsplit(\"-\", 1)[1])",
+    "new": "return COLLECTION, boundary(\"dkan\")",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_fixtures"
+    ]
+  },
+  {
+    "id": "grant-boundary-positions",
+    "file": "tools/grant_boundary.py",
+    "old": "\"W\": (12, 88)",
+    "new": "\"W\": (11, 88)",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_fixtures"
+    ]
+  },
+  {
+    "id": "grant-boundary-cross",
+    "file": "tools/grant_boundary.py",
+    "old": "\"B\": (95, 105)",
+    "new": "\"B\": (90, 110)",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_fixtures"
+    ]
+  },
+  {
+    "id": "grant-boundary-identity",
+    "file": "tools/grant_boundary.py",
+    "old": "if arm[1] == \"Z\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_fixtures"
+    ]
+  },
+  {
+    "id": "grant-boundary-order",
+    "file": "tools/grant_boundary.py",
+    "old": "pair.endswith(\"DK\") == (wave == \"C\")",
+    "new": "pair.endswith(\"DK\")",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_schedule"
+    ]
+  },
+  {
+    "id": "grant-boundary-block",
+    "file": "tools/grant_boundary.py",
+    "old": "if i < 2 else \"BW\"",
+    "new": "if True else \"BW\"",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_schedule"
+    ]
+  },
+  {
+    "id": "grant-boundary-balance",
+    "file": "tools/grant_boundary.py",
+    "old": "if pair.startswith(\"gem\") == (wave == \"W\")",
+    "new": "if wave == \"W\"",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_schedule"
+    ]
+  },
+  {
+    "id": "grant-boundary-offset",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "page.get(\"offset\") == 0",
+    "new": "True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_actual_page"
+    ]
+  },
+  {
+    "id": "grant-boundary-scope",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "page.get(\"scope\") == \"page\"",
+    "new": "True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_actual_page"
+    ]
+  },
+  {
+    "id": "grant-boundary-partial",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "not page.get(\"partial\")",
+    "new": "True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_actual_page"
+    ]
+  },
+  {
+    "id": "grant-boundary-retained",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "page.get(\"rows\") == page.get(\"rows_kept\") == 100",
+    "new": "page.get(\"rows\") == 100",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_actual_page"
+    ]
+  },
+  {
+    "id": "grant-boundary-match",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "and slot not in groups[key]",
+    "new": "and True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_counts"
+    ]
+  },
+  {
+    "id": "grant-boundary-gain",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "gain=votes[1, 0]",
+    "new": "gain=votes[0, 1]",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_counts"
+    ]
+  },
+  {
+    "id": "grant-boundary-excluded",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "row[\"outcome\"] in COMPLETED",
+    "new": "True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_counts"
+    ]
+  },
+  {
+    "id": "grant-boundary-copy",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "g[wave, \"swapped\"], g[wave, \"original\"]",
+    "new": "g[wave, \"original\"], g[wave, \"swapped\"]",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_counts"
+    ]
+  },
+  {
+    "id": "grant-boundary-total",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "r[\"total\"] is True",
+    "new": "False",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_counts"
+    ]
+  },
+  {
+    "id": "grant-boundary-order-axis",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "if a[\"first\"] else (b, a)",
+    "new": "if True else (b, a)",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_counts"
+    ]
+  },
+  {
+    "id": "grant-boundary-unknown",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "row[\"target\"] in STATES",
+    "new": "True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_contrast"
+    ]
+  },
+  {
+    "id": "grant-boundary-foreign",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "row[\"outcome\"] in COMPLETED and not row[\"other\"]",
+    "new": "row[\"outcome\"] in COMPLETED",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_contrast"
+    ]
+  },
+  {
+    "id": "grant-boundary-position",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "if position(a[\"arm\"], op) < position(z[\"arm\"], op)",
+    "new": "if True",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_maximum_direction"
+    ]
+  },
+  {
+    "id": "grant-boundary-delta",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "- (within[\"a\"] - within[\"b\"])",
+    "new": "+ (within[\"a\"] - within[\"b\"])",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_contrast"
+    ]
+  },
+  {
+    "id": "grant-boundary-threshold",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "Fraction(net, n) > Fraction(1, 12)",
+    "new": "Fraction(net, n) >= Fraction(1, 12)",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_threshold"
+    ]
+  },
+  {
+    "id": "grant-boundary-minimum",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "if n >= 12 else None",
+    "new": "if n else None",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_contrast"
+    ]
+  },
+  {
+    "id": "grant-boundary-full-row",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "(\"row\", _measured, lambda r: r[\"target\"] == \"row\")",
+    "new": "(\"row\", _measured, lambda r: True)",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_contrast"
+    ]
+  },
+  {
+    "id": "grant-boundary-hundred",
+    "file": "tools/grant_boundary_analysis.py",
+    "old": "lambda r: _measured(r) and r[\"hundred\"]",
+    "new": "lambda r: _measured(r)",
+    "tests": [
+      "tests.test_grant_boundary.Boundary.test_contrast"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-1",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "not 0 < total <= 10**12",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-2",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "start < 0",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-3",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "type(start) is not int",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-4",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "rows <= 0",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-5",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "rows != facts.get(\"rows_kept\")",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-6",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "start + rows == total",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-7",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "min(total, 1_000_000)",
+    "new": "10**13",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-8",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "or facts.get(\"scope\") != \"page\"",
+    "new": "",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-9",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "if facts.get(\"state\") != \"measured\" or facts.get(\"scope\")",
+    "new": "if False or facts.get(\"scope\")",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-10",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "or not facts.get(\"total_kept\")",
+    "new": "",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-11",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "facts.get(\"total_status\") != \"reported\"",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-12",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "facts.get(\"length\") != facts.get(\"kept\")",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-13",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "facts.get(\"partial\") is not False",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-limits-14",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "name not in (\"fetch\", \"query_rows\") or not facts",
+    "new": "not facts",
+    "tests": [
+      "tests.test_pagination.Pages.test_limits"
+    ]
+  },
+  {
+    "id": "page-guidance-tools-15",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "arguments.get(\"resource\") != j.tracker.table",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_tools"
+    ]
+  },
+  {
+    "id": "page-guidance-tools-16",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "or set(arguments) -",
+    "new": "and set(arguments) -",
+    "tests": [
+      "tests.test_pagination.Pages.test_tools"
+    ]
+  },
+  {
+    "id": "page-guidance-tools-17",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "redactor.secrets(str(offset)) != str(offset)",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_tools"
+    ]
+  },
+  {
+    "id": "page-guidance-tools-18",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "j.clean_session(str(offset)) != str(offset)",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_tools"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-19",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "c[\"turn\"] < j[\"turns\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-20",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "c[\"shown\"] is True",
+    "new": "True",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-21",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "pending[key] < c[\"turn\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-22",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "c.get(\"resourceMatch\") is not True",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-23",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "type(start) is int and key in pending",
+    "new": "key in pending",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-24",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "del pending[key]",
+    "new": "pass",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-25",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "c[\"nextOffset\"] == offset",
+    "new": "True",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-26",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "if not j or j.get(\"cut\")",
+    "new": "if not j",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-delivery-27",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "view[\"tasks\"].get(\"page_guidance\") != expected",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_delivery"
+    ]
+  },
+  {
+    "id": "page-guidance-diagnostics-28",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "call.arguments[\"resource\"] == self.tracker.table",
+    "new": "True",
+    "tests": [
+      "tests.test_pagination.Pages.test_diagnostics"
+    ]
+  },
+  {
+    "id": "page-guidance-diagnostics-29",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "\"rpc\" if result.note",
+    "new": "\"other\" if result.note",
+    "tests": [
+      "tests.test_pagination.Pages.test_diagnostics"
+    ]
+  },
+  {
+    "id": "page-guidance-diagnostics-30",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "\"tool\" if (result.note",
+    "new": "\"other\" if (result.note",
+    "tests": [
+      "tests.test_pagination.Pages.test_diagnostics"
+    ]
+  },
+  {
+    "id": "page-guidance-options-31",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "type(page_guidance) is not bool",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_options"
+    ]
+  },
+  {
+    "id": "page-guidance-options-32",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "page_guidance and (\n            trace or aggregates",
+    "new": "page_guidance and (\n            False or aggregates",
+    "tests": [
+      "tests.test_pagination.Pages.test_options"
+    ]
+  },
+  {
+    "id": "page-guidance-options-33",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "page_guidance and (netpolicy.portal_url(url)[0] not in w.sites",
+    "new": "page_guidance and (False",
+    "tests": [
+      "tests.test_pagination.Pages.test_options"
+    ]
+  },
+  {
+    "id": "page-guidance-options-34",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "or any(item.template not in (\"minimum\", \"maximum\") for item in chosen)",
+    "new": "or False",
+    "tests": [
+      "tests.test_pagination.Pages.test_options"
+    ]
+  },
+  {
+    "id": "page-guidance-options-35",
+    "file": "src/opendata_agent_check/compare.py",
+    "old": "tasks[\"page_guidance\"] not in (\"next-offset-v1\", \"running-extreme-v1\", *fixed)",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_options"
+    ]
+  },
+  {
+    "id": "page-guidance-options-36",
+    "file": "src/opendata_agent_check/compare.py",
+    "old": "q.get(\"template\") not in (\"minimum\", \"maximum\")",
+    "new": "False",
+    "tests": [
+      "tests.test_pagination.Pages.test_options"
+    ]
+  },
+  {
+    "id": "page-guidance-twins-37",
+    "file": "tools/grant_pagination.py",
+    "old": "if site == \"dkan\" else (\"503\", \"501\")",
+    "new": "if True else (\"503\", \"501\")",
+    "tests": [
+      "tests.test_pagination.Pages.test_twins"
+    ]
+  },
+  {
+    "id": "page-guidance-twins-38",
+    "file": "tools/grant_pagination.py",
+    "old": "records=[dict(r) for r in original.records]",
+    "new": "records=list(reversed(original.records))",
+    "tests": [
+      "tests.test_pagination.Pages.test_twins"
+    ]
+  },
+  {
+    "id": "page-guidance-twins-39",
+    "file": "tools/grant_order.py",
+    "old": "not (twins and boundary)",
+    "new": "True",
+    "tests": [
+      "tests.test_pagination.Pages.test_twins"
+    ]
+  },
+  {
+    "id": "page-guidance-twins-40",
+    "file": "tools/grant_order.py",
+    "old": "prefix = \"grant-twins-\"",
+    "new": "prefix = \"grant-order-\"",
+    "tests": [
+      "tests.test_pagination.Pages.test_twins"
+    ]
+  },
+  {
+    "id": "page-guidance-twins-41",
+    "file": "tools/grant_order.py",
+    "old": "grant_pagination.twins(site) if twins",
+    "new": "grant_pagination.twins(site) if False",
+    "tests": [
+      "tests.test_pagination.Pages.test_twins"
+    ]
+  },
+  {
+    "id": "page-guidance-pairs-42",
+    "file": "tools/grant_pagination.py",
+    "old": "if (i % 2 == 0) == (wave == \"D\")",
+    "new": "if False",
+    "tests": [
+      "tests.test_pagination.Pages.test_pairs"
+    ]
+  },
+  {
+    "id": "page-guidance-pairs-43",
+    "file": "tools/grant_pagination.py",
+    "old": "if (arm == \"BA\") == (i % 2 == 0)",
+    "new": "if True",
+    "tests": [
+      "tests.test_pagination.Pages.test_pairs"
+    ]
+  },
+  {
+    "id": "page-guidance-pairs-44",
+    "file": "tools/grant_pagination_analysis.py",
+    "old": "and row[\"wave\"] not in groups[key]",
+    "new": "",
+    "tests": [
+      "tests.test_pagination.Pages.test_pairs"
+    ]
+  },
+  {
+    "id": "page-guidance-pairs-45",
+    "file": "tools/grant_pagination_analysis.py",
+    "old": "== row[\"location\"]",
+    "new": "> 0",
+    "tests": [
+      "tests.test_pagination.Pages.test_pairs"
+    ]
+  },
+  {
+    "id": "page-guidance-pairs-46",
+    "file": "tools/grant_pagination_analysis.py",
+    "old": "in (\"row\", \"value\")",
+    "new": "== \"row\"",
+    "tests": [
+      "tests.test_pagination.Pages.test_pairs"
+    ]
+  },
+  {
+    "id": "page-guidance-next-page-47",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "task_type = pagination.PageRun if s.get(\"page_guidance\")",
+    "new": "task_type = pagination.PageRun if False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "page-guidance-next-page-48",
+    "file": "src/opendata_agent_check/workspace/studies.py",
+    "old": "bounds[-1][\"page_guidance\"] = experiments.pagination.version(s[\"page_guidance\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "page-guidance-next-page-49",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "section[\"page_guidance\"] = pagination.version(s[\"page_guidance\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "page-guidance-next-page-50",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "settings[\"page_guidance\"] = page_guidance",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "retention-schedule-1",
+    "file": "tools/grant_retention.py",
+    "old": "modes[(0, 4, 5, 3)[i]]",
+    "new": "modes[0]",
+    "tests": [
+      "tests.test_retention.Retention.test_schedule"
+    ]
+  },
+  {
+    "id": "retention-schedule-2",
+    "file": "tools/grant_retention.py",
+    "old": "a[::-1]",
+    "new": "a",
+    "tests": [
+      "tests.test_retention.Retention.test_schedule"
+    ]
+  },
+  {
+    "id": "retention-schedule-3",
+    "file": "tools/grant_retention.py",
+    "old": "^ (wave == \"D\")",
+    "new": "",
+    "tests": [
+      "tests.test_retention.Retention.test_schedule"
+    ]
+  },
+  {
+    "id": "retention-descriptions-4",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "if \"limit\" in fields",
+    "new": "if True",
+    "tests": [
+      "tests.test_retention.Retention.test_descriptions"
+    ]
+  },
+  {
+    "id": "retention-descriptions-5",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "if \"columns\" in fields:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_retention.Retention.test_descriptions"
+    ]
+  },
+  {
+    "id": "retention-descriptions-6",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "Use limit=1.",
+    "new": "Use limit=100.",
+    "tests": [
+      "tests.test_retention.Retention.test_descriptions"
+    ]
+  },
+  {
+    "id": "retention-descriptions-7",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "return self.tools.run(name, arguments, until)",
+    "new": "return None",
+    "tests": [
+      "tests.test_retention.Retention.test_descriptions"
+    ]
+  },
+  {
+    "id": "retention-descriptions-8",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "raise ValueError(\"Unknown page guidance\")",
+    "new": "return None",
+    "tests": [
+      "tests.test_retention.Retention.test_descriptions"
+    ]
+  },
+  {
+    "id": "retention-diagnostics-9",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "\"single\" if len(columns) == 1",
+    "new": "\"single\" if False",
+    "tests": [
+      "tests.test_retention.Retention.test_diagnostics"
+    ]
+  },
+  {
+    "id": "retention-diagnostics-10",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "\"one\" if limit == 1",
+    "new": "\"one\" if False",
+    "tests": [
+      "tests.test_retention.Retention.test_diagnostics"
+    ]
+  },
+  {
+    "id": "retention-diagnostics-11",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "offsetSet=\"offset\" in arguments",
+    "new": "offsetSet=True",
+    "tests": [
+      "tests.test_retention.Retention.test_diagnostics"
+    ]
+  },
+  {
+    "id": "retention-diagnostics-12",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "\"default\" if \"limit\" not in arguments",
+    "new": "\"default\" if False",
+    "tests": [
+      "tests.test_retention.Retention.test_diagnostics"
+    ]
+  },
+  {
+    "id": "retention-protocol-13",
+    "file": "src/opendata_agent_check/compare.py",
+    "old": "tasks[\"count_guidance\"] not in (\"mcp-count-v1\", \"mcp-count-minimal-v1\")",
+    "new": "False",
+    "tests": [
+      "tests.test_retention.Retention.test_protocol"
+    ]
+  },
+  {
+    "id": "retention-protocol-14",
+    "file": "src/opendata_agent_check/compare.py",
+    "old": "or \"mcp\" not in tasks[\"conditions\"]",
+    "new": "or False",
+    "tests": [
+      "tests.test_retention.Retention.test_protocol"
+    ]
+  },
+  {
+    "id": "retention-protocol-15",
+    "file": "src/opendata_agent_check/compare.py",
+    "old": "q.get(\"template\") != \"row-count\"",
+    "new": "False",
+    "tests": [
+      "tests.test_retention.Retention.test_protocol"
+    ]
+  },
+  {
+    "id": "retention-protocol-16",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "type(count_guidance) is not bool",
+    "new": "False",
+    "tests": [
+      "tests.test_retention.Retention.test_protocol"
+    ]
+  },
+  {
+    "id": "retention-protocol-17",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if count_guidance and (netpolicy.portal_url(url)[0] not in w.sites",
+    "new": "if count_guidance and (False",
+    "tests": [
+      "tests.test_retention.Retention.test_protocol"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-18",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "settings[\"count_guidance\"] = count_guidance",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-19",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "section[\"count_guidance\"] = pagination.count_version(s[\"count_guidance\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-20",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "task_type = pagination.MinimalCountRun if s[\"count_guidance\"] == \"minimal\" else pagination.CountRun",
+    "new": "task_type = runner.TaskRun",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-21",
+    "file": "src/opendata_agent_check/workspace/studies.py",
+    "old": "bounds[-1][\"count_guidance\"] = experiments.pagination.count_version(s[\"count_guidance\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-22",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "item.template != \"row-count\" for item in chosen",
+    "new": "False for item in chosen",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-23",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "entry[\"queryShape\"] = query_shape(call.arguments)",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-count-guidance-24",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "MCP count guidance v1 · Tool descriptions",
+    "new": "Other · Tool descriptions",
+    "tests": [
+      "tests.test_terminal.Terminal.test_count_guidance"
+    ]
+  },
+  {
+    "id": "retention-next-page-25",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "self.trace, self.retain)",
+    "new": "self.trace, False)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "retention-next-page-26",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "task_type = pagination.RetainRun",
+    "new": "task_type = pagination.PageRun",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "retention-next-page-27",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "return RETAIN",
+    "new": "return VERSION",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "retention-next-page-28",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "Running extreme v1 · Keep",
+    "new": "Other · Keep",
+    "tests": [
+      "tests.test_terminal.Terminal.test_next_page"
+    ]
+  },
+  {
+    "id": "retention-refused-1",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "if not set(required) <= args.keys():",
+    "new": "if False:",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "retention-refused-2",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "if not args.keys() <= schema.keys():",
+    "new": "if False:",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "retention-refused-3",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "and not mcptool._valid(key, args[key])",
+    "new": "and False",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "retention-refused-4",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "return \"empty-columns\"",
+    "new": "return \"invalid-columns\"",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "retention-refused-5",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "state == \"refused\" and words == mcptool.BAD",
+    "new": "state == \"refused\"",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "retention-refused-6",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "state == \"refused\" and words == mcptool.BAD",
+    "new": "words == mcptool.BAD",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "retention-refused-7",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "self.row_shapes[i] = (refused_shape(call.arguments), \"columns\" in call.arguments)",
+    "new": "pass",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "fixed-pages-1",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "if k != \"columns\"",
+    "new": "if True",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_minimal"
+    ]
+  },
+  {
+    "id": "fixed-pages-2",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "if name == \"query_rows\" and \"columns\" in arguments:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_minimal"
+    ]
+  },
+  {
+    "id": "fixed-pages-3",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "return MINIMAL",
+    "new": "return COUNT",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_minimal"
+    ]
+  },
+  {
+    "id": "fixed-pages-4",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "return super().run(name, arguments, until)",
+    "new": "return None",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_minimal"
+    ]
+  },
+  {
+    "id": "fixed-pages-5",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "refused_shape(call.arguments), \"columns\" in call.arguments",
+    "new": "refused_shape(call.arguments), False",
+    "tests": [
+      "tests.test_retention.Retention.test_refusals"
+    ]
+  },
+  {
+    "id": "fixed-pages-6",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "101 <= len(rows) <= 300",
+    "new": "True",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_frames"
+    ]
+  },
+  {
+    "id": "fixed-pages-7",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "if number is None:",
+    "new": "if number is None: number = 0\n        if False:",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_frames"
+    ]
+  },
+  {
+    "id": "fixed-pages-8",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "if redactor.secrets(text) != text:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_frames"
+    ]
+  },
+  {
+    "id": "fixed-pages-9",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "if shown.preview(data, redactor) != (data, len(data)):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_frames"
+    ]
+  },
+  {
+    "id": "fixed-pages-10",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "if reply.stop == \"length\" or reply.calls:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_frames"
+    ]
+  },
+  {
+    "id": "fixed-pages-11",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "elif reply.stop != \"end\" or kind != \"answer\":",
+    "new": "elif kind != \"answer\":",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_frames"
+    ]
+  },
+  {
+    "id": "fixed-pages-12",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "values[:end]",
+    "new": "values",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-13",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "REMINDER if retain",
+    "new": "REMINDER if False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-14",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "values[start:start+100]",
+    "new": "values[:100]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-15",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "text.split(\"\\n\\n\", 1)[1].encode()",
+    "new": "text.encode()",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-16",
+    "file": "src/opendata_agent_check/workspace/fixed_pages.py",
+    "old": "grader.grade(key, answer)",
+    "new": "\"wrong\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-17",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "if (page_guidance in pagination.FIXED) != (conditions == [\"alone\"]):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_scope"
+    ]
+  },
+  {
+    "id": "fixed-pages-18",
+    "file": "src/opendata_agent_check/compare.py",
+    "old": "(set(tasks.get(\"conditions\", {})) != {\"alone\"} if tasks[\"page_guidance\"] in fixed else \"alone\" in tasks.get(\"conditions\", {}))",
+    "new": "False",
+    "tests": [
+      "tests.test_fixed_pages.Fixed.test_scope"
+    ]
+  },
+  {
+    "id": "fixed-pages-19",
+    "file": "src/opendata_agent_check/tasks/solver.py",
+    "old": "if trial.turns < len(prefixes):",
+    "new": "if reply.stop != \"length\" and trial.turns < len(prefixes):",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-20",
+    "file": "src/opendata_agent_check/tasks/solver.py",
+    "old": "text + \"\\n\\n\" + prefixes[0]",
+    "new": "text",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-21",
+    "file": "src/opendata_agent_check/tasks/solver.py",
+    "old": "text + \"\\n\\n\" + prefixes[trial.turns]",
+    "new": "text + reply.text + prefixes[trial.turns]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-22",
+    "file": "src/opendata_agent_check/tasks/solver.py",
+    "old": "tools.checkpoint(trial.turns, reply)",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-23",
+    "file": "src/opendata_agent_check/workspace/studies.py",
+    "old": "max_tool_calls_per_trial=0, max_turns_per_trial=3",
+    "new": "max_tool_calls_per_trial=8, max_turns_per_trial=3",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-24",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "preserved += finished and replies[-1][\"outcome\"] == \"correct\"",
+    "new": "preserved += 0",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-25",
+    "file": "src/opendata_agent_check/workspace/reports.py",
+    "old": "passed[size] += checkpoint[\"outcome\"] == \"correct\"",
+    "new": "passed[size] += 1",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-26",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "task_type = fixed_pages.FixedRun",
+    "new": "task_type = runner.TaskRun",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-27",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "if a.conditions:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "fixed-pages-28",
+    "file": "src/opendata_agent_check/workspace/pagination.py",
+    "old": "return \"fixed-pages-v1\" if mode == \"fixed\" else \"fixed-pages-retain-v1\"",
+    "new": "return \"fixed-pages-v1\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_fixed_pages"
     ]
   }
 ]

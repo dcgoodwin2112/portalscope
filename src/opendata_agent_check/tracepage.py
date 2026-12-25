@@ -15,7 +15,7 @@ from .requestlog import CONDITIONS
 from .tasks import shown
 from .tasks.model import STOPS
 from .results import TRACE_PAGE as PAGE
-from .tasks import coverage, visibility
+from .tasks import coverage, mcp_visibility, visibility
 from .tasks.trace import ARGUMENTS, FORMAT, MAX_BYTES, NAME, SHORT, STATES, TEXT, TRIAL_ENTRIES, marked
 
 READ_BYTES = 20 * 1024 * 1024  # of each file: more than a trace is ever written with
@@ -153,8 +153,12 @@ def _entries(body):
             if entry["state"] != "ran" and any(name in entry for name in ("name", "arguments", "data")):
                 raise TraceError(f"trace.jsonl, line {number}: a call that was not run holds no name, arguments or data")
             ran = {"name": str, "arguments": str, "error": bool, "shown": bool, "data": (str, None), "observation": (dict, None),
-                   "coverage": (dict, None)} if entry["state"] == "ran" else {}
+                   "coverage": (dict, None), "mcp_page": (dict, None)} if entry["state"] == "ran" else {}
             _typed(entry, number, trial=int, turn=int, call=int, state=str, note=str, requests=list, cut=(list, None), **ran)
+            if "mcp_page" in entry and (entry["error"] or not entry.get("data") or len(entry["requests"]) != 1
+                    or not mcp_visibility.valid(entry["mcp_page"], data_tracking, entry["name"])
+                    or not mcp_visibility.matches(entry["mcp_page"], entry, TEXT)):
+                raise TraceError("invalid MCP visibility counts")
             if "coverage" in entry and not coverage.valid(entry["coverage"], data_tracking, entry):
                 raise TraceError("invalid data visibility counts")
             if "observation" in entry and ("observation" in entry.get("cut", [])
@@ -213,6 +217,7 @@ def _requests(body, named, *, fetches=None, tracked=None) -> dict:
             "local": entry.get("address") == "127.0.0.1" and isinstance(entry.get("origin"), str)
                      and (url or "").startswith(entry["origin"] + "/"),
             "purpose": "task-fetch" if entry.get("purpose") == "task-fetch" else None,
+            "mcp_answered": mcp_visibility.answered(entry),
             "condition": _word(entry.get("condition"), CONDITIONS),
             "method": _word(entry.get("method"), _METHODS),
             "outcome": entry["outcome"] if isinstance(entry.get("outcome"), str) and _WORD.match(entry["outcome"]) else "other",
@@ -249,6 +254,15 @@ def _check_coverage(trials, results, requests, tracked):
                     raise TraceError("data tracking requests are out of order")
                 previous = seq
                 link = tracked.pop(seq, None)
+            if "mcp_page" in step:
+                if condition != "mcp":
+                    raise TraceError("MCP measurement outside an MCP trial")
+                if requests is None:
+                    del step["mcp_page"]
+                else:
+                    request = requests[step["requests"][0]]
+                    if not request["mcp_answered"] or request["condition"] != "mcp":
+                        raise TraceError("MCP visibility disagrees with its recorded request")
             if "coverage" not in step or requests is None:
                 continue
             # coverage.valid requires exactly one request on a ran fetch.

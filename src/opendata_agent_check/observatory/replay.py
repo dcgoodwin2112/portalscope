@@ -76,6 +76,8 @@ def attach(view, trace):
             raise TraceError("the recording contradicts delivery to a later turn")
         row["replay"] = dict(calls=calls, cut=partial,
                              answer=excerpt(end, "answer", SHORT) if end else None)
+        if asked.get("guidance") or asked.get("guidance_data"):
+            row["replay"]["guidance"] = True
         row["recordedTurns"] = turns
         row["stages"] = guidance.explain(row, trial, view, trace["requests"])
         data_visibility.attach(row, trial, view, trace.get("data_tracking"))

@@ -63,3 +63,33 @@ so preserve it and focus retest design on readiness and comparison
 clarity. Test these priorities with a fresh operator before reorganizing
 the full navigation. No new model installation or publisher request
 is needed.
+
+## First response to the review
+
+The setup form now shows the number selected out of the actual
+question count. For larger sets it also displays the 15-question
+limit. Singular and plural counts in the launch estimate match
+the selected questions, methods and attempts.
+
+“Review trial settings” and “Back to questions” move keyboard focus
+to the relevant section. They leave the form, model, question choices
+and baseline intact. The shortcut skips the long question list. It
+does not skip configuration or move the launch button above cost
+and consent information.
+
+Verified the new wheel on both scripted fixtures at desktop and
+mobile widths with reduced motion. Used Enter to move both ways,
+toggled the method and question counts, checked the disabled empty
+state, launched and reran the scripted test, confirmed the baseline,
+then saved and reopened the comparison. All 32 targeted workspace
+and package checks passed. No model calls or grading changes.
+Next, prototype a retest that shows wins, losses and incomparable
+cases together. Preserve CLI parity before changing shared behavior.
+
+## Implementation
+
+The [publisher retest increment](publisher-retests.md) covers this
+sequence with disposable fixtures. Named evaluations and configurable
+thresholds remain in 0.12. The general table-answer grader has no
+independent evidence-support verdict. Keep that distinction visible
+when comparing it with the source-choice experiments.

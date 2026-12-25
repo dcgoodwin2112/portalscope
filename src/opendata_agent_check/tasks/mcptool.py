@@ -6,6 +6,7 @@ checked, handed to `McpClient.call`: the grant builds the server's arguments and
 the channel sends only what the grant built.
 """
 
+from dataclasses import dataclass
 import json
 import re
 
@@ -76,6 +77,14 @@ def written(value, clean, depth=MAX_DEPTH) -> str:
                                    for name, item in value.items()) + "}"
         return "[" + ", ".join(written(item, clean, depth - 1) for item in value) + "]"
     raise ValueError("not a JSON value")
+
+
+@dataclass(frozen=True)
+class RowResult(Result):
+    """Only a profile-decoded row response. Never infer this from arbitrary JSON text."""
+    returned: int = 0
+    total: int | None = None
+    partial: bool = False
 
 
 class McpTools(Tools):
@@ -157,7 +166,11 @@ class McpTools(Tools):
         rows = reading.rows if isinstance(reading.rows, list) else None
         try:
             if rows is not None or reading.fields is not None:
-                data, more = self._reading(rows, reading)
+                data, more, intact, total = self._reading(rows, reading)
+                if (name in ("query_rows", "sample_rows") and reading.kind == "ok" and not failed
+                        and rows is not None and intact):
+                    return RowResult(note=note + more, data=data, returned=len(rows), total=total,
+                                     partial=reading.truncated)
                 return Result(note=note + more, data=data, error=failed)
             content = result.get("structuredContent")
             if isinstance(content, dict):
@@ -184,13 +197,22 @@ class McpTools(Tools):
         return Result(note=note + " Nothing of its answer could be shown.", error=failed)
 
     def _reading(self, rows, reading):
-        """(JSON text, more of the note) for an answer the profile's rule read: the field names, then as many
+        """Format a profile reading and track redaction separately. Field names, then as many
         whole rows as fit, so that what is shown is always a document that parses."""
+        intact = True
+
+        def clean(value):
+            nonlocal intact
+            text = self._clean(value)
+            if text != value:
+                intact = False
+            return text
+
         parts, more, shown = [], "", []
         if reading.fields is not None:
             names, size = [], 16
             for name in reading.fields:
-                text = written(name, self._clean)
+                text = written(name, clean)
                 if size + len(text) + 2 > FIELD_MAX // 2:
                     break  # names share the field with rows: at most half of it is theirs
                 names.append(text)
@@ -201,7 +223,7 @@ class McpTools(Tools):
         if rows is not None:
             size = sum(len(part) for part in parts) + 16
             for row in rows:
-                text = written(row, self._clean)
+                text = written(row, clean)
                 if size + len(text) + 2 > FIELD_MAX:
                     break
                 shown.append(text)
@@ -209,8 +231,10 @@ class McpTools(Tools):
             parts.append('"rows": [' + ", ".join(shown) + "]")
             if len(shown) < len(rows):
                 more += f" {len(shown)} of the {len(rows)} rows it returned are shown: the rest did not fit. Ask for fewer."
+        total = None
         if reading.total is not None and self._clean(str(reading.total)) == str(reading.total):
+            total = reading.total
             more += f" It gives a total of {reading.total}."
         if reading.truncated:
             more += " It says its answer is partial."
-        return "{" + ", ".join(parts) + "}", more
+        return "{" + ", ".join(parts) + "}", more, intact, total

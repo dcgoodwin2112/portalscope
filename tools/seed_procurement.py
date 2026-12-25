@@ -32,6 +32,15 @@ def local_admin():
 
 
 def collection(views):
+    if views in ("grant-twins-dkan", "grant-twins-ckan"):
+        from tools.grant_pagination import COLLECTION, twins
+        return COLLECTION, twins(views.rsplit("-", 1)[1])
+    if views in ("grant-boundary-dkan", "grant-boundary-ckan"):
+        from tools.grant_boundary import COLLECTION, tables as boundary
+        return COLLECTION, boundary(views.rsplit("-", 1)[1])
+    if views in ("grant-order-dkan", "grant-order-ckan"):
+        from tools.grant_order import COLLECTION, tables as grants
+        return COLLECTION, grants(views.rsplit("-", 1)[1])
     if views == "continuation":
         from tools.continuation_ledgers import COLLECTION, tables as fresh
         return COLLECTION, fresh()
@@ -137,7 +146,7 @@ def dkan(views):
         notes.append(dict(identifier=key, data=dict(title=table.title, fields=fields)))
         catalog["dataset"].append({
             "@type": "dcat:Dataset", "identifier": "dataset-"+key, "title": table.title, "description": table.description,
-            "keyword": ["synthetic", "procurement"], "modified": "2026-12-19" if views in ("grouped","continuation") else "2026-12-18",
+            "keyword": ["synthetic", "grants" if views in ("grant-order-dkan", "grant-boundary-dkan", "grant-twins-dkan") else "procurement"], "modified": "2026-12-19" if views in ("grouped","continuation") else "2026-12-18",
             "publisher": {"@type": "org:Organization", "name": "PortalScope"},
             "contactPoint": {"@type": "vcard:Contact", "fn": "Test", "hasEmail": "mailto:example@agency.example"},
             "accessLevel": "public", "bureauCode": ["999:20"], "programCode": ["999:002"],

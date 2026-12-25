@@ -973,6 +973,8 @@
           "items": {"type": "string"},
           "maxItems": 15
         },
+        "page_guidance": {"enum": ["next-offset-v1", "running-extreme-v1", "fixed-pages-v1", "fixed-pages-retain-v1"]},
+        "count_guidance": {"enum": ["mcp-count-v1", "mcp-count-minimal-v1"]},
         "scope_guide": {
           "enum": ["procurement-scopes-v2", "procurement-scopes-brief-v1"]
         },

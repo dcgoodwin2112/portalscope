@@ -1,0 +1,117 @@
+"""Locked, non-authorizing references to finished workspace trials."""
+import re
+import secrets
+import unicodedata
+
+from .. import compare, netpolicy
+from ..observatory import clean
+from . import experiments, studies
+from .engine import Problem, read_file
+
+
+def entries(w):
+    for row in w.records.values():
+        if row.get("evaluation"):
+            yield row, row["evaluation"]
+
+
+def listing(w):
+    history = {}
+    for run in w.records.values():
+        if key := run.get("evaluationRun"):
+            history.setdefault(key, []).append(run["id"])
+    return [dict(id=e["id"], name=e["name"], baseline=row["id"], source=e["source"],
+                 runs=history.get(e["id"], [])) for row, e in entries(w)]
+
+
+def find(w, key):
+    for row, item in entries(w):
+        if item["id"] == key:
+            return row, item
+    raise Problem("Evaluation unavailable. Check the saved evaluation ID.")
+
+
+def definition(w, row):
+    """Only dependencies and resolved settings are pinned. Never store an approval."""
+    if row.get("kind") != "agent" or row["state"] != "finished" or row["id"] not in w.docs:
+        raise Problem("Choose a finished agent test with an intact baseline.")
+    source = w.lookup(row["settings"]["source"])
+    if source.get("kind") != "questions" or source["state"] != "finished":
+        raise Problem("The saved question set is unavailable.")
+    try:
+        raw = read_file(w.root / row["id"], "results.json", compare.MAX_BYTES)
+    except OSError:
+        raise Problem("The baseline results are missing.") from None
+    if experiments.digest(raw) != row["digest"]:
+        raise Problem("The baseline results changed.")
+    step = studies.TRIALS | studies.export(w, row["id"])["steps"][0]
+    step.update(baseline=row["id"], trace=False)
+    plan = studies.recipe(step)
+    pin = studies.digest([row["digest"], row["settings"]["url"], plan])
+    return plan, pin
+
+
+def save(w, baseline, name):
+    with w.lock:
+        if not isinstance(name, str) or len(name) > 72:
+            raise Problem("Use a short evaluation name.")
+        name = unicodedata.normalize("NFKC", name).strip()
+        if not name or not name.isprintable() or clean(name, 72) != name or "://" in name:
+            raise Problem("Use a short private name without links or hidden characters.")
+        row = w.lookup(baseline)
+        if row.get("evaluation"):
+            raise Problem("This baseline already has an evaluation. Retire it before replacing it.")
+        if any(e["name"].casefold() == name.casefold() for _, e in entries(w)):
+            raise Problem("That evaluation name is in use.")
+        _, pin = definition(w, row)
+        source = row["settings"]["source"]
+        experiments.load_set(w, w.lookup(source))
+        item = dict(id=secrets.token_hex(8), name=name, source=source, pin=pin)
+        w._publish(dict(row, evaluation=item))
+        return dict(id=item["id"], baseline=baseline)
+
+
+def retire(w, id, confirm):
+    with w.lock:
+        row, _ = find(w, id)
+        if confirm != id:
+            raise Problem("Confirm the exact evaluation ID to retire it.")
+        if w.records.get(w.active, {}).get("evaluationRun") == id:
+            raise Problem("Wait for the active evaluation to finish or stop it.")
+        w._publish(dict(row, evaluation=None))
+        return dict(id=id)
+
+
+def preview(w, id, nonce):
+    with w.lock:
+        if not isinstance(nonce, str) or not re.fullmatch("[a-f0-9]{32}", nonce):
+            raise Problem("Use a 32-character lowercase hex request ID.")
+        row, item = find(w, id)
+        plan, pin = definition(w, row)
+        if pin != item["pin"]:
+            raise Problem("Evaluation settings or question revision changed. Create a fresh baseline.")
+        url = row["settings"]["url"]
+        local = netpolicy.portal_url(url)[0] in w.sites
+        if local != w.docs[row["id"]]["run"]["allow_private"]:
+            raise Problem("Restore the original local or public access mode before running.")
+        data = studies.validate(w, plan, url)
+        if data["bounds"][0].get("mcp") != row["settings"].get("mcp"):
+            raise Problem("The registered MCP configuration changed. Create a fresh baseline.")
+        if set(data["changes"][0]["fields"]) - {"trace"}:
+            raise Problem("The saved trial settings no longer match the baseline.")
+        data["approval"] = studies.digest(["evaluation/1", id, nonce, pin, data["approval"]])
+        return dict(data, evaluation=id, request_id=nonce)
+
+
+def launch(w, id, nonce, approval, consent=None):
+    with w.lock:
+        data = preview(w, id, nonce)
+        if approval != data["approval"]:
+            raise Problem("Review the current evaluation preview and approve it with the same request ID.")
+        if data["recipients"] and consent != approval:
+            raise Problem("Confirm model disclosure with the current evaluation approval.")
+        step = data["steps"][0]
+        args = {k: v for k, v in step.items() if k not in ("op", "digest")}
+        result = experiments._start(w, id, nonce, **args, consent=bool(data["recipients"]),
+                                    mcp_review=data["bounds"][0].get("mcp"))
+        return dict(result, baseline=step["baseline"], evaluation=id)

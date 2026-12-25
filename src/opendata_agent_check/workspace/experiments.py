@@ -8,7 +8,7 @@ import re
 import time
 
 from .. import __version__, compare, netpolicy
-from ..fetcher import Fetcher, Limits, ModelLimits
+from ..fetcher import Limits, ModelLimits
 from ..observatory import clean
 from ..redact import MARK, Redactor
 from ..results import Results, TRACE_WRITTEN
@@ -18,7 +18,8 @@ from ..tasks import metrics, providers, questions as q, record, runner, shown, s
 from ..tasks.trace import Trace
 from .engine import ACTIVE, LiveLog, Problem, Settings, Stopped, read_file, request_view, scan_diagnostic, target_url
 from .journey import Journey, Probe
-from . import calculation, grading, operations, procurement, selection
+from . import calculation, fixed_pages, grading, local_mcp, operations, pagination, procurement, selection
+from ..tasks import commands
 
 BASE = "http://127.0.0.1:1234/v1"
 DIRECT, GUIDED = "fetch", "fetch-guided"
@@ -80,6 +81,8 @@ def restore(w, row):
         guide = doc["tasks"].get("scope_guide")
         pinned = guide is not None or doc["tasks"].get("aggregate_tools") == procurement.VERSION
         if (procurement.guide_version(row["settings"].get("scope_guide", False)) != guide
+                or pagination.version(row["settings"].get("page_guidance", False)) != doc["tasks"].get("page_guidance")
+                or pagination.count_version(row["settings"].get("count_guidance", False)) != doc["tasks"].get("count_guidance")
                 or digest(raw) != row["digest"] or doc["run"]["target"] != row["settings"]["url"]
                 or bool(row["settings"].get("aggregates")) != bool(doc["tasks"].get("aggregate_tools"))
                 or row["settings"].get("evidence") != shown.grant_mode(doc["tasks"].get("manual_prompt"))
@@ -168,18 +171,29 @@ def generate(w, nonce, url, sample=5, budget=120, interval=1, originRun="", find
 
 def validate_options(w, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
           budget=120, interval=1, tokens=100000, seconds=600, trace=False, baseline="", consent=False, aggregates=False,
-          evidence="off", scope_guide=False):
+          evidence="off", scope_guide=False, page_guidance=False, count_guidance=False):
+    if (type(count_guidance) is not bool and count_guidance != "minimal" or count_guidance and (page_guidance or not isinstance(conditions, list) or "mcp" not in conditions
+            or trace or aggregates or scope_guide or evidence != "off")):
+        raise Problem("Use count guidance with MCP and no other interventions or traces.")
+    if type(page_guidance) is not bool and page_guidance not in ("retain", *pagination.FIXED) or page_guidance and (
+            trace or aggregates or scope_guide or evidence != "off"):
+        raise Problem("Use page guidance without traces, aggregate tools or evidence interventions.")
     if procurement.guide_version(scope_guide) == procurement.BRIEF and aggregates:
         raise Problem("The brief procurement guide requires fetch only.")
+    if (page_guidance in pagination.FIXED) != (conditions == ["alone"]):
+        raise Problem("Fixed pages require the tool-free method only.")
     if conditions is None:
         conditions = [DIRECT, GUIDED]
     if (not isinstance(selected, list) or not 1 <= len(selected) <= 15
             or not all(isinstance(x, str) for x in selected) or len(set(selected)) != len(selected)
-            or conditions not in ([DIRECT], [GUIDED], [DIRECT, GUIDED])
+            or conditions not in (["alone"], [DIRECT], [GUIDED], [DIRECT, GUIDED], ["mcp"], [DIRECT, "mcp"],
+                                  [GUIDED, "mcp"], [DIRECT, GUIDED, "mcp"])
             or guidance not in ("adapter", "portal") or model not in w.models
             or evidence not in ("off", *shown.GRANT_MODES)
             or type(aggregates) is not bool or type(trace) is not bool or type(consent) is not bool or not isinstance(baseline, str)):
         raise Problem("Review the question selection, model and access methods.")
+    if "mcp" in conditions and (aggregates or scope_guide or evidence != "off"):
+        raise Problem("Use ordinary generated trials without extra operations for MCP.")
     if evidence in shown.GRANT_NATIVE and guidance != "adapter":
         raise Problem("Use the PortalScope API guide to isolate native metadata delivery.")
     if model != "scripted" and not consent:
@@ -191,11 +205,15 @@ def validate_options(w, selected, model="scripted", conditions=None, attempts=1,
     return conditions
 
 
-def start(w, nonce, source, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
+def start(w, *args, **kwargs):
+    return _start(w, None, *args, **kwargs)
+
+
+def _start(w, evaluation, /, nonce, source, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
           budget=120, interval=1, tokens=100000, seconds=600, trace=False, baseline="", consent=False, aggregates=False,
-          evidence="off", scope_guide=False):
+          evidence="off", scope_guide=False, mcp_review=None, page_guidance=False, count_guidance=False):
     conditions = validate_options(w, selected, model, conditions, attempts, guidance, budget, interval, tokens,
-                                  seconds, trace, baseline, consent, aggregates, evidence, scope_guide)
+                                  seconds, trace, baseline, consent, aggregates, evidence, scope_guide, page_guidance, count_guidance)
     with w.lock:
         row = w.lookup(source)
         if row.get("kind") != "questions" or row["state"] != "finished":
@@ -204,29 +222,49 @@ def start(w, nonce, source, selected, model="scripted", conditions=None, attempt
         settings = dict(url=url, source=source, selected=selected, model=model, conditions=conditions,
                         attempts=attempts, guidance=guidance, budget=budget, interval=interval, tokens=tokens,
                         seconds=seconds, trace=trace, baseline=baseline, finding=row["settings"]["finding"])
+        if page_guidance:
+            settings["page_guidance"] = page_guidance
+        if count_guidance:
+            settings["count_guidance"] = count_guidance
         if scope_guide:
             settings["scope_guide"] = scope_guide
         if aggregates:
             settings["aggregates"] = True
         if evidence != "off":
             settings["evidence"] = evidence
+        if "mcp" in conditions:
+            settings["mcp"] = mcp_review
         existing = w._existing(nonce, settings)
         if existing:
+            if w.lookup(existing["id"]).get("evaluationRun") != evaluation:
+                raise Problem("This launch ID belongs to another evaluation.")
             return existing
         if baseline:
             old = w.lookup(baseline)
             if old.get("kind") != "agent" or old["state"] != "finished" or old["settings"]["url"] != url:
                 raise Problem("Choose a finished agent test on this target.")
         questions, portal = load_set(w, row)
-        chosen = validate_selection(w, questions, portal, url, selected, model, trace, evidence, aggregates, scope_guide)
+        chosen = validate_selection(w, questions, portal, url, selected, model, trace, evidence, aggregates, scope_guide, page_guidance, count_guidance)
+        if "mcp" in conditions:
+            current = local_mcp.review(w, url, portal, chosen, attempts)
+            if current != mcp_review:
+                raise Problem("Review the current MCP profile, tools and limits before launching.")
+            settings["mcp"] = current
         if row["settings"].get("sample_seed"):
             portal = dict(portal, sample_seed=str(row["settings"]["sample_seed"]))
-        return w._enqueue(nonce, deepcopy(settings), Job(w).work, (chosen, portal), kind="agent")
+        return w._enqueue(nonce, deepcopy(settings), Job(w).work, (chosen, portal), kind="agent",
+                          **({"evaluationRun": evaluation} if evaluation else {}))
 
 
-def validate_selection(w, questions, portal, url, selected, model, trace, evidence, aggregates, scope_guide=False):
+def validate_selection(w, questions, portal, url, selected, model, trace, evidence, aggregates, scope_guide=False, page_guidance=False, count_guidance=False):
     """Check the same disclosure and tool constraints at preview and launch."""
     chosen = [item for item in questions if item.id in selected]
+    if count_guidance and (netpolicy.portal_url(url)[0] not in w.sites or portal["platform"] not in ("ckan", "dkan")
+                           or any(item.template != "row-count" for item in chosen)):
+        raise Problem("Count guidance requires local DKAN or CKAN row-count questions.")
+    if page_guidance and (netpolicy.portal_url(url)[0] not in w.sites or portal["platform"] not in ("ckan", "dkan")
+                          or any(item.template not in ("minimum", "maximum") for item in chosen)):
+        raise Problem("Page guidance requires minimum or maximum questions on a registered local DKAN or CKAN site.")
     if trace and any(item.template == q.HAND for item in chosen):
         raise Problem("Disable raw traces for private grading and manual review.")
     if model != "scripted" and any(clean(value, 200) != value for item in chosen for _, value in item.fields):
@@ -258,8 +296,138 @@ def project(doc, questions):
         raise Problem("The published questions differ from the selected questions.")
     return {name: section[name] for name in ("conditions", "counts", "pairs", "trials", "skipped", "ended",
                                              "bounds", "used", "guidance")} | {
-        **{k: section[k] for k in ("aggregate_tools", "aggregate_questions", "scope_guide", "manual_prompt") if k in section},
+        **{k: section[k] for k in ("aggregate_tools", "aggregate_questions", "scope_guide", "page_guidance", "count_guidance", "manual_prompt") if k in section},
         "admission": [{k: item[k] for k in ("id", "status", "reason")} for item in section["questions"]]}
+
+
+def mcp_visibility(record):
+    """Local, count-only detail, including calls on unchanged answers and MCP-only runs."""
+    try:
+        return _pages(record)
+    except (AttributeError, KeyError, TypeError, IndexError, ValueError):
+        return None  # Incomplete or older evidence cannot establish a measurement.
+
+
+def _pages(record):
+    from ..tasks import mcp_visibility as counters
+    view = record["view"] or {}
+    if record["state"] != "finished" or "mcp" not in record["settings"]["conditions"]:
+        return None
+    tasks, paths = view["tasks"], view["journeys"]
+    questions = view["questions"]
+    if len(tasks["trials"]) != len(paths) or [q["id"] for q in questions] != [q["id"] for q in tasks["admission"]]:
+        return None
+    # Model requests share the log sequence but stay out of the workspace request list.
+    requests = {r["seq"]: r for r in record["requests"]}
+    if len(requests) != len(record["requests"]):
+        return None
+    pages = []
+    previous = 0
+    for i, (trial, path) in enumerate(zip(tasks["trials"], paths), 1):
+        if trial["condition"] != "mcp" or not isinstance(path, dict) or path.get("cut"):
+            continue
+        q = path["number"]
+        if (type(q) is not int or not 1 <= q <= len(questions) or questions[q-1]["id"] != trial["question"]
+                or path["trial"] != i or path["condition"] != "mcp" or path["attempt"] != trial["attempt"]
+                or path["turns"] != trial["turns"] or len(path["calls"]) != trial["tool_calls"]):
+            continue
+        for n, call in enumerate(path["calls"], 1):
+            for seq in call["requests"]:
+                if type(seq) is not int or seq <= previous or seq not in requests:
+                    return None
+                previous = seq
+            page = call.get("mcp_page")
+            if not page:
+                continue
+            header = path.get("coverageHeader")
+            if (call["trial"] != i or call["call"] != n or call["state"] != "returned"
+                    or call["data"] is not True or call["clipped"] is not False or len(call["requests"]) != 1
+                    or type(call["turn"]) is not int or not 1 <= call["turn"] <= trial["turns"]
+                    or type(call["shown"]) is not bool or call["chars"] != page["chars"]
+                    or not counters.valid(page, header, call["tool"])
+                    or header["column"] is not ("column" in questions[q-1]["fields"])):
+                continue
+            request = requests[previous]
+            if request.get("trial") != i or request.get("condition") != "mcp" or not counters.answered(request):
+                continue
+            pages.append(dict(trial=i, question=q, attempt=trial["attempt"], call=n, tool=page["tool"],
+                              confirmed=call["shown"] and call["turn"] < trial["turns"], **counters.preview(page)))
+    if pages:
+        return dict(pages=pages, confirmed=sum(p["confirmed"] for p in pages),
+                    clipped=sum(p["clipped"] for p in pages), partial=sum(p["partial"] for p in pages),
+                    tracked=sum("values_kept" in p for p in pages),
+                    withValues=sum(p.get("values_kept", 0) > 0 for p in pages))
+
+
+def access_summary(record):
+    """Map the private journey counters to the same slots as an offline task replay."""
+    try:
+        return _access_summary(record)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None  # Older or inconsistent schedules cannot support a comparison.
+
+
+def _access_summary(record):
+    from .. import access
+    view, settings = record["view"] or {}, record["settings"]
+    tasks = view.get("tasks")
+    if (record["state"] != "finished" or not tasks or len(settings["conditions"]) < 2
+            or settings.get("evidence") in calculation.CHALLENGES):
+        return None
+    questions = view["questions"]
+    positions = {q["id"]: i for i, q in enumerate(questions)}
+    manual = {i for i, q in enumerate(questions) if (q.get("grading") or {}).get("mode") == "manual"}
+    if len(manual) == len(questions):
+        return None
+    if ([q["id"] for q in tasks["admission"]] != list(positions)
+            or len(positions) != len(questions) or set(settings["conditions"]) != set(tasks["conditions"])):
+        return None
+    rows = []
+    paths = view.get("journeys") or []
+    pages = {(p["trial"], p["call"]): p for p in (mcp_visibility(record) or {}).get("pages", [])}
+    for i, trial in enumerate(tasks["trials"]):
+        q = positions[trial["question"]]
+        row = dict(trial, question=q)
+        row.pop("replay", None)
+        rows.append(row)
+        if i >= len(paths):
+            continue
+        path = paths[i]
+        if not isinstance(path, dict) or path.get("cut") or not isinstance(path.get("calls"), list):
+            continue
+        if ((path.get("trial"), path.get("number"), path.get("attempt"), path.get("condition"), path.get("turns"))
+                != (i+1, q+1, trial["attempt"], trial["condition"], trial["turns"])
+                or len(path["calls"]) != trial["tool_calls"]):
+            continue
+        calls = []
+        for c in path["calls"]:
+            if (not isinstance(c, dict) or c.get("trial") != i+1 or c.get("call") != len(calls)+1
+                    or c.get("state") not in ("returned", "error", "refused", "stopped")
+                    or c["state"] == "returned" and (type(c.get("data")) is not bool
+                        or c["data"] and type(c.get("chars")) is not int)
+                    or type(c.get("turn")) is not int or not 1 <= c["turn"] <= trial["turns"]):
+                break
+            calls.append(dict(state="ran", turn=c["turn"], shown=c.get("shown"), data=c.get("data") and c.get("chars", 0) > 0,
+                              error=c.get("state") != "returned", name=c.get("tool"), clipped=c.get("clipped")))
+            if (i+1, len(calls)) in pages:
+                from ..tasks.mcp_visibility import preview
+                calls[-1]["measurement"] = preview(pages[i+1, len(calls)])
+            facts = c.get("coverage")
+            if (isinstance(facts, dict) and c.get("tool") == "fetch" and trial["condition"] != "mcp"
+                    and facts.get("kept") == c.get("chars") and type(c.get("clipped")) is bool):
+                header = path.get("coverageHeader")
+                if isinstance(header, dict) and header.get("column") is ("column" in (questions[q].get("fields") or {})):
+                    counts = access.measured(facts, header, c.get("requests"))
+                    if counts.get("clipped") is c["clipped"]:
+                        calls[-1]["measurement"] = counts
+        else:
+            row["replay"] = dict(calls=calls)
+            if "guidance" in path and path.get("sent") is True:
+                row["replay"]["guidance"] = bool(path["guidance"])
+    rows.extend(dict(t, question=positions[t["question"]], outcome="skipped") for t in tasks["skipped"])
+    return access.summarize(tasks["admission"], settings["attempts"],
+                            {m: state["available"] is True for m, state in tasks["conditions"].items()},
+                            rows, scripted=settings["model"] == "scripted", manual=manual)
 
 
 def model_issues(old, current, before, after):
@@ -285,12 +453,12 @@ def model_issues(old, current, before, after):
         issues.append("trial or run limits")
     for key, label in (("guidance", "delivered guidance"), ("guidance_requested", "requested guidance"),
                        ("manual_prompt", "manual instructions"), ("aggregate_tools", "aggregate tools"),
-                       ("scope_guide", "procurement scope guidance"), ("tool_version", "PortalScope version")):
+                       ("page_guidance", "pagination guidance"), ("count_guidance", "count guidance"), ("scope_guide", "procurement scope guidance"), ("tool_version", "PortalScope version")):
         if a.get(key) != b.get(key):
             issues.append(label)
     if menu(a) != menu(b):
         issues.append("aggregate tool availability")
-    if set(a["conditions"]) != set(b["conditions"]) or set(a["conditions"]) - {DIRECT, GUIDED}:
+    if set(a["conditions"]) != set(b["conditions"]) or set(a["conditions"]) - {DIRECT, GUIDED, "mcp", "alone"}:
         issues.append("trial methods")
     for key in ("budget", "interval", "evidence", "aggregates"):
         if old["settings"].get(key) != current["settings"].get(key):
@@ -310,6 +478,10 @@ def comparison(w, old, current, *, models=False):
         result["why"] = model_issues(old, current, before, after)
         if result["why"]:
             return result
+    if "mcp" in old["settings"] and "mcp" in current["settings"] and (
+            old["settings"]["mcp"]["binding"] != current["settings"]["mcp"]["binding"]):
+        result["why"] = ["The registered MCP program or profile changed."]
+        return result
     if not compare._same_page(before, after):
         result["why"] = ["Different target URLs."]
         return result
@@ -322,25 +494,46 @@ def comparison(w, old, current, *, models=False):
     left, right = before["tasks"], after["tasks"]
     common = compare._asked(left).items() & compare._asked(right).items()
     ids = {key for key, _ in common}
-    made = min(left["limits"]["attempts"], right["limits"]["attempts"])
+    made = min(compare.MAX_ATTEMPT, left["limits"]["attempts"], right["limits"]["attempts"])
+    # A key refers to a cell already in the private matrix. Never export keys in summaries.
+    changes = []
     for row in result["conditions"]:
         name = row["condition"]
-        pairs = compare._done(left, name, ids, made).keys() & compare._done(right, name, ids, made).keys()
-        result["matched"].extend([key, name, n] for key, n in sorted(pairs))
+        a, b = (compare._done(tasks, name, ids, made) for tasks in (left, right))
+        pairs = a.keys() & b.keys()
+        movement = dict(gained=0, lost=0, both_correct=0, neither_correct=0)
+        for key, n in sorted(pairs):
+            result["matched"].append([key, name, n])
+            was, now = a[key, n], b[key, n]
+            if was == now:
+                movement["both_correct" if now else "neither_correct"] += 1
+            else:
+                direction = "gained" if now else "lost"
+                movement[direction] += 1
+                changes.append(dict(question=key, condition=name, attempt=n, direction=direction))
+        row["movement"] = movement
         if models:
             supplied = {item["id"] for item in left["questions"] if item["template"] == q.HAND}
             keyed = sum(key in supplied for key, _ in pairs)
             row["grading"] = {"portal": len(pairs) - keyed, "supplied": keyed}
-            for side, tasks in zip(row["runs"], (left, right)):
-                matched = {(t["question"], t["attempt"]): t for t in tasks["trials"]
-                           if t["condition"] == name and (t["question"], t["attempt"]) in pairs
-                           and t["outcome"] in record.COMPLETED}
-                side["scheduled"] = len(tasks["questions"]) * tasks["limits"]["attempts"]
-                side["paired"] = {k: sum(t["outcome"] == k for t in matched.values()) for k in record.COMPLETED}
-                side["paired_declined"] = sum(t["outcome"] == "no-answer" and t.get("declined") is True
-                                              for t in matched.values())
+        for side, tasks in zip(row["runs"], (left, right), strict=True):
+            matched = {(t["question"], t["attempt"]): t for t in tasks["trials"]
+                       if t["condition"] == name and (t["question"], t["attempt"]) in pairs
+                       and t["outcome"] in record.COMPLETED}
+            side["scheduled"] = len(tasks["questions"]) * tasks["limits"]["attempts"]
+            side["paired"] = {k: sum(t["outcome"] == k for t in matched.values()) for k in record.COMPLETED}
+            side["paired_declined"] = sum(t["outcome"] == "no-answer" and t.get("declined") is True
+                                          for t in matched.values())
     if models and result["comparable"] and not result["matched"]:
         result.update(comparable=False, why=["No shared graded completions."])
+        for row in result["conditions"]:
+            del row["movement"]
+    if result["comparable"]:
+        result["transitions"] = changes
+        if not partial:
+            # Include methods unique to either run. The two outside counts can overlap.
+            result["outside"] = [len(t["questions"]) * len(t["conditions"]) * t["limits"]["attempts"]
+                                 - len(result["matched"]) for t in (left, right)]
     if partial:
         # Unfinished counterparts are pending, never exclusions.
         result["coverage"] = []
@@ -353,9 +546,10 @@ class Job:
         self.requests, self.events = [], []
         self.view = dict(questions=[], complete=False, platform=None, journeys=[], trace="off")
         self.task = None
+        self.ending_session = False
 
     def check(self):
-        if self.w.cancel.is_set():
+        if self.w.cancel.is_set() and not self.ending_session:
             raise Stopped
 
     def publish(self, activity, *, event=True, doc=None, settled=False, **values):
@@ -386,8 +580,15 @@ class Job:
             self.view["written"] = self.view.get("written", 0) + int(entry["sent"])
             self.publish("Model request settled", settled=True)
         else:
-            self.requests.append(request_view(entry))
-            self.publish(f"Portal request {entry['seq']} · {entry['status'] or entry['outcome']}")
+            request = request_view(entry)
+            if (entry["purpose"] == "mcp:tools/call" or
+                    entry["purpose"] == "task-fetch" and self.view["journeys"]
+                    and (self.view["journeys"][-1] or {}).get("targetTracking")):
+                request.update(trial=entry.get("trial"), condition=entry.get("condition"))
+            self.requests.append(request)
+            channel = "MCP" if entry["purpose"].startswith("mcp:") else "Portal"
+            self.publish(f"{channel} request {entry['seq']} · {entry['status'] or entry['outcome']}",
+                         settled=channel == "MCP")
 
     def connect(self, address, port, timeout):
         self.check()
@@ -398,6 +599,8 @@ class Job:
         self.publish(f"Pacing · {duration:.1f} s", event=False)
         if self.w.wiring:
             self.w.wiring.sleep(duration)
+        elif self.ending_session:
+            time.sleep(duration)
         else:
             self.w.cancel.wait(duration)
         self.check()
@@ -444,13 +647,14 @@ class Job:
         log.notify = self.notify
         model_limits, target = None, None
         if self.real:
-            cap = model_cap or len(questions) * len(s["conditions"]) * s["attempts"] * solver.Limits().turns * (1 + providers.RETRIES)
+            turns = 3 if s.get("page_guidance") in pagination.FIXED else solver.Limits().turns
+            cap = model_cap or len(questions) * len(s["conditions"]) * s["attempts"] * turns * (1 + providers.RETRIES)
             model_limits = ModelLimits(max_requests=cap, max_connects=2*cap)
             target = providers.target("openai", base_url=BASE, local=True)
-        f = Fetcher(s["url"], allow_private=bool(local), resolver=resolver, dial=self.connect, sleep=self.wait,
+        f = local_mcp.TrialFetcher(self, s["url"], allow_private=bool(local), resolver=resolver, dial=self.connect, sleep=self.wait,
                     ca_file=self.w.ca_file if local or self.w.wiring else None, redactor=redactor, log=log,
                     limits=Limits(max_requests=s["budget"], min_interval=s["interval"]),
-                    model=target, model_limits=model_limits)
+                    model=target, model_limits=model_limits, **local_mcp.transport(self.w, s))
         results = Results(f, target=s["url"])
         options = Options(sample_size=s.get("sample", 5),
                           seed=str(s["sample_seed"]) if sample and s.get("sample_seed") else DEFAULT_SEED)
@@ -522,7 +726,11 @@ class Job:
         identity = (record.identity("openai", s["model"], BASE) if self.real else
                     record.identity("scripted", "scripted", script=Probe.signature))
         trace = Trace(redactor, log, prompt_version=shown.run_version(formats.values())) if s["trace"] else None
-        journey = Journey(f, adapter, self.publish, trace)
+        controlled = s.get("page_guidance") in pagination.FIXED
+        if controlled:
+            journey = fixed_pages.FixedJourney(f, adapter, self.publish, trace, retain=s["page_guidance"] == "fixed-retain")
+        else:
+            journey = Journey(f, adapter, self.publish, trace)
         journey.manual = {i for i, item in enumerate(questions, 1) if item.kind == "manual"}
         evidence = s.get("evidence", "off")
         if evidence != "off":
@@ -530,19 +738,26 @@ class Job:
             journey.check_conclusion = True
             journey.manual_version = shown.GRANT_MODES[evidence]
         self.view.update(journeys=journey.rows, trace="pending" if trace else "off")
-        opts = runner.Options(conditions=tuple(s["conditions"]), attempts=s["attempts"], guidance=s["guidance"],
+        opts = runner.Options(trial=solver.Limits(turns=3, tool_calls=0) if controlled else solver.Limits(),
+                              conditions=tuple(s["conditions"]), attempts=s["attempts"], guidance=s["guidance"],
                               max_tokens=s["tokens"], max_seconds=s["seconds"])
+
+        paired = commands.paired_profile(f, redactor)
 
         def progress(result, final=False):
             section = record.section(result, model=model, options=opts, questions_sha256=digest(body),
                                      redactor=redactor, hosted="operator" if self.real else None,
                                      local=self.real, model_limits=model_limits, model_id=identity,
-                                     answer_formats=formats)
+                                     answer_formats=formats, profile=paired)
             for item, admission in zip(questions, section["questions"]):
                 if item.template == q.HAND and admission["status"] == "asked":
                     admission["fingerprint"] = item.fingerprint
             if journey.manual:
                 section["manual_prompt"] = shown.GRANT_MODES.get(evidence, shown.MANUAL_VERSION)
+            if s.get("page_guidance"):
+                section["page_guidance"] = pagination.version(s["page_guidance"])
+            if s.get("count_guidance"):
+                section["count_guidance"] = pagination.count_version(s["count_guidance"])
             if s.get("scope_guide"):
                 section["scope_guide"] = procurement.guide_version(s["scope_guide"])
             if procurement_ids and s.get("aggregates"):
@@ -552,6 +767,8 @@ class Job:
             results.set_tasks(section)
             doc = results.document()
             self.view["tasks"] = project(doc, self.view["questions"])
+            if "mcp" in s and (tools := self.task._tools.get("mcp")):
+                self.view["mcpTools"] = [d["name"] for d in tools.definitions()]
             if not final:
                 self.publish("Checking trial schedule" if not result.trials else "Trial graded or closed", doc=doc)
 
@@ -563,9 +780,20 @@ class Job:
             self.task = operations.GrantRun(run, model, questions, opts, aggregate_ids=aggregate_ids,
                                             evidence=evidence, **args)
         else:
-            self.task = runner.TaskRun(run, model, questions, opts, **args)
-        result = self.task.go()
+            task_type = pagination.PageRun if s.get("page_guidance") else runner.TaskRun
+            if controlled:
+                task_type = fixed_pages.FixedRun
+            elif s.get("page_guidance") == "retain":
+                task_type = pagination.RetainRun
+            if s.get("count_guidance"):
+                task_type = pagination.MinimalCountRun if s["count_guidance"] == "minimal" else pagination.CountRun
+            self.task = task_type(run, model, questions, opts, **args)
+        try:
+            result = self.task.go()
+        finally:
+            f.mcp_stop()
         self.check()
+        commands.record_mcp(results, self.task, paired)
         progress(result, final=True)
         if procurement_ids:
             grading.write_private(self.folder, procurement.PROOF,
@@ -575,7 +803,8 @@ class Job:
         written = results.write(self.folder, trace=trace)
         raw = read_file(self.folder, "results.json", compare.MAX_BYTES)
         doc = compare.parse(raw)
-        if written != doc or project(doc, self.view["questions"]) != self.view["tasks"]:
+        if (written != doc or doc["run"]["target"] != s["url"]
+                or project(doc, self.view["questions"]) != self.view["tasks"]):
             raise Problem("Published grades differ from the live trials.")
         if trace:
             self.view["trace"] = "saved" if results.trace_note == TRACE_WRITTEN else "missing"

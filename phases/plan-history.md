@@ -1,6 +1,6 @@
 # Roadmap revisions
 
-Historical record through revision 119. See the [current plan](../PLAN.md)
+Historical record through revision 138. See the [current plan](../PLAN.md)
 for priorities and the status of earlier proposals.
 
 ## Changes in revisions 2 to 4
@@ -460,3 +460,112 @@ selection and prioritize coverage of one cached real layout.
 Revision 120 (22 December 2026). Close the two local verification studies,
 consolidate the 0.11 evidence and move the Observatory workflow review
 ahead of regression implementation. Preserve the external pilot hold.
+
+Revision 121 (22 December 2026). Complete the first publisher workflow
+increment. Carry the flat-total example into named evaluations before
+adding owner-defined decisions or CI integration.
+
+Revision 122 (22 December 2026). Complete the named evaluation workflow
+on the local development sites. Next, evaluate owner-defined thresholds
+and identify cases where incomplete coverage prevents a decision.
+
+Revision 123 (22 December 2026). Complete the named repeat regression
+check, report and opt-in gate. Prioritize identification of saved
+decisions, then mobile navigation and specialist tools.
+
+Revision 124 (22 December 2026). Complete 0.13a–c with publisher
+navigation, durable decision summaries and specialist command discovery.
+Next, plan matched native API and MCP comparisons. Keep the external
+pilot on hold.
+
+Revision 125 (23 December 2026). Start 0.14 with a common set of
+graded attempts for all requested access methods, then add bounded
+local MCP trials and evidence inspection. Keep the external pilot on
+hold. Existing decisions and comparisons across runs remain unchanged.
+
+Revision 126 (23 December 2026). Live local MCP trials join Direct and
+Guided in the workspace and CLI. Keep connection registration on the
+owner process. Next, inspect matched evidence before enabling hybrid
+access. The external pilot stays deferred.
+
+Revision 127 (23 December 2026). Complete the overnight reliability
+review. Separate direct requests and MCP messages in agent reports,
+preserve unknown delivery and improve incremental test selection.
+The two complete local sweeps passed. Keep 0.14c next.
+
+Revision 128 (23 December 2026). Add a [historical experiment review](historical-findings.md)
+and matched aggregate counts. Keep 0.14c focused on evidence inspection.
+Separate retrieval, completion and citation failures. No default change
+or external pilot follows from the retrospective.
+
+Revision 129 (23 December 2026). The [0.14c evidence inspector](access-evidence.md)
+links changed outcomes to matched attempts. Test what MCP can measure
+before introducing a combined access method. The shared HTTP budget
+and dataset binding remain open.
+
+## Revision 130 · 23 December 2026
+
+[0.14d](mcp-visibility.md) extends data visibility to approved MCP row
+calls in the workspace, CLI and offline viewer. Distinguish server
+pagination from the client's row limit and later delivery. A publisher
+walkthrough remains next. Hybrid access and external trials stay deferred.
+
+## Revision 131 · 23 December 2026
+
+[0.14e](grant-order.md) follows unique extrema from the admission snapshot
+to the exact preview in the CLI and Observatory. [The paired study](../docs/grant-order.md)
+compares the two grant orders with the same answer keys and controls.
+Keep new model trials, additional access methods and publisher changes
+separate from this measurement.
+
+## Revision 132 · 23 December 2026
+
+[0.14f](grant-boundary.md) repeats the count controls on unchanged
+resources and compares position within and across a 100-row page.
+Test an explicit next-page indication before changing access defaults.
+Use identical-order copies to examine MCP total delivery and preserve
+the within-page DKAN accuracy issue as a separate question.
+
+## Revision 133 · 23 December 2026
+
+[0.14g](grant-pagination.md) adds optional next-page guidance to the
+Observatory and CLI. Local tests found higher accuracy after row 100
+and lower accuracy on the first page. The [count replication](../docs/grant-pagination.md)
+redirects investigation toward successful delivery of totals and the
+different failure paths for Gemma on CKAN and GPT-OSS on DKAN.
+
+## Revision 134 · 23 December 2026
+
+[0.14h](grant-retention.md) adds running-value reminders, count-specific
+MCP tool descriptions and private query diagnostics. [The study](../docs/grant-retention.md)
+supports a simpler count interface experiment. The running reminder
+changed continuation, so the next retention study should equalize page
+delivery before attributing changes to memory.
+
+## Revision 135 · 24 December 2026
+
+[Minimal count and fixed pages](../docs/grant-fixed.md) completed
+the proposed count and retention studies. The next questions cover
+verified cross-page calculations, unfamiliar totals and explaining
+CKAN program identity limits in comparisons. The publisher walkthrough
+remains open. No change to defaults or public pilot approval.
+
+## Revision 136 · 24 December 2026
+
+Prioritize the publisher demo and pause new experiments. Prepare
+a local rehearsal workspace, improve evidence inspection, and verify
+the presenter path before the freeze. Adopt a standing three-model
+review workflow with optional isolated coding assignments.
+
+## Revision 137 · 24 December 2026
+
+Complete the 0.15b publisher redesign. Separate observed failures from
+coverage and make question selection, trial limits, saved baselines and
+the next test in a report easier to review. The next checkpoint is an
+independent rehearsal of the recorded walkthrough and fallback handouts.
+
+## Revision 138 · 24 December 2026
+
+Verify the installed CLI, recorded walkthrough and offline fallback.
+Provide a separate publisher briefing and operator card. Keep the event
+date, human rehearsal and freeze open. Studies and the pilot remain paused.

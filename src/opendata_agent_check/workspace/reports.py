@@ -2,15 +2,38 @@
 
 from collections import Counter
 from html import escape
+import re
 import time
 
+from .. import access
 from ..results import STATUSES
 from ..tasks import shown
-from . import calculation, payments
+from . import calculation, pagination, payments
+
+METHODS = dict(access.LABELS, alone="Fixed pages")
 from ..run import PLATFORM_FINDINGS, SAMPLE_FINDINGS
 
 CHECKS = set("""access.robots access.home access.api-link access.robots-agents access.robots-api
 access.llms-txt access.markdown api.platform""".split()) | {k for k, _ in PLATFORM_FINDINGS + SAMPLE_FINDINGS}
+
+
+REPORT_TYPES = {f"# {name}": name for name in (
+    "Portal checks", "Portal comparison", "Agent test", "Agent test comparison", "Local model comparison",
+    "Independent API discovery", "Facility inspection discovery", "Live procurement discovery",
+    "Independent source choice", "Publisher decision · source choice", "Regression check",
+)}
+
+
+def list_entry(record):
+    """Describe old and new snapshots without copying arbitrary report lines into the index."""
+    lines = record.get("lines")
+    title = lines[0] if isinstance(lines, list) and lines and isinstance(lines[0], str) else ""
+    created, sources = record.get("created"), record.get("sources")
+    if not isinstance(created, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC", created):
+        created = "Unknown time"
+    if not isinstance(sources, list) or not all(isinstance(s, str) and re.fullmatch("[0-9a-f]{16}", s) for s in sources):
+        sources = []
+    return dict(id=record["id"], created=created, sources=sources, title=REPORT_TYPES.get(title, "Saved report"))
 
 
 def summary(record, baseline=None, delta=None):
@@ -287,6 +310,26 @@ def provenance(record, title):
     return lines
 
 
+def movement_lines(delta):
+    if not delta.get("comparable") or "outside" not in delta:
+        return []
+    first, second = delta["outside"]
+    lines = [f"Outside matched scores · Baseline {first} · Current {second}. "
+             "These counts can overlap. They include methods available on only one side."]
+    if not delta["matched"]:
+        return lines + ["No shared graded completions. No change verdict."]
+    for item in delta["conditions"]:
+        m = item["movement"]
+        name = METHODS[item["condition"]]
+        lines.append(f"- {name} · {item['pairs']} matched · {m['gained']} gained · {m['lost']} lost · "
+                     f"{m['both_correct']} correct both times · {m['neither_correct']} correct neither time")
+        for label, side in zip(("Baseline", "Current"), item["runs"], strict=True):
+            pair = side["paired"]
+            lines.append(f"{label} · {pair['wrong']} wrong · {pair['no-answer']} no answer "
+                         f"({side['paired_declined']} explicit declines) on matched attempts.")
+    return lines
+
+
 def model_summary(row, baseline, delta):
     platform = {"dkan": "DKAN", "ckan": "CKAN"}.get(row["view"]["platform"], "Portal")
     labels = delta["models"]
@@ -295,6 +338,7 @@ def model_summary(row, baseline, delta):
              "Each pair uses the same graded question, answer key, method and attempt on the same target. "
              "Only attempts completed by both models count. No answer includes declines and unusable replies.",
              "These observations describe the matched sample. Portal content may have changed between runs."]
+    lines += movement_lines(delta)
     if row["view"]["tasks"].get("scope_guide"):
         label = "Brief procurement guide v1" if row["settings"].get("scope_guide") == "brief" else "Procurement scope guide v2"
         lines.append(label+" · Both models received the same business rules.")
@@ -305,12 +349,15 @@ def model_summary(row, baseline, delta):
         for label, run in zip(labels, (baseline, row), strict=True):
             paths = run["view"]["journeys"]
             verified = [c for path in paths for c in path["calls"] if c.get("calculation")]
-            sent = sum(any(c.get("calculation") and c["shown"] and not c["clipped"] for c in path["calls"])
-                       for path in paths)
-            lines.append(f"- {label} · {len(verified)} verified calculations · "
-                         f"Results delivered in {sent} of {len(paths)} recorded attempts.")
+            if any(type(c.get("shown")) is not bool or type(c.get("clipped")) is not bool for c in verified):
+                delivery = "Complete delivery unknown."
+            else:
+                sent = sum(any(c.get("calculation") and c["shown"] and not c["clipped"] for c in path["calls"])
+                           for path in paths)
+                delivery = f"Results delivered in {sent} of {len(paths)} recorded attempts."
+            lines.append(f"- {label} · {len(verified)} verified calculations · {delivery}")
     for item in delta["conditions"]:
-        method = {"fetch": "Direct", "fetch-guided": "Guided"}[item["condition"]]
+        method = METHODS[item["condition"]]
         n = item["pairs"]
         lines += [f"## {method}", f"{n} matched pairs of {item['scheduled']} scheduled in common."]
         lines.append(f"Grading sources · {item['grading']['portal']} portal-rechecked · "
@@ -335,13 +382,48 @@ def agent_summary(row, baseline=None, delta=None):
     tasks = view.get("tasks") or {}
     s = row["settings"]
     scheduled = len(s["selected"]) * len(s["conditions"]) * s["attempts"]
-    names = {"fetch": "Direct", "fetch-guided": "Guided"}
+    names = METHODS
     lines = ["# Agent test comparison" if baseline else "# Agent test",
              "Generated " + time.strftime("%Y-%m-%d UTC", time.gmtime()),
-             "Current run · Scripted first-page exercise without an AI model." if s["model"] == "scripted"
+             "Current run · Scripted checkpoints without an AI model." if s["model"] == "scripted" and "alone" in s["conditions"]
+             else "Current run · Scripted first-page exercise without an AI model." if s["model"] == "scripted"
              else "Current run · Local model test on the selected questions."]
     if s["model"] == "scripted" and any(q.get("grading") for q in view.get("questions", [])):
         lines.append("The script always declines user-supplied and manual questions. This tests the workflow only.")
+    if s.get("page_guidance") in pagination.FIXED:
+        lines.append("Fixed pages v1 · Cumulative numeric pages without prior replies or tools." +
+                     (" Running minimum or maximum reminder." if s["page_guidance"] == "fixed-retain" else ""))
+        totals, passed, replied = Counter(), Counter(), Counter()
+        starts = preserved = complete = interrupted = 0
+        for j in view.get("journeys", []):
+            sizes = (j or {}).get("fixedSizes", [])
+            replies = (j or {}).get("fixedPages", [])
+            totals.update(sizes)
+            for checkpoint in replies:
+                size = checkpoint["rows"]
+                replied[size] += 1
+                passed[size] += checkpoint["outcome"] == "correct"
+            finished = bool(sizes and len(sizes) == len(replies) and replies[-1]["outcome"] != "limit")
+            complete += finished
+            if replies and replies[0]["outcome"] == "correct":
+                starts += 1
+                preserved += finished and replies[-1]["outcome"] == "correct"
+                interrupted += not finished
+        lines.append(f"Final replies scored for {complete}/{scheduled} scheduled trials. "
+                     f"Of {starts} correct starts, {preserved} ended correct and {interrupted} were interrupted. "
+                     "The extreme can change. A completed decline counts as a miss.")
+        lines.append("Each checkpoint uses the rows supplied so far. Counts include missing replies on started trials.")
+        lines.extend(f"- {n} rows · {passed[n]}/{totals[n]} correct · {replied[n]} replies" for n in sorted(totals))
+    elif s.get("page_guidance"):
+        lines.append("Running extreme v1 · Keep the minimum or maximum across pages with a suggested next offset."
+                     if s["page_guidance"] == "retain" else
+                     "Pagination guidance v1 · PortalScope suggests a next offset on eligible pages.")
+        if hints := pagination.summary(row):
+            lines.append(f"Page hints · {hints['prepared']} prepared · {hints['delivered']} followed by a reply · "
+                         f"{hints['followed']} later pages returned at a suggested offset")
+    if s.get("count_guidance"):
+        lines.append("Minimal MCP count v1 · Count descriptions with column selection removed." if s["count_guidance"] == "minimal" else
+                     "MCP count guidance v1 · Tool descriptions distinguish samples from reported totals.")
     if s.get("scope_guide"):
         lines.append("Brief procurement guide v1 · Short business rules included with fetch."
                      if s["scope_guide"] == "brief" else
@@ -354,21 +436,31 @@ def agent_summary(row, baseline=None, delta=None):
         calls = [c for j in view.get("journeys", []) for c in j["calls"]
                  if c.get("tool") not in (None, "other", "fetch")]
         verified = [c for c in calls if c.get("verified")]
+        delivered = ("Verified result delivery unknown." if any(type(c.get("shown")) is not bool for c in verified)
+                     else f"{sum(c['shown'] for c in verified)} verified results delivered to a later turn.")
         procurement = tasks.get("aggregate_tools") == "procurement-v1"
         lines += ["Workspace tools · Fetch and PortalScope counts and signed sums on verified procurement rows."
                   if procurement else "Workspace tools · Fetch and dedicated grant aggregates on eligible questions.",
-                  f"Aggregate calls · {len(calls)} requested · {len(verified)} verified · "
-                  f"{sum(c['shown'] for c in verified)} verified results delivered to a later turn."]
+                  f"Aggregate calls · {len(calls)} requested · {len(verified)} verified · {delivered}"]
         if procurement:
             aligned = [c for c in verified if "answerAgrees" in c]
             lines.append(f"Final answer agreed with {sum(c['answerAgrees'] for c in aligned)} of {len(aligned)} "
                          "comparable results. A model can request more than one calculation per trial. "
                          "Agreement with a calculation can still reflect a wrong choice of scope.")
-    else:
+    elif "mcp" in s["conditions"]:
+        platform = view.get("platform")
+        profile = "CKAN · stdio" if platform == "ckan" else "DKAN · HTTP" if platform == "dkan" else "local"
+        used, bounds = tasks.get("used", {}), tasks.get("bounds", {})
+        lines.append(f"Local MCP · {profile} · read-only profile")
+        if "mcp_calls" in used:
+            lines.append(f"MCP tool calls · {used['mcp_calls']} of {bounds['mcp_calls']} · "
+                         f"Protocol requests charged · {used['mcp_requests']} of {bounds['mcp_requests']}")
+    elif "alone" not in s["conditions"]:
         lines.append("Workspace tools · Fetch only.")
     if row["state"] != "finished":
         lines += ["## Partial record", "This test did not finish. No final verdict is available."]
-    lines += [f"Run {row['id']} · {len(s['selected'])} questions · {scheduled} planned trials · "
+    lines += [f"Run {row['id']} · {len(s['selected'])} question{'s' if len(s['selected']) != 1 else ''} · "
+              f"{scheduled} planned trial{'s' if scheduled != 1 else ''} · "
               f"{len(tasks.get('trials', []))} recorded",
               "## Results by access method"]
     for method in s["conditions"]:
@@ -383,10 +475,25 @@ def agent_summary(row, baseline=None, delta=None):
             lines.append(f"- {name} · {x['correct']} correct of {x['completed']} completed · {x['wrong']} wrong · "
                          f"{x['no_answer']} no answer · {sum(x['cut'].values())} cut short · {x['skipped']} skipped"
                          + (f" · {x['ungraded']} ungraded" if x.get("ungraded") else ""))
-    manual_only = all(q.get("grading", {}).get("mode") == "manual" for q in view.get("questions", []))
-    for x in ([] if fixed or manual_only else tasks.get("pairs", [])):
-        lines.append(f"On {x['both']} shared completions, Direct got {x['a_correct']} correct "
-                     f"and Guided got {x['b_correct']} correct.")
+    from . import experiments
+    from . import targets
+    if tracked := targets.summary(row):
+        counts = tracked["counts"]
+        lines += ["## Target rows · unique minimum and maximum",
+                  f"Tracked attempts · {len(tracked['trials'])} · Row and value {counts['row']} · "
+                  f"Value only {counts['value']} · Beyond cutoff {counts['clipped']} · "
+                  f"No match in preview {counts['not-seen']} · No retained values {counts['no-values']} · "
+                  f"Unknown {counts['unknown']}",
+                  "Each attempt counts once. A confirmed preview requires a later reply. "
+                  "Other calls can be unmeasured. A matching value alone cannot identify a row or establish use."]
+    if visible := experiments.mcp_visibility(row):
+        lines += ["## MCP data visibility · current run",
+                  f"Measured row calls · {len(visible['pages'])} · {visible['confirmed']} followed by a reply · "
+                  f"{visible['clipped']} with rows omitted to fit · {visible['partial']} marked partial by the server.",
+                  f"Of {visible['tracked']} calls tracking a field, {visible['withValues']} included a non-null value.",
+                  "Pages may overlap. A reply cannot establish which values influenced the answer."]
+    if comparison := experiments.access_summary(row):
+        lines.extend(access.describe(comparison))
     statuses = Counter(item["status"] for item in tasks.get("admission", []))
     lines.append(f"Eligibility · {statuses['asked']} admitted · {statuses['stale']} stale · "
                  f"{statuses['ungradable']} ungradable")
@@ -403,10 +510,21 @@ def agent_summary(row, baseline=None, delta=None):
         lines += provenance(baseline, "baseline")
         lines += ["## Comparison", f"Baseline {baseline['id']} · Current {row['id']}"]
         old = baseline["settings"]
+        if old.get("page_guidance") in pagination.FIXED:
+            lines.append("Baseline · Fixed pages with reminder." if old["page_guidance"] == "fixed-retain" else
+                         "Baseline · Fixed pages.")
+        elif old.get("page_guidance"):
+            lines.append("Baseline · Running extreme v1 enabled." if old["page_guidance"] == "retain" else
+                         "Baseline · Pagination guidance v1 enabled.")
+        if old.get("count_guidance"):
+            lines.append("Baseline · Minimal MCP count v1 enabled." if old["count_guidance"] == "minimal" else
+                         "Baseline · MCP count guidance v1 enabled.")
         if old.get("scope_guide"):
             lines.append("Baseline · Brief procurement guide v1." if old["scope_guide"] == "brief" else
                          "Baseline · Procurement scope guide v2.")
-        lines.append("Baseline tools · " + ("Fixed evidence, no model tools."
+        lines.append("Baseline tools · " + (" + ".join(names[m] for m in old["conditions"]) + "."
+                                            if "mcp" in old["conditions"] or "alone" in old["conditions"] else
+                                            "Fixed evidence, no model tools."
                                             if old.get("evidence") in calculation.CHALLENGES else
                                             "Fetch and PortalScope procurement calculations."
                                             if (baseline["view"].get("tasks") or {}).get("aggregate_tools") == "procurement-v1" else
@@ -421,15 +539,22 @@ def agent_summary(row, baseline=None, delta=None):
         for item in delta["conditions"]:
             lines.append(f"- {names[item['condition']]} · {item['before']} → {item['after']} correct on "
                          f"{item['pairs']} matched completions · {item['scheduled']} scheduled in common")
+        lines += movement_lines(delta)
         lines += delta["coverage"]
         lines.append("Only matching admitted questions and completed attempts count. A change alone cannot establish its cause.")
     calls = [call for j in view.get("journeys", []) for call in j["calls"]]
+    missing = sum(type(c.get("shown")) is not bool for c in calls)
+    delivery = (f"Delivery unknown · Missing acknowledgements · {missing}"
+                if missing else f"{sum(c['shown'] for c in calls)} results delivered to a later turn")
+    sent = row["requestsSent"]
+    portal_label = "direct portal requests" if "mcp" in s["conditions"] else "portal requests"
+    protocol = f" · {sent['mcp']} MCP protocol requests sent" if "mcp" in s["conditions"] else ""
     lines += ["## Next test",
               "Repeat with a local model to measure AI performance." if s["model"] == "scripted" else
               "Repeat the same questions and inspect the evidence for answers that changed.",
               "## Evidence appendix",
-              f"- {sum(r['sent'] for r in row['requests'])} portal requests · {len(calls)} observed tool calls",
-              f"- {sum(c['shown'] for c in calls)} results delivered to a later turn · {view.get('tokens', 0)} recorded tokens",
-              f"- Limits · {s['budget']} portal requests · {s['seconds']} seconds · {s['tokens']} tokens",
+              f"- {sent['portal']} {portal_label}{protocol} · {len(calls)} observed tool calls",
+              f"- {delivery} · {view.get('tokens', 0)} recorded tokens",
+              f"- Limits · {s['budget']} {portal_label} · {s['seconds']} seconds · {s['tokens']} tokens",
               "Delivery does not establish interpretation. Raw replies, question text and trace contents are omitted."]
     return lines

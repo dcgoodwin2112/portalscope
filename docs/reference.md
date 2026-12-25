@@ -55,7 +55,8 @@ across table IDs after checking the wording and numeric keys. Workspace
 
 A new workspace check records up to 500 validated handles returned by
 the existing catalogue listing. No extra request is made to fetch titles.
-In Observatory open **Choose datasets** on the completed check. Search
+In Observatory expand **Choose datasets** on the completed check and
+follow the **Choose datasets** link. Search
 available titles or handles and check the records you want. Choose resource
 IDs under a dataset if metadata is available, or enter known IDs. Review
 the ordered selection and launch. Open **Selection receipt** and use
@@ -572,7 +573,7 @@ delta excludes incomplete trials and checks correct JSON alone.
 
 ### Publisher optimization
 
-Open **Publisher optimization** on a completed check or run
+Open **Publisher fixes** on a completed check or run
 `portalscope workspace --workspace "$WORKSPACE" optimize RUN_ID`.
 For DKAN and CKAN checks, inspect the failed checks and their affected
 items. Access comes before catalogue and field edits. Refused and
@@ -881,9 +882,14 @@ directory. Validation does not authenticate who produced the records.
    [Import questions](#bulk-question-imports) to extend the set.
    Choose up to 15 per test. **Show selected** narrows the list for review.
    Regenerate to add new question types to an older sample.
-3. Choose questions, one or both access methods and 1–3 attempts. **Direct**
+3. Choose questions, access methods and 1–3 attempts. **Direct**
    gives the agent a fetch tool. **Guided** adds the built-in API guide or
    the portal’s API description. Both methods use the portal’s own origin.
+   **MCP** uses a separately registered local read-only profile. Follow
+   [local MCP setup](../src/opendata_agent_check/workspace/guide.md#run-local-mcp-trials)
+   for the owner flags, CLI approval and separate request limits. Check
+   the permitted operations before launching. The run lists the tools
+   that passed the server schema check at setup.
    The **Scripted** probe tries a single ten-row page per trial. It can
    read a reported total or find a keyed value. It computes distinct
    counts and other calculations only when the full table fits on the page.
@@ -899,7 +905,7 @@ directory. Validation does not authenticate who produced the records.
    rechecks portal-derived answers. Stale and ungradable portal questions
    are excluded. Supplied keys stay fixed and manual questions are ungraded.
    The time limit starts before portal detection. Choose 1–3,600 seconds,
-   1–200 portal requests, 0–30 seconds minimum pacing and a 10,000–2,000,000
+   1–200 direct portal requests, 0–30 seconds minimum pacing and a 10,000–2,000,000
    token allowance. Each trial allows up to 12 replies, 8 tool calls and
    4,096 tokens per reply. Local model requests can retry twice under the
    existing provider policy. Actual usage may exceed the allowance by one
@@ -2298,7 +2304,7 @@ or verify a model's explanation, consult the portal separately.
 ### Table data visibility
 
 `tasks --trace --track-data FILE` records [row and column counts](tasks.md#tracking-data-visibility)
-for matching DKAN and CKAN fetches. Use it independently or with
+for matching DKAN and CKAN fetches and profile-decoded MCP row calls. Use it independently or with
 `--track-guidance`. Export a saved run with the command below.
 
 ```sh

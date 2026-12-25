@@ -16,7 +16,7 @@ def pick(data, *keys):
 
 
 def summary(r):
-    out = pick(r, "id", "state", "seq", "kind", "platform", "elapsed", "complete", "questionCount")
+    out = pick(r, "id", "state", "seq", "kind", "platform", "elapsed", "complete", "questionCount", "failedChecks", "sourceResult", "evaluationRun")
     if r.get("diagnostic"):
         out["diagnostic"] = r["diagnostic"]
     if "view" not in r:
@@ -49,9 +49,24 @@ def summary(r):
                    skip_reasons=dict(Counter(reason if isinstance(reason, str) and reason in SKIPS else "other"
                                              for reason in v.get("skipped", []))))
     elif r["kind"] == "agent":
+        if "requestsSent" in r:
+            out["requestsSent"] = r["requestsSent"]
+        if "pagination" in r:
+            out["pagination"] = r["pagination"]
+        if "targetVisibility" in r:
+            out["targetVisibility"] = r["targetVisibility"]
+        if "mcpVisibility" in r:
+            out["mcpVisibility"] = r["mcpVisibility"]
+        if "access" in r:
+            out["access"] = r["access"]
         if "grouped" in r:
             out["grouped"] = r["grouped"]
         tasks = v.get("tasks") or {}
+        if "mcp" in s["conditions"]:
+            used = tasks.get("used", {})
+            out["mcp"] = dict(pick(used, "mcp_calls", "mcp_requests"),
+                              available=tasks.get("conditions", {}).get("mcp", {}).get("available") is True,
+                              **pick(s.get("mcp", {}), "calls", "requests", "transport", "profile", "version"))
         out.update(model=discovery.LABELS.get(s["model"], "Scripted" if s["model"] == "scripted" else "Local model"),
                    tokens=v.get("tokens", 0), written=v.get("written", 0), methods={})
         for name in s["conditions"]:
@@ -83,10 +98,10 @@ def comparison(delta):
     if "sourceTest" in delta:
         return delta
     if "conditions" in delta:
-        out = pick(delta, "mode", "models", "comparable", "provisional", "why", "coverage")
+        out = pick(delta, "mode", "models", "comparable", "provisional", "why", "coverage", "outside")
         out["conditions"] = []
         for row in delta["conditions"]:
-            side = pick(row, "condition", "grading", "pairs", "scheduled", "before", "after", "before_all", "after_all")
+            side = pick(row, "condition", "grading", "pairs", "movement", "moved", "scheduled", "before", "after", "before_all", "after_all")
             side["runs"] = [pick(r, "paired", "paired_declined", "scheduled", "tokens", "tool_calls", "trials", "estimated") for r in row["runs"]]
             out["conditions"].append(side)
         return out
@@ -101,9 +116,21 @@ def comparison(delta):
 
 
 def result(data):
-    out = pick(data, "id", "state", "steps", "diagnostic", "active")
+    out = pick(data, "id", "state", "steps", "diagnostic", "active", "evaluation", "baseline")
+    if "evaluations" in data:
+        out["evaluations"] = [pick(e, "id", "baseline", "source", "runs") for e in data["evaluations"]]
+    if "building" in data:
+        out["building"] = pick(data["building"], "id", "source") if data["building"] else None
     if "runs" in data:
-        out.update(runs=[summary(r) for r in data["runs"]], reports=data["reports"])
+        out["runs"] = [summary(r) for r in data["runs"]]
+    if "reports" in data:
+        out["reports"] = []
+        for row in data["reports"]:
+            entry = pick(row, "id", "title", "created", "sources", "missingSources")
+            if "check" in row:
+                entry["check"] = pick(row["check"], "platform", "runner", "evaluation", "baseline",
+                                      "repeat", "decision", "min_coverage", "max_losses", "retired")
+            out["reports"].append(entry)
     for key in ("run", "before"):
         if key in data:
             out[key] = summary(data[key])

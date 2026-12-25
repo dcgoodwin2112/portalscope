@@ -1421,3 +1421,121 @@ Settled by the owner on 2026-12-12: an opt-in transcript, not a timeline of what
 - **2026-12-22. Keep reference repair experimental.** In the [citation recovery study](phases/reference-recovery.md), locked claims and strict schema improved Gemma citations on the archive only. The two fresh correct holds involved a single question. GPT-OSS had no recovery opportunity. Keep neutral rechecking and evidence verification as local controls. Separate response parsing from citation choice before another comparison. Roll back by retiring the checkout-only modules, tests and documentation while preserving the private receipts and parked copies. No installed defaults, original portal data or external sites changed.
 
 - **2026-12-22. Close 0.11 locally and retain existing defaults.** The [verification studies](phases/verification-close.md) found no supported gains from one-fence parsing or numeric-only fields. The matched follow-up exposed order-sensitive Gemma answers and GPT-OSS refusals under one structured template. Keep these checks in the checkout lab. Show lost and gained answers separately in future work. Begin the [Observatory workflow review](phases/observatory-review.md) ahead of 0.12. Keep 0.11i deferred. The [validation record](phases/0.11-validation.md) separates local checks from release gates. To roll back, retire the new research commands and tests and restore the prior guide and plan from 3e1b3e2. Preserve the sealed archives. No portal or model configuration changed.
+
+- **2026-12-22. Show changes for each matched attempt.** The [publisher retest](phases/publisher-retests.md) reuses the existing question, answer key, method and attempt matches. Report excluded trials separately for each run because a changed key can exclude both attempts. Keep source support separate from ordinary correctness. Retain private links in the workspace and derive report titles from a fixed list. Revert the workflow increment to return to the interface and summaries in 2967923. No saved data migration or grading rollback is needed.
+
+- **2026-12-22. Pin each named evaluation to one finished agent test.** The [0.12a workflow](phases/named-evaluations.md) reuses its question revision, settings and baseline for every repeat. A private name appears only in the workspace. Current access, approval and model consent are checked for each launch. Keep editable configurations for other experiments. To reverse, retire active evaluations before reverting this increment to f2f96d1. Retain the underlying runs and reports.
+
+- **2026-12-22. Apply owner limits to completed named repeats.** The [0.12b check](phases/regression-decisions.md) uses the full planned graded selection per method for coverage. Each lost attempt counts independently of gains. Insufficient coverage takes precedence, preserving visible losses. Keep thresholds per assessment and store the chosen values in each decision report. Existing grades, launches, comparisons and CI behavior remain unchanged. To reverse, revert this increment to 86e1bf6. Keep the underlying runs and report snapshots, which the previous reader can still open.
+
+- **2026-12-22. Preserve the original decision when browsing saved checks.** The [0.13 publisher workflow](phases/0.13-validation.md) stores controlled fields with new reports and joins private evaluation names only in the workspace. Older reports open without regrading. The dashboard uses the CLI's active job ID, command groups and saved decision fields. To reverse, revert the three 0.13 commits to a95d774 in reverse order. Keep the saved reports. The older reader ignores the extra fields. No portal or model changes require rollback.
+
+- **2026-12-23. Compare access methods on one common set of attempts.** The [0.14a comparison](phases/access-methods.md) holds every requested access method in the denominator. Previously each pair could use different questions. Keep the no-tool control and manual work separate. Only a successful tool preview sent to a later recorded turn counts as delivered. Preserve missing evidence as unknown. Use the existing file runner for MCP until the workspace can bind a local profile to a portal. To reverse, revert this increment to cebe444. No storage, grading rules, portal settings or server permissions changed.
+
+- **2026-12-23. Keep local MCP authority on the workspace owner.** [0.14b](phases/live-mcp.md) reuses the task broker with shipped profiles and explicit per-origin registration for local DKAN HTTP and CKAN stdio. Limit launch to reviewed generated questions. Keep MCP requests separate from native API limits. CKAN runs an operator-trusted program and its internal HTTP traffic is outside the protocol counter. Continue to withhold cross-run stdio matches when private launch arguments cannot be compared. Revert this increment to 5eb9446 to remove workspace MCP launches. Preserve new recordings for the file CLI and use a separate store with the older workspace, whose reports assume two methods.
+
+- **2026-12-23. Count direct portal requests separately from MCP messages.** The [reliability review](phases/overnight-reliability.md) found that new reports combined channels that the dashboard separates. Compute whole-run sent totals for agent runs in the workspace API. Preserve task budget charges and previously saved report lines. Keep the full test sweep as a gate because static test imports do not cover dynamic references. To reverse, revert the reporting and selection commits in reverse order back to 08acdd2. No workspace migration, portal change or model run is required.
+
+- **2026-12-23. Preserve study-specific denominators for historical results.** The [research review](phases/historical-findings.md) separates native search, controlled catalogues, calculation tools and assigned evidence. Different tasks have different success requirements and repeated questions. Retain controlled aggregate counts in the checkout and raw records in the private archive. To reverse, remove the review, counts and index entries. Existing scores and product behavior are unchanged.
+
+- **2026-12-23. Separate access inspection from hybrid execution.** [0.14c](phases/access-evidence.md) compares existing methods. Maintain a single intersection, label wrong versus no answer as tied correctness and keep per-attempt output local. Use `access --details` to opt in. Save the coverage header with new workspace journeys because today's preview limit cannot validate an old recording. A CKAN child can make requests outside the broker's HTTP accounting. Defer a combined route until there is a shared dataset and budget check. To reverse, revert this increment against 41a6608. Existing records require no migration.
+
+### 23 December 2026 · Separate MCP page counts from native fetch measurements
+
+The MCP formatter keeps whole rows and can discard some before the
+message limit applies. Record counts for intact profile readings on
+the exact tracked resource. Only classify values in retained rows.
+Keep the profile total, partial warning and later reply distinct.
+Use the same projection for the workspace and CLI. Report only call
+totals. The tracking specification stays outside the file trace, so
+replay can check consistency but cannot independently authenticate
+the chosen column or reconstruct a cut excerpt. To reverse, stop
+emitting new measurements and retain read support for existing pages.
+No prompt, grant or grading changes.
+
+### 23 December 2026 · Observe target values without adding hints
+
+Use unique extrema of admitted tables for [0.14e](phases/grant-order.md).
+Retain a match code per measured call. A complete row needs a unique ID
+and the exact value. The server can omit individual fields or whole rows,
+so record value-only matches separately and never reconstruct identity
+from an offset. Treat private run records as sensitive. A match associated
+with pagination can narrow where the answer resides. Share only aggregate
+counts in reports. Keep admission, grading and prompts unchanged. To reverse,
+remove the observation hook and projections together. Historical runs need
+no migration. The four isolated development copies can remain unused.
+
+### 23 December 2026 · Separate page access from grant position
+
+Use the same two resource IDs for the count retest before adding
+any new fixtures. Then compare two complete-record exchanges with
+all four positions inside the full-response preview. Require the
+same attempted question at every position for the primary contrast.
+Count partial and unknown evidence separately. This keeps the
+effect of changing denominators visible. The [study](phases/grant-boundary.md)
+introduces research tools only. To reverse, revert the fixture and
+analysis changes and leave the isolated copies unused. No product
+migration is needed.
+
+### 23 December 2026 · Keep next-page guidance optional
+
+Use a client-side note only on an intact page with a confirmed total
+and a checked next offset. Restrict the first version to registered
+local DKAN and CKAN extrema trials. Never change tool limits, trigger
+automatic reads or put the target in the instruction. Preserve earlier
+approval digests when disabled. The [paired results](docs/grant-pagination.md)
+show a gain beyond the boundary and a first-page loss. Count only
+confirmed deliveries in the target comparison. Keep MCP row error
+categories and resource matches without storing error or argument text.
+
+To reverse the intervention, leave the option off or omit the CLI flag.
+Preserve the version marker for reading existing runs. The two extra
+copies per disposable site can remain unused. No external data changed.
+
+### 23 December 2026 · Compare optional instructions and record structural refusals
+
+Bind the running-value instruction and count descriptions to distinct
+versions in dry runs, launch approvals, saved tasks, comparisons and
+reports. Keep both off by default. The [experiment](docs/grant-retention.md)
+found a count gain alongside repeated Gemma refusals and no overall
+pagination improvement over the prior hint. Avoid silently rewriting
+empty column lists or widening the grant. Show only the first fixed
+argument issue for client-rejected row queries with invalid arguments.
+Leaving the flags off restores the default behavior. To retire the
+diagnostics, remove the optional Journey labels and retain version
+readers for historical comparisons. No portal changes are required.
+
+- **2026-12-24. Keep minimal count and controlled pages optional.**
+  The reduced MCP schema rejected explicit columns locally and helped
+  Gemma, while GPT-OSS used more tokens and lost two answers.
+  Independent cumulative numeric requests isolate delivery and expose
+  early losses even with the running reminder. Continue after a
+  truncated intermediate reply without sending it to the model.
+  Leave the flags off to return to the normal routes. To retire the
+  experiment, remove the choices and keep the version readers.
+  No portal migration or permission change is required.
+
+- **2026-12-24. Standing review assignments and private demo.**
+  The owner authorized Fable 5.2 and Opus 5.6 for review and coding.
+  Codex retains integration, task assignment and verification.
+  Keep non-author review for each component and the integration.
+  Reassign bounded tasks or revert the role table if collaboration
+  costs outweigh the findings. Keep the demo on a disposable local
+  copy of recorded synthetic results. Start the normal workspace
+  for regular operations. This changes no launch policy or grades.
+
+- **2026-12-24. Observatory overview and publisher workflow (0.15b).**
+  Show the newest portal check separately from pinned history. Each layer
+  segment represents one recorded finding. Keep child coverage gaps
+  separate and leave readiness unknown on incomplete scans with no observed
+  failures. Question filters preserve selected items. Show hidden counts
+  and repeat the question numbers in the plan. Changing a limit clears
+  model consent. Revert the workspace assets and paired UI checks to
+  faf8428 to undo the redesign. No saved-record migration is involved.
+
+- **2026-12-24. Separate the offline briefing from the saved reports.**
+  The publisher needs the selected attempt even when the server stops.
+  Keep the original reports intact, add a standalone HTML briefing and
+  pack the four files separately from operator materials. To reverse,
+  use the original three-report archive and omit the individual preview
+  example during an outage.
