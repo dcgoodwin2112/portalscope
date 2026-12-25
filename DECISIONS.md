@@ -1539,3 +1539,46 @@ readers for historical comparisons. No portal changes are required.
   pack the four files separately from operator materials. To reverse,
   use the original three-report archive and omit the individual preview
   example during an outage.
+
+- **2026-12-24. Check dataset suitability from a saved scan (0.26).**
+  Publishers need to know whether one resource meets all their
+  requirements. Keep a bounded evidence record with the scan selection,
+  use the same evaluator in both clients and disclose only aggregate
+  results in saved reports. Preserve unknowns when a publisher has not
+  supplied enough evidence. Never infer resource age from a catalog edit.
+  To reverse, return the application to 36a2dd4 and keep the new records
+  in their original workspace for use with a compatible reader. No portal
+  changes, readiness score changes or migration of historical runs.
+
+- **2026-12-24. Compare suitability on the same resources (0.26b).**
+  A publisher needs to see evidence gained and evidence lost even if
+  the match count stays level. Evaluate both saved scans with the same
+  conditions. Match by dataset and resource IDs, allowing CKAN handle
+  changes after package ID verification. Keep retest drafts in tab memory
+  and omit private evidence from portable reports. Revert to b149c62 to
+  remove the comparison workflow. No portal edits or data migration.
+  Keep comparison reports with the newer reader.
+
+- **2026-12-25. Save reusable publisher requirements (0.26c).**
+  Store only validated conditions and a private name in an owner-only
+  profile library. Bind use and deletion to a stable random ID. Changes
+  make a custom copy so a saved definition cannot silently drift. Never
+  infer a site selection, model permission or grade from a profile. Keep
+  free labels out of the portable report. Return to 6d8b6eb to reverse
+  the change. The older application ignores the private profile file.
+  No scan migration or portal edits are needed.
+
+- **2026-12-25. Pair profiles with named repeats retrospectively.** Keep
+  profile values out of prompts and grades. Require a targeted scan, fixed
+  question selection and matching rescan between the baseline and repeat.
+  Show the planned denominator first because partial runs can otherwise
+  look perfect. Roll back by removing the performance action, command,
+  interface links and report title registration. Scan, profile and trial
+  storage are unchanged. Existing saved summaries remain readable.
+
+- **2026-12-25. Publish a reviewed stack from the public base.** Consolidate
+  product increments in dependency order and retain original local history.
+  This keeps private ancestry and local author metadata out of public Git.
+  Use 0.11.0 as the development version under the existing three-integer
+  package contract. Revert a public change with a follow-up PR or close
+  an unmerged proposal. No tag or package upload accompanies the preview.

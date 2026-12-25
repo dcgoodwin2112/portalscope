@@ -14,6 +14,7 @@ from .imports import unique
 from .engine import Problem, Workspace, allowed_sites
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/suitability.js": ("suitability.js", "text/javascript"),
           "/evidence.js": ("evidence.js", "text/javascript"),
           "/discovery.js": ("discovery.js", "text/javascript"),
           "/grading.js": ("grading.js", "text/javascript"),

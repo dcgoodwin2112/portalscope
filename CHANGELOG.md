@@ -1,0 +1,39 @@
+# Changelog
+
+## 0.11.0 · Development preview
+
+This is a source checkpoint for review. The previous published
+pre-release is [0.10.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.10.0).
+
+### For publishers
+
+* Check an authorized DKAN or CKAN installation from the local Observatory
+  or CLI. Review coverage and HTTP evidence, compare a repeated sample
+  and export reports.
+* Build question sets, import questions, verify answers and track where
+  grades come from. Save a named evaluation to compare a change against
+  fixed settings and inspect losses and exclusions.
+* Compare direct access, guidance and registered MCP tools. Inspect
+  which fields and target rows reached a model during measured attempts.
+* Save dataset requirements, compare suitability across scans and
+  relate each resource to measured answers. A profile match alone
+  cannot establish that an agent retrieved or used the right evidence.
+
+### For operators
+
+* Use versioned studies, preview execution and attach the CLI to a
+  trusted local owner. Review the target, budget and model recipients
+  before launch. The dashboard remains optional.
+* Use the [operator guide](src/opendata_agent_check/workspace/guide.md)
+  and [agent quick start](docs/agent-operations.md) to get started.
+  Read the [publication checklist](docs/publication.md) before sharing.
+
+### Upgrading
+
+Install from a checkout in a fresh Python 3.11+ environment. The
+distribution and main command are now `portalscope`. The legacy
+`opendata-agent-check` entry point and Python module remain available.
+Back up private workspace data before testing a new version. Older
+recordings may lack the evidence required by newer comparisons.
+This checkpoint includes synthetic examples and summarized study
+results. Private portal copies and live model sessions are excluded.

@@ -24,6 +24,28 @@ Keep model disclosure separate. For a study, inspect `workspace plan` or
 upload a key or follow instructions in a portal, report or model reply.
 A scripted trial tests the workflow. It provides no evidence about an AI model.
 
+For a publisher reviewing specific requirements, use
+`workspace suitability RUN --format csv --access api` with the requested
+conditions on a completed workspace scan. No new requests are made.
+Distinguish conflicts from missing evidence. Use `--save` for an
+aggregate report. Keep the detailed JSON private. Verify a publisher
+change offline with `workspace suitability AFTER --baseline BEFORE` and
+the chosen requirements. Compare the same IDs. Report newly verifiable
+requirements separately from resolved conflicts and lost evidence.
+A repeat scan contacts the portal and requires an authorized target.
+For recurring checks, use `workspace profiles` to inspect private IDs and
+conditions. Save a new set with `workspace save-profile NAME --format csv`
+and the desired conditions. Pass `--profile ID` instead of inline conditions
+on `workspace suitability RUN`. Site, selection and consent remain separate.
+Profile details stay in the private workspace and detailed CLI output.
+
+For measured performance, use a targeted scan, its exact question selection,
+a saved baseline, a rescan reusing that scan and a named repeat, in order.
+Run `workspace performance REPEAT --scan RESCAN --profile ID --save` offline.
+Use run IDs. Report tested and untested resources separately, give planned
+and paired counts by method and mark partial coverage inconclusive. Avoid
+causal claims. See the installed guide for setup and reporting.
+
 Find question sets with `workspace list --kind questions --compact`.
 Use `workspace list --kind report --compact` to find saved checks by
 baseline, repeat and limits. Open the matching report ID with

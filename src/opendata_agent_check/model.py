@@ -1,7 +1,7 @@
 """The adapter contract's values. Platform-neutral; nothing here makes a request."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # An identifier the tool will put in a path, a query or an output file.
 _KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]{0,99}\Z")
@@ -40,6 +40,7 @@ class Distribution:
     access_url: str = ""
     dictionary_url: str = ""
     datastore_hint: bool = None  # what the portal's metadata says, where it says anything
+    publication: dict = field(default_factory=dict, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

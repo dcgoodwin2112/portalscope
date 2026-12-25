@@ -65,7 +65,37 @@ to Standard and Critical. Earlier phase-specific exceptions are retired.
    dispositioned findings and matching operator docs. Keep one PR per
    usable increment. CI is manual until release and required for release.
 
-### Research integrity
+### Publishing a checkpoint
+
+At the end of each substantial product phase, prepare one reviewable
+branch and PR while the evidence is current. Start from the latest
+reviewed public base. For a dependent PR, identify the parent PR and
+state the merge order. Keep a local-only experiment on a separate
+branch and worktree. Never use a private research branch as a public
+parent. Port only reviewed files onto a clean public base.
+
+1. Record the upstream commit, intended changes and review assignments.
+   Run the phase checks above and record remaining gaps. Before merging,
+   validate the integrated head, including the full mutation suite.
+2. Inspect the entire outgoing range, including intermediate commits and
+   author and committer metadata. Review new binary files visually, check
+   licenses and unpack the wheel. Exclude credentials, local grants,
+   personal information, private datasets, raw model output, workspace
+   recordings, live logs, local permission grants and unreviewed assets.
+   See [the publication checklist](docs/publication.md).
+3. For work Codex co-authored, include a separate trailing paragraph
+   `Co-authored-by: Codex <codex@openai.com>` and name Codex in the PR.
+   Credit other contributors according to their actual roles. Distinguish
+   independent static review from execution of tests.
+4. Within the owner's publishing authorization, push only the named
+   branch to the verified repository. Open the PR with the scope, base,
+   verification, privacy review and any outstanding checks. Use a draft
+   for unfinished validation. Verify the remote SHA and PR base, then
+   record the link in the handoff. Publishing a branch does not grant
+   permission to merge, tag, upload a package or change repo settings.
+   If publishing is outside scope, report what remains local.
+
+## Research integrity
 
 Before trials used for recommendations, write the hypothesis, target
 selection rule, comparisons, allowed changes, answer checks, repeats,

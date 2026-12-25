@@ -52,6 +52,196 @@ class Terminal(unittest.TestCase):
         file.write_text(json.dumps(studies.recipe(*steps)))
         return file
 
+    def test_performance(self):
+        import time
+        from copy import deepcopy
+        from unittest.mock import patch
+        docs = deepcopy(fixtures.DATASETS[:1])
+        resource = docs[0]["resources"][0]
+        resource["media"] = "application/pdf"
+        self.portal.routes = fixtures.ckan_routes(self.url, docs)
+        target = docs[0]["name"] + ":" + resource["id"]
+        first = self.call("scan", self.url, "--dataset", target, "--budget", 120, "--interval", 0)["id"]
+        source = self.call("questions", self.url, "--origin-run", first, "--use-selection", "--interval", 0)["id"]
+        time.sleep(1.05)
+        base = self.call("trials", source, "--first", 1, "--condition", "fetch-guided", "--interval", 0)["id"]
+        name = self.call("save-evaluation", base, "Private evaluation")["id"]
+        resource["media"] = "text/csv"
+        self.portal.routes = fixtures.ckan_routes(self.url, docs)
+        time.sleep(1.05)
+        later = self.call("scan", self.url, "--baseline", first, "--reuse", "--budget", 120, "--interval", 0)["id"]
+        time.sleep(1.05)
+        plan = self.call("evaluate", name, "--dry-run")
+        repeat = self.call("evaluate", name, "--request-id", plan["request_id"], "--approve", plan["approval"])["id"]
+        profile = self.call("save-profile", "Private Profile", "--format", "csv")["id"]
+        calls = self.portal.count()
+        args = ("performance", repeat, "--scan", later, "--profile", profile)
+        data = self.call(*args, "--save")
+        report = data.pop("report_id")
+        self.assertEqual(data["fit"]["comparison"]["changes"], {"resolved":1})
+        self.assertEqual(data["tested"], 1)
+        self.assertTrue(data["complete"])
+        coverage = dict(correct=1, completed=1, limited=0, other=0)
+        self.assertEqual(data["methods"], [dict(method="Guided", matched=1, planned=1, before=1, after=1,
+                                                gained=0, lost=0, baseline=coverage, repeat=coverage)])
+        self.assertEqual(data["fit"]["resources"][0]["questions"][0]["methods"][0]["matched"], 1)
+        self.assertTrue(data["fit"]["resources"][0]["questions"][0]["sentence"])
+        html = self.call("saved-report", report, "--format", "html")["content"]
+        self.assertIn("Conflict to match 1", html)
+        self.assertIn("Baseline 1", html)
+        for text in (first, later, base, repeat, profile, "Private", "127.0.0.1", resource["id"], "Readings"):
+            self.assertNotIn(text, html)
+        self.call("performance", repeat, "--scan", first, "--profile", profile, code=2)
+        with contextlib.closing(Workspace(self.root)) as w:
+            api = Actions(w)
+            original = deepcopy(w.lookup(later)["selection"])
+            self.assertEqual(api.actions["performance"](repeat, later, profile), data)
+            self.assertEqual(w.lookup(later)["selection"], original)
+            with patch.dict(w.docs[repeat]["run"], allow_private=False), self.assertRaises(ValueError):
+                api.performance(repeat, later, profile)
+            with patch.dict(w.docs[repeat]["tasks"]["trials"][0], outcome="limit"):
+                limited = api.performance(repeat, later, profile)
+                self.assertEqual(limited["unverified"], 0)
+                self.assertEqual(limited["methods"][0]["repeat"],
+                                 dict(correct=0, completed=0, limited=1, other=0))
+                self.assertFalse(limited["complete"])
+            self.assertEqual(w.reports[report]["sources"], [first, source, base, later, repeat])
+            with self.assertRaises(ValueError):
+                api.performance(repeat, later, profile, "false")
+            for row, change in [(w.lookup(source)["settings"], dict(use_selection=False)),
+                                (w.lookup(source)["settings"], dict(selectionDigest="changed")),
+                                (w.lookup(repeat), dict(started=w.lookup(later)["started"]))]:
+                with patch.dict(row, change), self.assertRaises(ValueError):
+                    api.performance(repeat, later, profile, True)
+            from opendata_agent_check.workspace import selection
+            scan = w.lookup(later)
+            for change in (dict(reuse=False), dict(baseline=base)):
+                with patch.dict(scan["settings"], change), patch.dict(scan, selectionDigest=selection.signature(scan)):
+                    with self.assertRaisesRegex(ValueError, "Select a rescan"):
+                        api.performance(repeat, later, profile, True)
+            self.assertEqual(len(w.reports), 1)
+            for invalid in (([],later,profile),(repeat,{},profile),(repeat,later,[])):
+                with self.assertRaises(ValueError):
+                    api.performance(*invalid)
+            with patch.dict(w.lookup(later), state="running"), self.assertRaises(ValueError):
+                api.performance(repeat, later, profile)
+            with patch.dict(w.docs[repeat]["tasks"]["questions"][0], fingerprint="changed"):
+                stale = api.performance(repeat, later, profile)
+                self.assertEqual(stale["unverified"], 1)
+                self.assertEqual(stale["methods"][0]["matched"], 0)
+                self.assertEqual(stale["methods"][0]["repeat"]["correct"], 0)
+            with patch.dict(w.docs[repeat]["tasks"], trials=[]):
+                partial = api.performance(repeat, later, profile, True)
+                self.assertFalse(partial["complete"])
+                self.assertEqual(partial["methods"][0]["matched"], 0)
+                self.assertIn("inconclusive", api.report(partial["report_id"])["markdown"])
+        self.assertEqual(self.portal.count(), calls)
+    def test_profiles(self):
+        flags = ["--format","csv","--access","api","--max-age",0,"--max-interval",7,
+                 "--subject","UnlistedLabel","--area","Eastern","--grain","Building","--current"]
+        profile = self.call("save-profile","Private Example",*flags)
+        key = profile["id"]
+        self.assertEqual(self.call("profiles")["profiles"],[profile])
+        self.assertEqual(profile["requirements"]["age"],0)
+        self.assertNotIn("Private Example",str(self.call("list")))
+        self.call("save-profile","private example",*flags,code=2)
+        self.call("delete-profile", key, "--confirm", "wrong", code=2)
+        for platform in ("ckan","dkan"):
+            self.portal.routes = getattr(fixtures,platform+"_routes")(self.url)
+            handle = fixtures.DATASETS[0]["name" if platform=="ckan" else "id"]
+            rid = self.call("scan",self.url,"--dataset",handle,"--interval",0)["id"]
+            calls = self.portal.count()
+            args = ["suitability",rid,"--dataset",handle,"--save"]
+            expected = self.call(*args,*flags)
+            actual = self.call(*args,"--profile",key)
+            reports = [x.pop("report_id") for x in (expected,actual)]
+            self.assertEqual(expected,actual)
+            self.call(*args,"--profile",key,"--max-age",0,code=2)
+            self.call(*args,"--profile",key,"--subject","",code=2)
+            with contextlib.closing(Workspace(self.root)) as w:
+                api = Actions(w)
+                self.assertEqual(actual,api.suitability(rid,profile=key,dataset=handle))
+                with self.assertRaises(ValueError):
+                    api.suitability(rid,{},profile=key)
+                for body in (api.index(),api.read(rid),api.report(reports[1])):
+                    for text in (key,"Private Example","UnlistedLabel"):
+                        self.assertNotIn(text,str(body))
+                self.assertEqual(api.report(reports[0])["markdown"],api.report(reports[1])["markdown"])
+                self.assertIn("Subject · Private label omitted",api.report(reports[1])["markdown"])
+                self.assertEqual(api.report(reports[0])["html"],api.report(reports[1])["html"])
+            self.assertEqual(self.portal.count(),calls)
+        self.call("delete-profile",key,"--confirm",key)
+        self.assertEqual(self.call("profiles")["profiles"],[])
+        self.call(*args,"--profile",key,code=2)
+        self.assertIn("Dataset suitability",self.call("saved-report",reports[1])["content"])
+
+    def test_suitability(self):
+        for platform in ("dkan", "ckan"):
+            self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
+            handle = fixtures.DATASETS[0]["id" if platform=="dkan" else "name"]
+            scan = self.call("scan", self.url, "--dataset", handle, "--interval", 0, "--budget", 100)
+            rid = scan["id"]
+            count = self.portal.count()
+            args = ("suitability", rid, "--dataset", handle)
+            data = self.call(*args, "--format", "csv", "--access", "api")
+            self.assertEqual(data["counts"]["supported"], 2)
+            self.assertEqual(self.call(*args, "--format", "pdf")["counts"]["contradicted"], 2)
+            self.assertEqual(self.call(*args, "--access", "both")["counts"]["unknown"], 1)
+            review = self.call(*args, "--max-age", 30, "--max-interval", 7, "--subject", "PrivateLabel",
+                               "--area", "PrivateArea", "--grain", "PrivateUnit", "--current", "--save")
+            self.assertEqual(review["counts"]["unknown"], 2)
+            self.assertEqual(self.portal.count(), count)
+            with contextlib.closing(Workspace(self.root)) as w:
+                api = Actions(w)
+                self.assertEqual(data, api.actions["suitability"](rid, dict(format="csv",access="api"),handle))
+                report = api.report(review["report_id"])["markdown"]
+                self.assertIn("Dataset suitability", report)
+                for text in (handle, "PrivateLabel", "PrivateArea", "PrivateUnit", "127.0.0.1", "Readings"):
+                    self.assertNotIn(text, report)
+                with self.assertRaises(ValueError):
+                    api.suitability(rid,{"format":"csv"}, persist="false")
+            self.call("suitability", rid, "--dataset", "absent", "--format", "csv", code=2)
+            self.call(*args, code=2)
+
+    def test_retest_suitability(self):
+        import time
+        from copy import deepcopy
+        for platform in ("ckan","dkan"):
+            docs = deepcopy(fixtures.DATASETS[:1])
+            routes = getattr(fixtures,platform+"_routes")
+            docs[0]["resources"][0]["media"] = "application/pdf"
+            docs[0]["resources"][1]["media"] = "unrecognized"
+            self.portal.routes = routes(self.url, docs)
+            handle = docs[0]["name" if platform=="ckan" else "id"]
+            target = ["--dataset",handle]
+            if platform == "ckan":
+                # Exercise ordinary package-ID replay without sampling the fixture's broken dataset.
+                self.portal.routes["/api/3/action/package_list"] = fixtures.route(lambda q: fixtures._ckan_ok([handle]))
+                target = ["--sample",1]
+            first = self.call("scan", self.url, *target, "--interval", 0, "--budget", 100)["id"]
+            # Server timestamps have second precision. A tie must fail closed.
+            time.sleep(1.01)
+            for resource in docs[0]["resources"]:
+                resource["media"] = "text/csv"
+            self.portal.routes = routes(self.url, docs)
+            second = self.call("scan", self.url, "--baseline", first, "--reuse", "--interval", 0, "--budget", 100)["id"]
+            calls = self.portal.count()
+            data = self.call("suitability", second, "--baseline", first, "--format", "csv", "--save")
+            self.assertEqual(self.call("optimize",second)["publisher"]["suitability"]["scan"], second)
+            self.assertEqual(data["comparison"]["changes"], {"verified":1,"resolved":1})
+            self.assertEqual(data["counts"]["supported"], 2)
+            report = self.call("saved-report",data["report_id"],"--format","html")["content"]
+            self.assertIn("Suitability comparison",report)
+            self.assertIn("Conflict to match 1",report)
+            self.assertNotIn(first,report)
+            self.assertNotIn("Readings",report)
+            self.call("suitability", first, "--baseline", second, "--format", "csv", "--save", code=2)
+            with contextlib.closing(Workspace(self.root)) as w:
+                snapshot = w.reports[data["report_id"]]
+                self.assertEqual(snapshot["sources"], [first,second])
+                self.assertFalse(any(x["sources"]==[second,first] for x in w.reports.values()))
+            self.assertEqual(self.portal.count(), calls)
+
     def test_targets(self):
         from copy import deepcopy
         for platform in ("dkan","ckan"):
@@ -1611,6 +1801,9 @@ class Terminal(unittest.TestCase):
         self.assertFalse(self.portal.hits)
 
     scenarios = {
+        "performance": {"performance":"performance"},
+        "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
+        "suitability": {"suitability":"suitability"},
         "fixed_pages": {"trials": "trials", "read": "show", "preview": "report"},
         "count_guidance": {"trials": "trials", "preview": "report"},
         "next_page": {"trials": "trials", "read": "show", "preview": "report"},

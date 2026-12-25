@@ -501,7 +501,8 @@ class Workspace:
                 self.docs[key] = reread
                 record = dict(self.records[key], digest=digest)
                 if run.receipt:
-                    record["selection"] = run.receipt
+                    from .suitability import capture
+                    record["selection"] = dict(run.receipt, suitability=capture(run, record))
                     record["selectionDigest"] = selection.signature(record)
                 self.records[key] = record
             state, error = "finished", ""

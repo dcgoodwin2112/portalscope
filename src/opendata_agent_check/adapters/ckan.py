@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl
 from dataclasses import replace
 
 from ..jsonio import as_dict, as_int, as_list, field_names, text, url_text
+from ..publication import publication
 from ..model import Dataset, DatasetRef, Distribution, Enumeration, Got, ResourceRef, Rows, valid_key
 from .base import ENUMERATION_LIMIT, MAX_DISTRIBUTIONS, Adapter
 
@@ -151,6 +152,7 @@ class CkanAdapter(Adapter):
                 continue
             seen.add(entry.get("id"))
             distributions.append(Distribution(
+                publication=publication(entry, result, "ckan"),
                 ref=ResourceRef(entry.get("id"), key, index),
                 title=text(entry.get("name")), media_type=text(entry.get("mimetype"), 100),
                 format=text(entry.get("format"), 50), download_url=url_text(entry.get("url")),

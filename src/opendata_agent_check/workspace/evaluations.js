@@ -120,6 +120,7 @@ async function evaluationPage(id,my,selectedRun){
   put(page,html`<a href="#evaluations">← Evaluations</a>
     <div class="row"><h1 class="wrap">${item.name}</h1><button class="link right" id="retire-eval">Retire evaluation</button></div>
     <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">Review repeat ↓</button></div>
+    ${performanceLink(item)}
     <div class="split">
       <div class="panel pad"><div class="row"><span class="tag on">Fixed baseline</span><a href="#run/${base.id}">${short(base.id)} ↗</a><span class="mut">${date(base.started)}</span></div>
         <h2 class="sub wrap">${base.settings.url}</h2>
@@ -306,4 +307,146 @@ function bindRegression(my,selected){
       if(current())put(result,html`<p class="warn sub">${e.message}</p>`);
     }
   });
+}
+
+function performanceLink(item){
+  return byId(item.source)?.settings.use_selection?
+    html`<p><a id="open-performance" href="#performance/${item.id}">Compare suitability and answers →</a></p>`:"";
+}
+let performanceDraft;
+function relatedPerformance(origin,scan){
+  const candidates=index.evaluations.filter(e=>{
+    const config=byId(e.source)?.settings;
+    return config?.use_selection&&config.originRun===origin;
+  });
+  if(!candidates.length)return "";
+  return html`<div class="line"></div><h3>How did agents answer?</h3>
+    <p class="note">Compare the full selection with a named repeat. Choose a saved profile to connect the results.</p>
+    <div class="row">${candidates.map(e=>html`<a class="btn wrap" data-fit-eval="${e.id}" href="#performance/${e.id}/${scan}">${e.name} →</a>`)}</div>`;
+}
+
+async function performancePage(id,my,scan){
+  const entry=index.evaluations.find(e=>e.id===id), draft=performanceDraft;
+  performanceDraft=null;
+  const origin=byId(entry?.source)?.settings.originRun, base=byId(entry?.baseline);
+  if(!base||!origin){evaluationLibrary();say("Choose a named evaluation based on a targeted scan.");return}
+  const {profiles}=await api("profiles");
+  if(my!==epoch)return;
+  const scans=sorted().filter(r=>r.kind==="check"&&r.state==="finished"&&r.hasSuitability&&
+    r.settings.reuse&&r.settings.baseline===origin&&Date.parse(r.started)>Date.parse(base.started)+1000*base.elapsed);
+  const repeats=sorted().filter(r=>r.evaluationRun===id&&r.state==="finished");
+  const runOptions=runs=>runs.map(r=>html`<option value="${r.id}">${short(r.id)} · ${date(r.started)}</option>`);
+  const ready=profiles.length&&scans.length&&repeats.length;
+  put(page,html`<a href="#evaluations/${id}">← Evaluation</a>
+    <h1>Suitability and answers</h1>
+    <div class="row"><h2 class="wrap">${entry.name}</h2><span class="tag wrap">${base.settings.model}</span>
+      <a href="#run/${origin}">Original scan ${short(origin)}</a><a href="#run/${base.id}">Baseline ${short(base.id)}</a></div>
+    <form class="panel pad space" id="performance-form">
+      <p>Apply one saved profile to both scans. Compare the same questions and agent settings using saved results only.</p>
+      <div class="performance-picks">
+        <label>Requirements profile<select required id="perf-profile"><option value="">Choose a profile</option>
+          ${profiles.map(p=>html`<option value="${p.id}">${p.name}</option>`)}</select></label>
+        <label>Rescan after baseline<select required id="perf-scan"><option value="">Choose a rescan</option>${runOptions(scans)}</select></label>
+        <label>Evaluation after rescan<select required id="perf-repeat"></select></label>
+        <button class="primary" id="perf-compare">Compare</button></div>
+      ${!profiles.length?html`<p><a href="#suitability/${origin}">Save a profile in Dataset suitability →</a></p>`:""}
+      ${!scans.length?html`<p><a href="#new/${origin}/retest">Rescan the original selection →</a> Then repeat the named evaluation.</p>`:""}
+      <p id="perf-next"></p>
+    </form><section aria-live="polite" id="perf-result"></section>`);
+  const controls=$("#performance-form"), profile=$("#perf-profile"), later=$("#perf-scan"),
+    repeat=$("#perf-repeat"), result=$("#perf-result");
+  const choose=(picker,items,value)=>{
+    picker.value=items.find(x=>x.id===value)?.id||(items.length===1&&!value?items[0].id:"");
+  };
+  choose(profile,profiles,draft?.id===id&&draft.scan===scan?draft.profile:null);
+  choose(later,scans,scan);
+  let revision=0;
+  function refresh(){
+    const selected=byId(later.value);
+    const eligible=selected?repeats.filter(r=>Date.parse(r.started)>Date.parse(selected.started)+1000*selected.elapsed):[];
+    put(repeat,html`<option value="">Choose a repeat</option>${runOptions(eligible)}`);
+    choose(repeat,eligible);
+    put($("#perf-next"),selected&&!eligible.length?html`<a href="#evaluations/${id}">Review settings and repeat this evaluation after the rescan →</a>`:"");
+    $("#perf-compare").disabled=!ready||!eligible.length;
+  }
+  refresh();
+  controls.onchange=e=>{
+    revision++;result.replaceChildren();
+    if(e.target===later)refresh();
+  };
+  form(controls,async()=>{
+    const request=++revision, args={profile:profile.value,scan:later.value,repeat:repeat.value};
+    const current=()=>my===epoch&&request===revision;
+    put(result,html`<p>Checking saved evidence…</p>`);
+    try{
+      const d=await api("performance",args);
+      if(!current())return;
+      put(result,performanceResults(d));
+      $("#perf-evidence").onclick=()=>{fitDraft={id:d.origin,repeat:d.scan,profile:args.profile}};
+      on($("#perf-save"),async()=>{
+        const save=$("#perf-save");save.disabled=true;
+        try{
+          const saved=await api("performance",{...args,persist:true});
+          if(current())put($("#perf-saved"),html`<a href="#reports/${saved.report_id}">Open saved report →</a>`);
+        }catch(e){if(current()){save.disabled=false;$("#perf-saved").textContent=e.message}}
+      });
+    }catch(e){if(current())put(result,html`<p class="warn" role="alert">${e.message}</p>`)}
+  });
+}
+function performanceResults(d){
+  const f=d.fit, prior=f.comparison;
+  const state={supported:"Match",contradicted:"Conflict",unknown:"Unknown"};
+  function observation(item){
+    if(!item)return "No observation";
+    return html`${targetLabel(item.status)} · <b class="${item.outcome==="correct"?"good":"warn"}">${label(item.outcome)}</b>`;
+  }
+  function evidence(q){
+    const methods=q.methods.filter(m=>m.delivery);
+    if(!methods.length)return "";
+    return html`<details class="delivery"><summary>Target row evidence by attempt</summary>
+      <p class="note">Strongest confirmed observation in measured replies. A match cannot show whether the model used the value. Missing evidence leaves delivery unknown.</p>
+      ${methods.map(m=>html`<div class="cap">${m.method}</div>
+        ${m.delivery.map(slot=>html`<div class="delivery-pair">
+          <b>Attempt ${slot.attempt}</b><div><small>Baseline</small><br>${observation(slot.baseline)}</div>
+          <div><small>Repeat</small><br>${observation(slot.repeat)}</div></div>`)}`)}
+    </details>`;
+  }
+  function score(m){
+    return m.matched?m.before+" / "+m.matched+" → "+m.after+" / "+m.matched:"No matched attempts";
+  }
+  return html`<section class="panel pad space fit-summary">
+    <div class="row"><span class="k">${d.platform} · ${d.runner}</span>
+      <a class="right" href="#suitability/${d.scan}/${d.origin}" id="perf-evidence">Inspect scans →</a>
+      <a href="#run/${d.repeat}/${d.baseline}">Inspect answers →</a></div>
+    ${!d.complete?html`<p class="callout warn">Incomplete coverage · Inconclusive. Only paired completions contribute to the matched score.</p>`:""}
+    <div class="fit-pair">
+      <div><span class="cap">Profile matches · Resources with questions</span>
+        <h2>${d.tested_fit.before} / ${d.tested} → ${d.tested_fit.after} / ${d.tested}</h2>
+        <small>Across all resources · ${prior.counts.supported} / ${f.checked} → ${f.counts.supported} / ${f.checked} · ${d.questions} questions</small>
+        ${d.metadata?html`<p>Scanned metadata changed for ${d.metadata.changed} of ${d.metadata.datasets} datasets.</p>`:"Metadata comparison unavailable."}
+        ${prior.settingsChanged?html`<p class="warn">Scan budgets or pacing changed.</p>`:""}
+        ${d.unverified?html`<p class="warn">Questions without matching verified revisions · ${d.unverified}</p>`:""}</div>
+      <div>${d.methods.map(m=>html`<section><span class="cap">${m.method} · Correct across planned attempts</span>
+        <h2>${m.baseline.correct} / ${m.planned} → ${m.repeat.correct} / ${m.planned}</h2>
+        <p>Matched only · ${score(m)}</p><div class="row"><b class="good">${m.gained} gained</b><b class="${m.lost?"warn":""}">${m.lost} lost</b>
+        <span>${m.planned-m.matched} unmatched</span></div>
+        <small>Completed ${m.baseline.completed} → ${m.repeat.completed} · Limit reached ${m.baseline.limited} → ${m.repeat.limited} · Other or unverified ${m.baseline.other} → ${m.repeat.other}</small></section>`)}</div>
+    </div>
+    <p class="note">Evaluation history · ${d.finished_repeats} finished. Only the selected repeat is shown. Gains and losses compare the same attempt number. Independent attempts can vary. A completed no-answer counts as unsuccessful. The profile is applied after testing. A change in accuracy cannot identify its cause or confirm unchanged file contents.</p>
+    <div class="row"><button id="perf-save">Save summary</button><span class="note" id="perf-saved" role="status">Exports omit names, question text and IDs. Source IDs stay in this workspace.</span></div>
+    </section>
+    <h2 class="space">Resource evidence</h2>
+    <div class="fit-list">${f.resources.map(r=>html`<details class="panel fit-resource" ${r.questions.length?"open":""}>
+      <summary><span>${state[r.before.state]} → ${state[r.state]}</span> · <span class="wrap">${r.name||r.resource}</span>
+        <small class="mut">${r.questions.length?r.questions.length+" selected":"No selected questions"}</small></summary>
+      <div class="fit-body"><p class="mono wrap">${r.dataset} · ${r.resource}</p>
+        ${r.conditions.map(c=>html`<p class="wrap">${c.label} · ${c.requested} · ${c.before?state[c.before.state]+" → ":""}${state[c.state]}</p>`)}
+        ${r.questions.map(q=>html`<div class="fit-evidence"><b class="wrap">${label(q.template)}</b>
+          <div class="wrap">${q.sentence}
+            ${Object.entries(q.fields).filter(([key])=>!["dataset","dataset_id","table","table_id"].includes(key))
+              .map(([key,value])=>html`<p class="note wrap">${label(key.replaceAll("_"," "))} · ${value}</p>`)}
+          </div>
+          <div>${!q.verified?html`<p class="warn">Unverified pair</p>`:""}${q.methods.map(m=>html`<p>${m.method} · ${score(m)}<br>
+          <small>${m.gained} gained · ${m.lost} lost · ${m.planned-m.matched} unmatched</small></p>`)}</div>${evidence(q)}</div>`)}
+      </div></details>`)}</div>`;
 }

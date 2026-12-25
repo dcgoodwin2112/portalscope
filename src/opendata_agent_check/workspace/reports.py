@@ -20,7 +20,7 @@ access.llms-txt access.markdown api.platform""".split()) | {k for k, _ in PLATFO
 REPORT_TYPES = {f"# {name}": name for name in (
     "Portal checks", "Portal comparison", "Agent test", "Agent test comparison", "Local model comparison",
     "Independent API discovery", "Facility inspection discovery", "Live procurement discovery",
-    "Independent source choice", "Publisher decision · source choice", "Regression check",
+    "Independent source choice", "Publisher decision · source choice", "Regression check", "Dataset suitability", "Suitability comparison", "Suitability and agent performance",
 )}
 
 

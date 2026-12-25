@@ -47419,8 +47419,8 @@
   {
     "id": "regression-attach",
     "file": "src/opendata_agent_check/workspace/owner.py",
-    "old": "((\"regression\", \"impact\",",
-    "new": "((\"impact\",",
+    "old": "(\"suitability\", \"regression\", \"impact\",",
+    "new": "(\"suitability\", \"impact\",",
     "tests": [
       "tests.test_terminal.Terminal.test_regression"
     ]
@@ -47428,8 +47428,8 @@
   {
     "id": "regression-persist",
     "file": "src/opendata_agent_check/workspace/api.py",
-    "old": "if type(persist) is not bool:\n            raise Problem(\"Choose whether to save a report.\")",
-    "new": "if False:\n            raise Problem(\"Choose whether to save a report.\")",
+    "old": "def regression(self, id, min_coverage, max_losses, persist=False):\n        if type(persist) is not bool:\n            raise Problem(\"Choose whether to save a report.\")",
+    "new": "def regression(self, id, min_coverage, max_losses, persist=False):\n        if False:\n            raise Problem(\"Choose whether to save a report.\")",
     "tests": [
       "tests.test_terminal.Terminal.test_regression"
     ]
@@ -50033,6 +50033,546 @@
     "new": "return \"fixed-pages-v1\"",
     "tests": [
       "tests.test_terminal.Terminal.test_fixed_pages"
+    ]
+  },
+  {
+    "id": "suitability-status",
+    "file": "src/opendata_agent_check/publication.py",
+    "old": "if \"retired\" in flags:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_suitability.Suitability.test_provenance"
+    ]
+  },
+  {
+    "id": "suitability-age",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "age <= q[\"age\"]",
+    "new": "age < q[\"age\"]",
+    "tests": [
+      "tests.test_suitability.Suitability.test_dates"
+    ]
+  },
+  {
+    "id": "suitability-unknown",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "if not formats or ambiguous",
+    "new": "if not formats",
+    "tests": [
+      "tests.test_suitability.Suitability.test_provenance"
+    ]
+  },
+  {
+    "id": "suitability-identity",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "keys[key] != 1",
+    "new": "False",
+    "tests": [
+      "tests.test_suitability.Suitability.test_ambiguous_ids"
+    ]
+  },
+  {
+    "id": "suitability-pin",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "record.get(\"selectionDigest\") != selection.signature(record)",
+    "new": "False",
+    "tests": [
+      "tests.test_suitability.Suitability.test_no_stitching"
+    ]
+  },
+  {
+    "id": "suitability-match",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "if \"unknown\" in states else",
+    "new": "if False else",
+    "tests": [
+      "tests.test_suitability.Suitability.test_no_stitching"
+    ]
+  },
+  {
+    "id": "suitability-input",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "type(value) is not int",
+    "new": "not isinstance(value, int)",
+    "tests": [
+      "tests.test_suitability.Suitability.test_inputs"
+    ]
+  },
+  {
+    "id": "suitability-ckan",
+    "file": "src/opendata_agent_check/adapters/ckan.py",
+    "old": "publication=publication(entry, result, \"ckan\"),",
+    "new": "publication={},",
+    "tests": [
+      "tests.test_terminal.Terminal.test_suitability"
+    ]
+  },
+  {
+    "id": "suitability-dkan",
+    "file": "src/opendata_agent_check/adapters/dkan.py",
+    "old": "publication=publication(data, document, \"dkan\"),",
+    "new": "publication={},",
+    "tests": [
+      "tests.test_terminal.Terminal.test_suitability"
+    ]
+  },
+  {
+    "id": "suitability-receipt",
+    "file": "src/opendata_agent_check/workspace/engine.py",
+    "old": "dict(run.receipt, suitability=capture(run, record))",
+    "new": "run.receipt",
+    "tests": [
+      "tests.test_terminal.Terminal.test_suitability"
+    ]
+  },
+  {
+    "id": "suitability-save",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if type(persist) is not bool:\n            raise Problem(\"Choose whether to save a report.\")\n        with self.w.lock:\n            if profile is not None:",
+    "new": "if False:\n            raise Problem(\"Choose whether to save a report.\")\n        with self.w.lock:\n            if profile is not None:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_suitability"
+    ]
+  },
+  {
+    "id": "suitability-cli",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)",
+    "new": "return api.suitability(a.id, a.requirements or None, None, a.save, a.baseline, a.profile)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_suitability"
+    ]
+  },
+  {
+    "id": "suitability-warnings",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "if field == \"status\" and \"status\" not in result[\"requirements\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_suitability.Suitability.test_retirement_report"
+    ]
+  },
+  {
+    "id": "retest-identity",
+    "file": "src/opendata_agent_check/workspace/selection.py",
+    "old": "if row.handle == ref.key else",
+    "new": "if True else",
+    "tests": [
+      "tests.test_suitability.Suitability.test_pair_identity"
+    ]
+  },
+  {
+    "id": "retest-lookup",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "selection.receipt_handle(sample, by_key)",
+    "new": "sample.handle",
+    "tests": [
+      "tests.test_terminal.Terminal.test_retest_suitability"
+    ]
+  },
+  {
+    "id": "retest-cohort",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "if _cohort(before, old, \"Baseline\") != _cohort(after, new, \"Latest\"):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_suitability.Suitability.test_pair_identity"
+    ]
+  },
+  {
+    "id": "retest-base",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "or base != after[\"selection\"].get(\"base\")",
+    "new": "or False",
+    "tests": [
+      "tests.test_suitability.Suitability.test_pair_identity"
+    ]
+  },
+  {
+    "id": "retest-order",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "datetime.fromisoformat(old[\"at\"]) >=",
+    "new": "datetime.fromisoformat(old[\"at\"]) >",
+    "tests": [
+      "tests.test_suitability.Suitability.test_pair_identity"
+    ]
+  },
+  {
+    "id": "retest-transition",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "else \"verified\"",
+    "new": "else \"resolved\"",
+    "tests": [
+      "tests.test_suitability.Suitability.test_transitions"
+    ]
+  },
+  {
+    "id": "retest-detail",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "then = earlier[field]",
+    "new": "then = c",
+    "tests": [
+      "tests.test_suitability.Suitability.test_pair"
+    ]
+  },
+  {
+    "id": "retest-summary",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "_changes(pair[\"changes\"])",
+    "new": "\"Removed\"",
+    "tests": [
+      "tests.test_suitability.Suitability.test_pair"
+    ]
+  },
+  {
+    "id": "retest-sources",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "suitability.comparison_lines, [baseline, id]",
+    "new": "suitability.comparison_lines, [id]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_retest_suitability"
+    ]
+  },
+  {
+    "id": "retest-cli",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "a.dataset, a.save, a.baseline, a.profile)",
+    "new": "a.dataset, a.save, None, a.profile)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_retest_suitability"
+    ]
+  },
+  {
+    "id": "retest-warnings",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "r[\"before\"][\"publication\"] != flag",
+    "new": "False",
+    "tests": [
+      "tests.test_suitability.Suitability.test_swapped_warnings"
+    ]
+  },
+  {
+    "id": "retest-rename",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "old = assess(before, requested, handle)",
+    "new": "old = assess(before, requested, dataset)",
+    "tests": [
+      "tests.test_suitability.Suitability.test_rename_and_warning"
+    ]
+  },
+  {
+    "id": "retest-advice",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "and data[\"hasSuitability\"] and not data[\"imported\"]",
+    "new": "and False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_retest_suitability"
+    ]
+  },
+  {
+    "id": "profiles-normalize",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "unicodedata.normalize(\"NFKC\", value)",
+    "new": "value",
+    "tests": [
+      "tests.test_profiles.Profiles.test_lifecycle"
+    ]
+  },
+  {
+    "id": "profiles-confirm",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "if confirm != id:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_profiles.Profiles.test_lifecycle"
+    ]
+  },
+  {
+    "id": "profiles-pin",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "or item[\"pin\"] != selection.digest([VERSION,key,name,values])",
+    "new": "or False",
+    "tests": [
+      "tests.test_profiles.Profiles.test_corrupt"
+    ]
+  },
+  {
+    "id": "profiles-limit",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "if len(rows) >= LIMIT:",
+    "new": "if len(rows) > LIMIT:",
+    "tests": [
+      "tests.test_profiles.Profiles.test_concurrency"
+    ]
+  },
+  {
+    "id": "profiles-extra",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "or set(item) != {\"id\",\"name\",\"requirements\",\"pin\"}",
+    "new": "or False",
+    "tests": [
+      "tests.test_profiles.Profiles.test_corrupt"
+    ]
+  },
+  {
+    "id": "profiles-hardlink",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "info.st_nlink != 1",
+    "new": "False",
+    "tests": [
+      "tests.test_profiles.Profiles.test_unsafe_file"
+    ]
+  },
+  {
+    "id": "profiles-mode",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "info.st_mode & 0o077 or info.st_size",
+    "new": "False or info.st_size",
+    "tests": [
+      "tests.test_profiles.Profiles.test_unsafe_file"
+    ]
+  },
+  {
+    "id": "profiles-symlink",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "os.O_NOFOLLOW | os.O_NONBLOCK",
+    "new": "os.O_NONBLOCK",
+    "tests": [
+      "tests.test_profiles.Profiles.test_unsafe_file"
+    ]
+  },
+  {
+    "id": "profiles-duplicate",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "object_pairs_hook=unique",
+    "new": "object_pairs_hook=None",
+    "tests": [
+      "tests.test_profiles.Profiles.test_corrupt"
+    ]
+  },
+  {
+    "id": "profiles-delete",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "rows.remove(_find(rows, id))",
+    "new": "_find(rows, id)",
+    "tests": [
+      "tests.test_profiles.Profiles.test_lifecycle"
+    ]
+  },
+  {
+    "id": "profiles-api",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if requirements is not None:\n                    raise Problem(\"Choose a saved profile",
+    "new": "if False:\n                    raise Problem(\"Choose a saved profile",
+    "tests": [
+      "tests.test_terminal.Terminal.test_profiles"
+    ]
+  },
+  {
+    "id": "profiles-terminal",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "a.save, a.baseline, a.profile)",
+    "new": "a.save, a.baseline, None)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_profiles"
+    ]
+  },
+  {
+    "id": "profiles-size",
+    "file": "src/opendata_agent_check/workspace/profiles.py",
+    "old": "if len(body) > MAX_BYTES:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_profiles.Profiles.test_write_limit"
+    ]
+  },
+  {
+    "id": "profiles-omission",
+    "file": "src/opendata_agent_check/workspace/suitability.py",
+    "old": "Private label omitted",
+    "new": "Label",
+    "tests": [
+      "tests.test_terminal.Terminal.test_profiles"
+    ]
+  },
+  {
+    "id": "profile-performance-tie",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "seconds=elapsed) < b",
+    "new": "seconds=elapsed) <= b",
+    "tests": [
+      "tests.test_performance.Performance.test_order"
+    ]
+  },
+  {
+    "id": "profile-performance-duration",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "and elapsed >= 0",
+    "new": "",
+    "tests": [
+      "tests.test_performance.Performance.test_order"
+    ]
+  },
+  {
+    "id": "profile-performance-target",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "question.template == questions.HAND or ",
+    "new": "",
+    "tests": [
+      "tests.test_performance.Performance.test_pairs"
+    ]
+  },
+  {
+    "id": "profile-performance-verified",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if valid else set()",
+    "new": "",
+    "tests": [
+      "tests.test_performance.Performance.test_pairs"
+    ]
+  },
+  {
+    "id": "profile-performance-paired",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "a.keys() & b.keys()",
+    "new": "a.keys() & b.keys() -  {(question.id,4)}",
+    "tests": [
+      "tests.test_performance.Performance.test_pairs"
+    ]
+  },
+  {
+    "id": "profile-performance-gain",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "not a[p] and b[p]",
+    "new": "a[p] and b[p]",
+    "tests": [
+      "tests.test_performance.Performance.test_pairs"
+    ]
+  },
+  {
+    "id": "profile-performance-lost",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "a[p] and not b[p]",
+    "new": "a[p] and b[p]",
+    "tests": [
+      "tests.test_performance.Performance.test_pairs"
+    ]
+  },
+  {
+    "id": "profile-performance-totals",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if (any(check[k]",
+    "new": "if (False and any(check[k]",
+    "tests": [
+      "tests.test_performance.Performance.test_pairs"
+    ]
+  },
+  {
+    "id": "profile-performance-receipt",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if config.get(\"selectionDigest\")",
+    "new": "if False and config.get(\"selectionDigest\")",
+    "tests": [
+      "tests.test_terminal.Terminal.test_performance"
+    ]
+  },
+  {
+    "id": "profile-performance-reused",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if not later[\"settings\"].get(\"reuse\") or later",
+    "new": "if later",
+    "tests": [
+      "tests.test_terminal.Terminal.test_performance"
+    ]
+  },
+  {
+    "id": "profile-performance-baseline",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "or later[\"settings\"].get(\"baseline\") != first[\"id\"]",
+    "new": "",
+    "tests": [
+      "tests.test_terminal.Terminal.test_performance"
+    ]
+  },
+  {
+    "id": "profile-performance-order",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "    _finished_before(later, current, runs[2].get(\"finished\"))",
+    "new": "",
+    "tests": [
+      "tests.test_terminal.Terminal.test_performance"
+    ]
+  },
+  {
+    "id": "profile-performance-inconclusive",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if not result[\"complete\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_performance"
+    ]
+  },
+  {
+    "id": "profile-performance-duplicates",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "or len(set(slots)) != len(slots)",
+    "new": "",
+    "tests": [
+      "tests.test_performance.Performance.test_coverage"
+    ]
+  },
+  {
+    "id": "profile-performance-limit",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "t[\"outcome\"] == \"limit\"",
+    "new": "t[\"outcome\"] == \"wrong\"",
+    "tests": [
+      "tests.test_performance.Performance.test_coverage"
+    ]
+  },
+  {
+    "id": "profile-performance-timestamp",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "and a <= end < b",
+    "new": "",
+    "tests": [
+      "tests.test_performance.Performance.test_order"
+    ]
+  },
+  {
+    "id": "profile-performance-revision",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if asked.get(q) == fp",
+    "new": "",
+    "tests": [
+      "tests.test_performance.Performance.test_coverage"
+    ]
+  },
+  {
+    "id": "profile-performance-population",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if r[\"questions\"]]",
+    "new": "]",
+    "tests": [
+      "tests.test_performance.Performance.test_population"
+    ]
+  },
+  {
+    "id": "profile-performance-delivery",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if slot != (trial",
+    "new": "if False and slot != (trial",
+    "tests": [
+      "tests.test_performance.Performance.test_delivery"
+    ]
+  },
+  {
+    "id": "profile-performance-unknown",
+    "file": "src/opendata_agent_check/workspace/performance.py",
+    "old": "if item[\"unmeasured\"] != 0",
+    "new": "if False and item[\"unmeasured\"] != 0",
+    "tests": [
+      "tests.test_performance.Performance.test_delivery"
     ]
   }
 ]
