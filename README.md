@@ -31,6 +31,11 @@ Choose up to four saved repeats that you believe were unchanged. Compare
 shared attempts and see whether equal totals hide gains and losses. This
 offline view does not alter your regression gate.
 
+After an edit, [compare a portal change](src/opendata_agent_check/workspace/guide.md#compare-a-portal-change)
+in Evaluations or use `portalscope workspace intervention EDIT_ID --change title --control CONTROL_ID`.
+Add a second unchanged or restored run to see whether the edited score
+moved farther from baseline than either control.
+
 To test a dataset title change, [compare repeated source choices](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
 against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,

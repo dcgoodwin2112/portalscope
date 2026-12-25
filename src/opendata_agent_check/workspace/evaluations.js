@@ -121,6 +121,7 @@ async function evaluationPage(id,my,selectedRun){
     <div class="row"><h1 class="wrap">${item.name}</h1><button class="link right" id="retire-eval">Retire evaluation</button></div>
     <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">Review repeat ↓</button></div>
     <div class="row sub"><a class="btn" href="#variation/${id}">Measure repeat variation →</a>
+      <a class="btn" href="#intervention/${id}">Compare a portal change →</a>
       ${performanceLink(item)}</div>
     <div class="split">
       <div class="panel pad"><div class="row"><span class="tag on">Fixed baseline</span><a href="#run/${base.id}">${short(base.id)} ↗</a><span class="mut">${date(base.started)}</span></div>
@@ -452,53 +453,79 @@ function performanceResults(d){
       </div></details>`)}</div>`;
 }
 
-// Compare operator-selected no-edit repeats without touching launch settings.
-function variationPage(id,my){
+// Both comparisons use the same saved runs and preview/save lifecycle.
+function variationPage(id,my,controlled=false){
+  const action=controlled?"intervention":"variation";
   const item=index.evaluations.find(e=>e.id===id);
   if(!item){evaluationLibrary();say("Choose an active evaluation.");return}
   const base=byId(item.baseline);
   const finished=index.runs.filter(r=>r.evaluationRun===id&&r.state==="finished")
-    .sort((a,b)=>a.seq-b.seq);
+    .sort((a,b)=>a.started.localeCompare(b.started)||a.id.localeCompare(b.id));
   put(page,html`<a href="#evaluations/${id}">← Evaluation</a>
-    <h1>Measure repeat variation</h1>
+    <h1>${controlled?"Compare a portal change":"Measure repeat variation"}</h1>
     <div class="row"><h2 class="wrap">${item.name}</h2><span class="tag wrap">${base.settings.model}</span>
       <a href="#run/${base.id}">Fixed baseline ${short(base.id)} ↗</a></div>
     <div class="variation-layout space">
       <form class="panel pad" id="variation-form">
-        <h2>Unchanged repeats</h2>
-        <p class="sub">Choose one to four finished repeats where you made no edits. Leave out runs testing a change. Selected runs are numbered in list order.</p>
+        ${controlled?html`<h2>Assign run roles</h2>
+          <p class="sub">Choose one edited run and one to three controls. Only mark a later run as restored if you undid the change first.</p>
+          <label class="role-field">Portal change
+            <select id="change-kind" required><option value="">Choose a change…</option>
+              ${Object.entries(index.changes).map(([key,label])=>html`<option value="${key}">${label}</option>`)}
+            </select>
+          </label>`:html`<h2>Unchanged repeats</h2>
+        <p class="sub">Choose one to four finished repeats where you made no edits. Leave out runs testing a change. Selected runs are numbered in list order.</p>`}
         <p class="note">History includes every finished repeat. Compatibility is checked when you compare.</p>
-        ${finished.length?html`<fieldset><legend class="cap">Finished runs · oldest first</legend>
-          ${finished.map(r=>html`<label><input type="checkbox" value="${r.id}">
+        ${finished.length>=(controlled?2:1)?html`<fieldset><legend class="cap">Finished runs · oldest first</legend>
+          ${finished.map(r=>controlled?html`<label class="role-field">
+            <span>${date(r.started)}<small class="mono">${r.id}</small></span>
+            <select data-run="${r.id}">
+              <option value="">Leave out</option><option value="control">Control before edit</option>
+              <option value="edited">Edited</option><option value="restored">Restored after edit</option>
+            </select></label>`:html`<label><input type="checkbox" value="${r.id}">
             <span>${date(r.started)}<small class="mono">${r.id}</small></span></label>`)}
           </fieldset>
           <button class="primary" disabled id="variation-compare">Compare saved runs</button>
           <p class="note" id="variation-count">None selected</p>`:
-          html`<p class="callout">Finish one repeat with no edits first.</p>
+          html`<p class="callout">${controlled?"Run an unchanged control, then edit the portal and run again.":"Finish one repeat with no edits first."}</p>
           <a href="#evaluations/${id}">Review repeat settings →</a>`}
       </form>
       <section class="panel pad" id="variation-result" aria-live="polite"></section>
     </div>`);
   const controls=$("#variation-form"), result=$("#variation-result"), button=$("#variation-compare");
-  const hint=()=>put(result,html`<h2>How much do the answers move?</h2>
-    <p class="sub">See whether the same attempts stayed correct. An unchanged score can hide a gain and a loss.</p>
+  const hint=()=>put(result,html`
+    ${controlled?html`<h2>How did the edited run compare with the controls?</h2>
+      <p class="sub">With one control, compare the two changes side by side. With two or three, see where the edited score falls and compare the size of each net change from baseline.</p>
+      <p class="sub">Choose runs before looking at scores. Leave at least a second between runs. PortalScope checks their order but cannot verify edits or restoration.</p>`:
+    html`<h2>How much do the answers move?</h2>
+      <p class="sub">See whether the same attempts stayed correct. An unchanged score can hide a gain and a loss.</p>`}
     <p class="callout">Only saved evidence is used. No portal requests or model calls. This does not change your regression limits.</p>`);
   hint();
   if(!button)return;
   let revision=0;
   const selected=()=>Array.from(controls.querySelectorAll("input:checked"),e=>e.value);
+  const roles=role=>Array.from(controls.querySelectorAll("[data-run]"))
+    .filter(e=>e.value===role).map(e=>e.dataset.run);
   controls.onchange=()=>{
     revision++;hint();
+    if(controlled){
+      const edits=roles("edited").length, n=roles("control").length+roles("restored").length;
+      button.disabled=!$("#change-kind").value||edits!==1||n<1||n>3;
+      $("#variation-count").textContent="Edited "+edits+" / 1 · Controls "+n+" (choose 1–3)";
+      return;
+    }
     const n=selected().length;
     button.disabled=!n||n>4;
     $("#variation-count").textContent=n>4?"Choose at most four repeats.":n+" selected · "+finished.length+" finished";
   };
   form(controls,async()=>{
-    const request=++revision, repeats=selected();
+    const request=++revision;
+    const args=controlled?{edited:roles("edited")[0],controls:roles("control"),restored:roles("restored"),
+      change:$("#change-kind").value}:{repeats:selected()};
     const current=()=>my===epoch&&request===revision;
     put(result,html`<p>Checking saved evidence…</p>`);
     try{
-      const data=await api("variation",{repeats});
+      const data=await api(action,args);
       if(!current())return;
       put(result,variationResults(data));
       $("#variation-title").focus();
@@ -506,7 +533,7 @@ function variationPage(id,my){
         const save=$("#variation-save");save.disabled=true;
         for(const input of controls.elements)input.disabled=true;
         try{
-          const saved=await api("variation",{repeats,persist:true,expected:data.fingerprint});
+          const saved=await api(action,{...args,persist:true,expected:data.fingerprint});
           if(current())put($("#variation-saved"),html`<a href="#reports/${saved.report_id}">Open saved report →</a>`);
         }catch(e){
           if(current()){
@@ -526,6 +553,7 @@ function variationResults(d){
   const cell=n=>n==null?"—":n;
   return html`<div class="row"><h2 id="variation-title" tabindex="-1">${d.title}</h2>
       <span class="tag right">${d.selected} selected · ${d.finished} finished in history</span></div>
+    ${d.roles?html`<p class="sub"><b>${d.change}</b> · ${d.roles.join(" → ")}</p>`:""}
     <p class="sub">${d.notice}</p>
     ${d.selected===1?html`<p class="note">One repeat shows a difference. It cannot establish typical variation.</p>`:""}
     ${d.identical?html`<p class="warn">Some result files are identical. Separate records may not provide independent evidence.</p>`:""}
@@ -534,14 +562,16 @@ function variationResults(d){
       <div class="row"><h3>${m.method}</h3><span class="${m.coverage==="complete"?"good":"warn"}">${m.coverage==="complete"?"Full coverage":"Inconclusive"}</span></div>
       <p class="sub"><b>${m.common} of ${m.planned}</b> planned attempts shared · ${m.excluded} excluded</p>
       ${m.reason?html`<p class="warn">${m.reason}</p>`:""}
-      ${m.switched!=null?html`<p class="variation-focus"><b>${m.switched} of ${m.common}</b> shared attempts changed correctness at least once.</p>`:""}
+      ${m.contrast?html`<p class="variation-focus"><b>${m.contrast.summary}</b></p>`:""}
+      ${m.switched!=null?html`<p class="${m.contrast?"sub":"variation-focus"}"><b>${m.switched} of ${m.common}</b> shared attempts changed correctness at least once.</p>`:""}
       <div class="scroll sub" tabindex="0" role="region" aria-label="${m.method} results"><table role="table">
         <thead role="rowgroup"><tr role="row"><th role="columnheader">Run</th><th role="columnheader">Correct / planned</th><th role="columnheader">Missing¹</th><th role="columnheader">Correct / shared</th><th role="columnheader">Gained</th><th role="columnheader">Lost</th></tr></thead>
-        <tbody role="rowgroup">${m.runs.map((r,i)=>html`<tr role="row"><td role="cell"><a href="#run/${keys[i]}${i?"/"+d.baseline:""}">${i?"Repeat "+i:"Baseline"} · ${short(keys[i])} ↗</a></td>
+        <tbody role="rowgroup">${m.runs.map((r,i)=>html`<tr role="row"><td role="cell"><a href="#run/${keys[i]}${i?"/"+d.baseline:""}">${d.roles?d.roles[i]:i?"Repeat "+i:"Baseline"} · ${short(keys[i])} ↗</a>
+          ${r.net!=null?html`<br>Net ${r.net>=0?"+":""}${r.net}`:""}</td>
           <td role="cell" data-label="Correct / planned">${r.correct==null?"—":r.correct+" / "+m.planned}</td><td role="cell" data-label="Missing¹">${r.missing}</td>
           <td role="cell" data-label="Correct / shared">${r.shared_correct==null?"—":r.shared_correct+" / "+m.common}</td>
           <td role="cell" data-label="Gained" class="${r.gained?"good":""}">${cell(r.gained)}</td><td role="cell" data-label="Lost" class="${r.lost?"warn":""}">${cell(r.lost)}</td>
         </tr>`)}</tbody></table></div>`)}
-    <p class="note">¹ Missing or unverified grades. A completed no-answer counts as unsuccessful. Gains and losses compare each repeat with the baseline on the same shared attempts.</p>
+    <p class="note">¹ Missing or unverified grades. A completed no-answer counts as unsuccessful. Gains and losses compare each repeat with the baseline on the same shared attempts.${d.roles?" Net is gains minus losses. The control range is descriptive only.":""}</p>
     <div class="row space"><button id="variation-save">Save aggregate report</button><span id="variation-saved"></span></div>`;
 }

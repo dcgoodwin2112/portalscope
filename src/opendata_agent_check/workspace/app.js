@@ -100,7 +100,7 @@ async function route(){
     workspaceActivity(my);
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
-    if(path==="variation"){variationPage(id,my);return}
+    if(path==="variation"||path==="intervention"){variationPage(id,my,path==="intervention");return}
     if(path==="performance"){await performancePage(id,my,base);return}
     if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
     if(path==="starter"){await starterPage(id,my);return}
@@ -180,7 +180,7 @@ async function route(){
   }catch(e){if(my===epoch)error(e)}
 }
 function currentSection(path,id){
-  if(path==="performance"||path==="variation")return "evaluations";
+  if(path==="performance"||path==="variation"||path==="intervention")return "evaluations";
   const kind=byId(id)?.kind;
   if(["tools","discovery","guidance","evidence","impact","find-source"].includes(path)||
       (["run","new"].includes(path)&&["source","discovery","procurement"].includes(kind)))return "tools";

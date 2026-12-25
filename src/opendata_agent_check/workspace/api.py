@@ -89,7 +89,7 @@ class Actions:
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
-                            regression=self.regression, variation=self.variation, suitability=self.suitability,
+                            regression=self.regression, variation=self.variation, intervention=self._web_intervention, suitability=self.suitability,
                             performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
@@ -177,6 +177,7 @@ class Actions:
         return {"checks": results}
 
     def index(self):
+        from .intervention import CHANGES
         with self.w.lock:
             draft = self.w.draft
             building = dict(id=draft.id, source=draft.source) if draft and draft.id == self.w.active else None
@@ -192,7 +193,7 @@ class Actions:
                         discovery=discovery.capabilities(self.w), models=self.w.models, sites=list(map(str, self.w.sites)),
                         mcp=[grant.describe() for grant in self.w.mcp.values()],
                         active=None if building else self.w.active, building=building,
-                        evaluations=named, specialists=SPECIALISTS,
+                        evaluations=named, specialists=SPECIALISTS, changes=CHANGES,
                         runs=[header(row) for row in self.w.records.values()],
                         reports=library)
 
@@ -377,6 +378,24 @@ class Actions:
             if persist:
                 sources = [result[k] for k in ("origin","source","baseline","scan","repeat")]
                 result["report_id"] = self._snapshot(performance.lines(result), sources)
+            return result
+
+    def _web_intervention(self, edited, controls, restored, change, persist=False, expected=None):
+        if persist and expected is None:
+            raise Problem("Preview the controlled comparison before saving.")
+        return self.intervention(edited, controls, restored, change, persist, expected)
+
+    def intervention(self, edited, controls, restored, change, persist=False, expected=None):
+        from . import intervention
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the comparison.")
+        with self.w.lock:
+            result = intervention.assess(self.w, edited, controls, restored, change)
+            if expected is not None and result["fingerprint"] != expected:
+                raise Problem("Repeat history or evidence changed. Compare the saved runs again.")
+            if persist:
+                sources = [result["baseline"], *result["repeats"]]
+                result["report_id"] = self._snapshot(intervention.lines(result), sources)
             return result
 
     def variation(self, repeats, persist=False, expected=None):

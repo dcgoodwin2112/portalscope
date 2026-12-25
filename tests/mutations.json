@@ -50871,5 +50871,212 @@
     "tests": [
       "tests.test_terminal.Terminal.test_variation"
     ]
+  },
+  {
+    "id": "intervention-overlap",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "timing[a][1] >= timing[b][0]",
+    "new": "timing[a][1] > timing[b][0]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-wrong-side",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "if ordered.index(edited) != len(controls) or set(ordered[:len(controls)]) != set(controls):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-order",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "sorted(keys, key=timing.get)",
+    "new": "keys",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-duplicate",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "or len(set(keys)) != len(keys)",
+    "new": "",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-bound",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "<= 3:",
+    "new": "<= 4:",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-declare",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "change not in CHANGES",
+    "new": "False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-start",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "start <= opened <= end",
+    "new": "True",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-elapsed",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "max(end, start + timedelta(seconds=elapsed))",
+    "new": "end",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-finish",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "max(end, start + timedelta(seconds=elapsed))",
+    "new": "start + timedelta(seconds=elapsed)",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-magnitude",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "max(abs(n) for n in controls)",
+    "new": "max(controls)",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-strict",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "abs(edited) > largest",
+    "new": "abs(edited) >= largest",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-loss",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "abs(edited) > largest",
+    "new": "edited > largest",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-sign",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "row[\"gained\"] - row[\"lost\"]",
+    "new": "row[\"lost\"] - row[\"gained\"]",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-sparse",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "method[\"coverage\"] != \"complete\"",
+    "new": "False",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-duplicate-results",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "if identical:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-one",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "if len(controls) == 1:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-roles",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "f\"Restored {i+1}\"",
+    "new": "f\"Control {i+1}\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-stamp",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "data[\"fingerprint\"], change, roles",
+    "new": "data[\"fingerprint\"], roles",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-safe",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "\"Declared change \u00b7 \" + result[\"change\"]",
+    "new": "\"Declared change \u00b7 \" + result[\"baseline\"]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-interval",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "gap = edited - min(max(edited, min(controls)), max(controls))",
+    "new": "gap = 0",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-no-net",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "or any(row[\"net\"] is None for row in rows[1:])",
+    "new": "or False",
+    "tests": [
+      "tests.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-group",
+    "file": "src/opendata_agent_check/workspace/intervention.py",
+    "old": "controls[edit_index-1:]",
+    "new": "controls[:edit_index-1]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
+  },
+  {
+    "id": "intervention-preview",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "if persist and expected is None:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_intervention"
+    ]
   }
 ]

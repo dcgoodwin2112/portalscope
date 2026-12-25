@@ -90,6 +90,7 @@ def exercise(binary, platform):
             assert compact["failedChecks"] == compact["checks"]["fail"]
             baseline = result["steps"][-1]["id"]
             named = call("save-evaluation", baseline, "Fixture evaluation")["id"]
+            time.sleep(1.05)  # Ensure disjoint starts and finishes at second precision.
             plan = call("evaluate", named, "--local", url, "--dry-run")
             result_named = call("evaluate", named, "--request-id", plan["request_id"],
                                 "--approve", plan["approval"], "--local", url, "--compact")
@@ -109,6 +110,14 @@ def exercise(binary, platform):
             assert [(m["planned"], m["common"], m["switched"]) for m in difference["methods"]] == [(2, 2, 0)] * 2
             summary = call("saved-report", difference["report_id"], "--format", "html")["content"]
             assert "Repeat difference" in summary and baseline not in summary and repeated not in summary
+            time.sleep(1.05)
+            again = call("evaluate", named, "--local", url, "--dry-run")
+            edited = call("evaluate", named, "--request-id", again["request_id"],
+                          "--approve", again["approval"], "--local", url, "--compact")["id"]
+            controlled = call("intervention", edited, "--control", repeated, "--change", "other", "--save")
+            assert controlled["roles"] == ["Baseline", "Control 1", "Edited"]
+            assert all(m["contrast"]["larger"] is None for m in controlled["methods"])
+            assert "Controlled comparison" in call("saved-report", controlled["report_id"])["content"]
             preset = call("save-profile", "Portable CSV", "--format", "csv", "--access", "api")
             fit = call("suitability", first, "--format", "csv", "--access", "api", "--save")
             assert fit["checked"] and fit["report_id"] and sum(fit["counts"].values()) == fit["checked"]

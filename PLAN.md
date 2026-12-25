@@ -11,11 +11,11 @@ independently of package versions.
 | Increment | Publisher question | Scope |
 |---|---|---|
 | [0.28a · Repeat variation](phases/repeat-variation.md) | How much do answers change when I expect the same result? | Compare operator-selected repeats offline in both clients. Keep planned attempts, shared coverage, gains and losses visible. |
-| 0.28b · Controlled comparison | Did the edited run move more than the unchanged runs? | Compare a declared intervention with unchanged controls on the same eligible attempts. Keep restoration and order visible. |
+| [0.28b · Controlled comparison](phases/controlled-comparison.md) | Did the edited run move more than the unchanged runs? | Compare a declared intervention with unchanged controls on the same eligible attempts. Keep restoration and order visible. |
 | 0.28c · Decision reports | What can I defend in a report? | Distinguish uncertainty, insufficient evidence and method exclusions without changing the regression gate. |
 
-0.28a is implemented locally in the 0.12.0 development build.
-Next, plan the matched intervention and unchanged controls for 0.28b. Release
+0.28a and 0.28b are implemented locally in the 0.12.0 development build.
+Next, carry coverage, uncertainty and exclusions into 0.28c decision reports. Release
 decisions remain separate from the phase numbers.
 
 ## Phase 0.27 · Onboarding

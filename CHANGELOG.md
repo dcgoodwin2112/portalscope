@@ -2,6 +2,9 @@
 
 ## In development · 0.12.0
 
+* Compare a declared portal change with one to three saved controls using
+  Evaluations or `workspace intervention`. Inspect the run order, gains,
+  losses and largest observed control change for each method.
 * Compare up to four saved named repeats against one fixed baseline in
   Evaluations or with `workspace variation`. Inspect changes in correctness,
   coverage and exclusions by method and save a portable aggregate report.

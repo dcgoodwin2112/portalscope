@@ -88,6 +88,13 @@ def options(argv):
     cmd.add_argument("--scan", required=True, help="Later scan that reused the original targeted selection.")
     cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
     cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
+    from .intervention import CHANGES
+    cmd = add("intervention", "edited")
+    cmd.description = "Compare one edited repeat against one to three declared controls, offline."
+    cmd.add_argument("--change", choices=CHANGES, required=True)
+    cmd.add_argument("--control", action="append", default=[], help="Unchanged repeat before the edit. Repeatable.")
+    cmd.add_argument("--restored", action="append", default=[], help="Repeat after restoration. Repeatable.")
+    cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
     cmd = add("variation")
     cmd.description = "Compare a fixed baseline with one to four saved repeats you believe had no portal edits."
     cmd.add_argument("repeats", nargs="+", metavar="REPEAT")
@@ -374,6 +381,8 @@ def dispatch(api, a, emit):
         return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
     if a.op == "performance":
         return api.performance(a.repeat, a.scan, a.profile, a.save)
+    if a.op == "intervention":
+        return api.intervention(a.edited, a.control, a.restored, a.change, a.save)
     if a.op == "variation":
         return api.variation(a.repeats, a.save)
     if a.op == "regression":
@@ -400,7 +409,7 @@ def dispatch(api, a, emit):
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
                     procurement=data["procurement"], mcp=data["mcp"],
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
-                    specialists=data["specialists"],
+                    specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
                     templates=sorted(questions.CUSTOM), bulk=imports.FORMAT, grading=grading.FORMAT)
     if a.op == "list":

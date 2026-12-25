@@ -1176,6 +1176,58 @@ response is generated independently. Incomplete coverage is inconclusive.
 One repeat shows one difference. No amount of repetition here proves a
 cause, changes regression limits or authorizes an agent launch.
 
+### Compare a portal change
+
+In **Evaluations → Review → Compare a portal change**, choose a category
+and assign the saved repeats of one active named evaluation. Plan the
+sequence before inspecting scores. For example, to test a dataset title
+on a local copy, use the fixed baseline and follow these steps.
+
+1. Repeat with the original title. Mark this **Control before edit**.
+2. Change only the title, allow the catalog to refresh and repeat.
+   Mark this run **Edited**.
+3. Optionally restore the original title, confirm it has taken effect and
+   repeat. Mark this run **Restored after edit**. If unsure, leave it out.
+
+Use exactly one edited repeat and one to three controls in total. A
+restored run counts as a control. You can also use two pre-edit controls.
+The baseline is separate. Allow at least one full second after each run
+finishes before starting the next. Ties, overlaps and reversed roles are
+rejected. PortalScope checks the recorded order. It cannot verify which
+portal changes were made or undone.
+
+Use `ps_work evaluations --compact` to find the repeat IDs and match them
+to your records. The CLI accepts `--control` and `--restored` multiple
+times. See `ps_work intervention --help` for change categories.
+
+```sh
+ps_work intervention "$EDIT" --change title --control "$PRE" --restored "$POST"
+ps_work intervention "$EDIT" --change title --control "$PRE" --restored "$POST" --save
+# Set REPORT to the returned report_id.
+ps_work saved-report "$REPORT" --format html --out comparison.html
+```
+
+Both clients read saved evidence offline. A CLI save computes a fresh
+comparison. A browser save also checks that the preview still matches.
+Portable reports use role labels in time order and omit run IDs.
+
+Read each method separately using the shared attempts defined above.
+**Net** is correct answers gained minus correct answers lost against
+baseline. With one control, read the two signed changes side by side.
+With two or three, compare their absolute sizes. For example, an edit
+of −3 against controls of +1 and −2 is a larger **loss**. An edit of
++2 against those controls ties the largest swing. Check gains and losses
+even at zero net. The comparison also places the edited score relative
+to the lowest and highest control scores. JSON `gap` is negative below
+that interval, positive above and zero inside, including its boundaries.
+If both controls gained five answers while the edited score stayed flat,
+the edited run falls five below both despite a net of zero.
+With one control, `gap` and `larger` are null. Incomplete coverage,
+incompatible methods or identical result files make all four contrast
+values null. Any net counts shown still describe the shared subset.
+A larger change does not
+establish cause or statistical significance. Regression limits stay fixed.
+
 ### Check a named repeat for regressions
 
 Use a finished repeat ID from an active evaluation. In these examples

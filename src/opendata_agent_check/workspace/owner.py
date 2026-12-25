@@ -18,7 +18,7 @@ ALLOWED = frozenset(("suitability", "regression", "impact", "find-source", "capa
                      "trials", "discover", "procurement", "report", "stop", "watch", "repeat", "build", "import", "grade",
                      "review", "claims", "guidance", "grant-case", "optimize", "payments", "compare-three", "configure",
                      "edit", "saved-report", "save-evaluation", "evaluations", "evaluate", "retire-evaluation",
-                     "profiles", "save-profile", "delete-profile", "variation", "performance"))
+                     "profiles", "save-profile", "delete-profile", "intervention", "variation", "performance"))
 
 
 def peer(sock):
