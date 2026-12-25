@@ -1582,3 +1582,5 @@ readers for historical comparisons. No portal changes are required.
   Use 0.11.0 as the development version under the existing three-integer
   package contract. Revert a public change with a follow-up PR or close
   an unmerged proposal. No tag or package upload accompanies the preview.
+
+- **2026-12-25. Phase 0.27.** Use a self-contained synthetic DKAN exercise on the development branch (0.12.0). The published 0.11.0 remains unchanged. The demo exercises one real check and a scripted table query in memory, which keeps it usable without a checkout, portal grants or model. Keep it stateless and separate from run history. Reverse by removing the starter command, action, assets and entry links and restoring the previous empty-workspace route. Product releases, internal phase labels and private research have separate plans. Restore the historical active plan from the publication checkpoint if needed. No external release or pilot is part of this change.

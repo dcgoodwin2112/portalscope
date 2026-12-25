@@ -11,6 +11,11 @@ Check `portalscope --version`, then read the installed instructions in
 If this release lacks the workspace commands, report the version and
 use only supported file-based operations within the requested scope.
 
+For a first-use exercise, `portalscope workspace starter` runs an offline
+synthetic DKAN comparison if available. Use `--format html --out synthetic.html`
+with a fresh filename to keep the report. The scripted grant count provides
+no evidence about real model accuracy. For input templates use `workspace example`.
+
 In a PortalScope-only shell, invoke the supplied executable directly,
 one command at a time in the foreground. Use its output flags instead of
 shell helpers or background logs. If skill invocation is unavailable,

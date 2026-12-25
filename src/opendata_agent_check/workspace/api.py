@@ -7,6 +7,7 @@ import time
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
 from . import evaluations, profiles, regression, selection, source_tools
+from .starter import starter
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
 
@@ -83,7 +84,7 @@ def public(record):
 class Actions:
     def __init__(self, workspace):
         self.w = workspace
-        self.actions = dict(sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
+        self.actions = dict(starter=starter, sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
                             paymentStudy=partial(payment_live.study, workspace),
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,

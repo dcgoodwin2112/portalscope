@@ -1800,7 +1800,80 @@ class Terminal(unittest.TestCase):
         self.call("impact", file, code=2)
         self.assertFalse(self.portal.hits)
 
+    def test_starter(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace import starter
+        from opendata_agent_check.workspace.engine import Problem
+        with patch("socket.socket", side_effect=AssertionError("socket")), \
+                patch("socket.getaddrinfo", side_effect=AssertionError("resolve")):
+            before = self.call("starter", "--stage", "before")
+            self.assertNotIn("after", before)
+            result = self.call("starter")
+            self.assertTrue(result["synthetic"])
+            self.assertEqual(result["before"], before["before"])
+            self.assertEqual(result["check"], "access.api-link")
+            self.assertEqual(result["resource"], "community-grants")
+            for stage, status, links in (("before", "fail", 0), ("after", "pass", 1)):
+                row = result[stage]
+                self.assertEqual((row["status"], row["evidence"]["links"]), (status, links))
+                self.assertEqual(row["count"], 3)
+                self.assertTrue(row["correct"])
+            self.assertEqual(result["after"]["evidence"]["first_target"], "/api/1")
+            self.assertEqual(result["after"]["evidence"]["first_relation"], "service-desc")
+            report = self.folder / "synthetic.html"
+            self.call("starter", "--format", "html", "--out", report)
+            original = report.read_bytes()
+            self.call("starter", "--format", "html", "--out", report, code=2)
+            self.assertEqual(report.read_bytes(), original)
+            self.assertIn(b"Synthetic example", original)
+            self.assertIn(b"No AI model ran", original)
+            self.assertIn(b"&lt;link ", original)
+            self.assertNotIn(b"<script", original)
+            self.call("starter", "--stage", "before", "--format", "html", code=2)
+            self.call("starter", "--stage", "live", code=2)
+            self.call("starter", self.url, code=2)
+            self.call("starter", "--target", self.url, code=2)
+            self.assertFalse(self.root.exists())
+            with patch.object(starter, "TABLE", starter.TABLE.replace(b'"count":3', b'"count":2')):
+                self.assertFalse(self.call("starter", "--stage", "before")["before"]["correct"])
+                self.call("starter", code=2)
+            with patch.object(starter, "LINK", ""):
+                self.call("starter", code=2)
+            with patch.object(starter, "LINK", '<link rel="service-desc" href="/missing">'):
+                self.call("starter", code=2)
+            with patch.object(starter, "api_link"):
+                self.call("starter", code=2)
+            self.assertIn(b"3 listed awards", original)
+            self.assertIn(result["version"].encode(), original)
+            self.assertIn(b"access.api-link", original)
+            self.assertIn(b"destination was not tested", original)
+            with patch.object(starter, "TABLE", b'{"results":[]}'):
+                self.call("starter", code=2)
+            with patch.object(starter, "TABLE", starter.TABLE.replace(b"A02", b"B02")):
+                self.call("starter", code=2)
+            with patch.object(starter, "TABLE", b'{"count":3,"results":[]}'):
+                self.call("starter", code=2)
+            with self.assertRaises(Problem):
+                starter._Portal("").fetch(self.url, purpose="home")
+        w = Workspace(self.root)
+        try:
+            action = Actions(w).actions["starter"]
+            web = action(stage="after")
+            self.assertEqual(web.pop("html").encode(), original)
+            self.assertEqual(web, result)
+            self.assertEqual(action(stage="before"), before)
+            with self.assertRaises(Problem):
+                action(stage="live")
+            with self.assertRaises(TypeError):
+                action(url=self.url)
+        finally:
+            w.close()
+        self.assertEqual(self.call("list")["runs"], [])
+        self.assertEqual(self.call("list")["reports"], [])
+        self.assertFalse(self.portal.hits)
+
     scenarios = {
+        "starter": {"starter": "starter"},
         "performance": {"performance":"performance"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
         "suitability": {"suitability":"suitability"},

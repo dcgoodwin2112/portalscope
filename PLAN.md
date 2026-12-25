@@ -17,6 +17,10 @@ model configuration or external site? [Implementation and acceptance](phases/pub
 | 0.27b · Publisher improvement | Inspect the homepage, simulate one API link change and repeat with the same grant table. | The real discovery finding changes. The scripted count stays fixed. Both clients produce the same downloadable report with clear limits. |
 | 0.27c · Acceptance | Validate the wheel, browser controls, keyboard and narrow screens. Prepare an offline handoff. | Check automated parity separately from a new human operator completing the exercise unaided within eight minutes and opening the fallback within twenty seconds. |
 
+The first two increments and automated acceptance are implemented in
+the 0.12.0 development build. The [unaided publisher and fallback timing](docs/first-use.md)
+remain open before claiming human acceptance.
+
 Keep an authorized real check a separate action. No trials, portal edits,
 model installs or package publication are part of this phase. Do not
 claim human acceptance from an automated run.

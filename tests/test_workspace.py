@@ -226,6 +226,11 @@ class Live(unittest.TestCase):
         self.assertEqual(post(host="elsewhere.test", token=token)[0], 403)
         self.assertEqual(post(origin="http://localhost", token=token)[0], 403)
         self.assertEqual(post("start", token, nonce="0"*32, url=self.url, mcp_command="bad")[0], 400)
+        self.assertEqual(post("starter")[0], 401)
+        self.assertEqual(post("starter", token, origin="http://localhost")[0], 403)
+        self.assertEqual(post("starter", token, url=self.url)[0], 400)
+        self.assertEqual(post("starter", token, stage="unknown")[0], 400)
+        self.assertEqual(post("starter", token, stage="after")[1]["after"]["status"], "pass")
         self.assertFalse(self.portal.hits)
         server.sessions["Bearer "+token] = 0
         self.assertEqual(post(token=token)[0], 401)

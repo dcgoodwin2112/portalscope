@@ -8,7 +8,7 @@ PortalScope shows how AI agents find, read and use open data on DKAN and CKAN po
 Run checks against a portal, test whether an agent can answer questions from its data,
 and [replay a saved run](#present-a-saved-run-offline) to show stakeholders where an
 agent succeeded or got stuck. Each finding includes evidence you can use to decide
-what to fix and test again. See the [project plan](PLAN.md).
+what to fix and test again. See the [roadmap](ROADMAP.md) and [current plan](PLAN.md).
 
 Use **New check** to scan a portal. **Questions** opens saved sets
 and trial setup. **Runs** shows live work, **Evaluations** connects
@@ -30,11 +30,38 @@ against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,
 control variation and gaps in the evidence.
 
-**0.11.0 development preview** · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
+**0.12.0 in development** · [Published 0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
 
 Verify findings against your own portal before making changes.
 
 ## Try the Observatory
+
+The synthetic starter ships in the **0.12.0 development build**. The
+published 0.11.0 wheel predates it. From a checkout of this revision,
+install in a fresh Python 3.11+ environment with `python3 -m venv .venv`,
+`source .venv/bin/activate` and `python -m pip install .`. With an already
+installed development wheel, skip the checkout and installation.
+
+Run `portalscope serve`. Open the loopback address and enter the private
+one-time code from the terminal. Select **Try the example**. In a workspace
+with prior results, start from **Runs → Getting started**. Inspect the
+missing API link, choose **Simulate change and retest**, then download the
+example report. Press Control-C to stop the workspace.
+
+For the same exercise without a browser, run
+
+```sh
+portalscope workspace starter --stage before
+portalscope workspace starter
+portalscope workspace starter --format html --out synthetic.html
+```
+
+Open the new HTML file offline. The API link finding changes and the
+scripted count stays the same. No real site or model is used. Example
+results never enter the history of real assessments. See the
+[acceptance exercise](docs/first-use.md) to check your installation.
+
+## Try a full scan from a checkout
 
 Use a disposable local portal to explore the workflow without a model
 or a public site. From the checkout, create a virtual environment and
@@ -53,7 +80,7 @@ In a second terminal at the same checkout, start the Observatory.
 ```
 
 Open the printed loopback URL, enter the one-time code from that terminal,
-choose the registered site and select **Start portal checks**. The sample
+choose **New check**, the registered site and **Start portal checks**. The sample
 includes intentional gaps. Select one failed check to see the supporting
 evidence. Stop both processes with Control-C when finished.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## In development · 0.12.0
+
+* Try a synthetic DKAN publisher change from the installed Observatory or
+  `portalscope workspace starter`. Inspect an API discovery link, repeat a
+  scripted grant count and download the same standalone report from either
+  client. The example works without a checkout, external portal or model.
+* Empty workspaces now offer the example, a new check and existing work.
+  Workspaces with previous runs continue to open on run history.
+
 ## [0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · GitHub pre-release
 
 ### For publishers

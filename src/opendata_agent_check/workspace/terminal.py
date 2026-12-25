@@ -51,6 +51,11 @@ def options(argv):
         return command
     add("guide")
     add("skill")
+    from .starter import STAGES
+    cmd = add("starter")
+    cmd.description = "Run the synthetic DKAN example offline. For input templates use workspace example."
+    cmd.add_argument("--stage", choices=STAGES, default="after", help="Inspect the baseline or simulate a change and retest.")
+    cmd.add_argument("--format", choices=("json", "html"), default="json", help="The HTML comparison requires after.")
     add("example").add_argument("--kind", choices=("study", "import", "grade"), default="study")
     add("capabilities")
     add("list").add_argument("--kind", choices=("check", "questions", "agent", "source", "discovery",
@@ -425,6 +430,17 @@ def dispatch(api, a, emit):
 
 
 def resource(a):
+    if a.op == "starter":
+        from .starter import starter
+        if a.target is not None:
+            raise Problem("The synthetic example has a fixed site. Use workspace scan for an authorized portal.")
+        if a.format == "html" and a.stage != "after":
+            raise Problem("Use --stage after to export the comparison.")
+        result = starter(a.stage)
+        report = result.pop("html", None)
+        if a.format == "html":
+            return dict(synthetic=True, content=report)
+        return result
     if a.op == "guide":
         return dict(content=files(__package__).joinpath("guide.md").read_text(encoding="utf-8"))
     if a.op == "skill":
@@ -502,7 +518,7 @@ def main(argv):
         with ExitStack() as stack:
             if a.out:
                 destination = stack.enter_context(destination_file(a.out))
-            if a.op in ("guide", "example", "skill"):
+            if a.op in ("guide", "example", "skill", "starter"):
                 result = resource(a)
             elif a.attach:
                 from .owner import connect
@@ -517,7 +533,7 @@ def main(argv):
                 if a.op == "regression":
                     result = compact.pick(result, "id", "report_id", "decision", "gate")
                 else:
-                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic") and
+                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic", "synthetic") and
                               (k != "steps" or a.op == "run")}
                 result["written"] = True
         ok = result.get("state") not in ("failed", "interrupted", "stopped", "invalid", "blocked") or (

@@ -29081,8 +29081,8 @@
   {
     "id": "terminal-cli-private",
     "file": "src/opendata_agent_check/workspace/terminal.py",
-    "old": "if k in (\"id\", \"state\", \"report_id\", \"steps\", \"diagnostic\")",
-    "new": "if k in (\"id\", \"state\", \"report_id\", \"steps\", \"diagnostic\", \"reply\")",
+    "old": "if k in (\"id\", \"state\", \"report_id\", \"steps\", \"diagnostic\", \"synthetic\")",
+    "new": "if k in (\"id\", \"state\", \"report_id\", \"steps\", \"diagnostic\", \"synthetic\", \"reply\")",
     "tests": [
       "tests.test_terminal.Terminal.test_private"
     ]
@@ -50573,6 +50573,132 @@
     "new": "if False and item[\"unmeasured\"] != 0",
     "tests": [
       "tests.test_performance.Performance.test_delivery"
+    ]
+  },
+  {
+    "id": "starter-change",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "_check(LINK)",
+    "new": "_check(\"\")",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-stage",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "if stage not in STAGES:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-source",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "if (purpose, url) == (\"home\", HOME):",
+    "new": "if purpose == \"home\":",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-question",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "correct=answer.value.total == len(rows)",
+    "new": "correct=True",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-identity",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "if tuple(row.get(\"award\")",
+    "new": "if False and tuple(row.get(\"award\")",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-label",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "synthetic=True, stage=stage",
+    "new": "synthetic=False, stage=stage",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-escape",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "escape(data[\"change\"])",
+    "new": "data[\"change\"]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-report",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "{escape(data[\"caution\"])}",
+    "new": "Missing",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-baseline",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "before=_check(\"\")",
+    "new": "before=_check(LINK)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-target",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "if observed != expected or",
+    "new": "if False or",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-valid",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "if not (data[\"before\"][\"correct\"]",
+    "new": "if False and not (data[\"before\"][\"correct\"]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-reference",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "expected=len(rows)",
+    "new": "expected=0",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-scope",
+    "file": "src/opendata_agent_check/workspace/starter.py",
+    "old": "The link destination was not tested. ",
+    "new": "",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
+    ]
+  },
+  {
+    "id": "starter-fixed-site",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "if a.target is not None:\n            raise Problem(\"The synthetic example",
+    "new": "if False:\n            raise Problem(\"The synthetic example",
+    "tests": [
+      "tests.test_terminal.Terminal.test_starter"
     ]
   }
 ]

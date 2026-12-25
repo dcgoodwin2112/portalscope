@@ -3,8 +3,33 @@
 Run `portalscope --version` and `portalscope workspace capabilities`.
 These instructions accompany the installed command. Use macOS or Linux
 and a private workspace directory owned by you (0700). The default is
-`~/.portalscope/runs`. Each foreground command opens the same store and
-waits for completion. No browser, access code or service is required.
+`~/.portalscope/runs`. Foreground jobs open the same store and
+wait for completion. No browser, access code or service is required.
+
+## Try a publisher change offline
+
+From an installation that includes `starter`, run the following commands
+outside the checkout. No running workspace or grants are needed.
+
+```sh
+portalscope workspace starter --stage before
+portalscope workspace starter
+portalscope workspace starter --format html --out synthetic.html
+```
+
+The first command checks a synthetic DKAN homepage and counts the grants
+in a fixed table. Inspect `data.before.evidence.links` and `data.change`.
+The second command simulates adding that link and repeats the same tests.
+Compare `data.before` and `data.after`. Only the discovery finding should
+change. The count script starts with the table address. It does not measure
+an agent's ability to discover the API or answer a question.
+
+Open the HTML file offline. Choose a fresh filename for each export.
+The example is stateless and separate from Runs, Reports and evaluations.
+Use `workspace example` for input templates. For the same exercise in
+Observatory, run `portalscope serve` and choose **Try the example**.
+In a populated workspace, select **Runs → Getting started** first.
+A real assessment is a separate action with its own authorization.
 
 ## Optional project skill
 

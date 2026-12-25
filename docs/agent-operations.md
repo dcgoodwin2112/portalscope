@@ -1,6 +1,10 @@
 # Operate PortalScope from a terminal
 
-For Codex, Claude Code and human operators · verified against PortalScope 0.10.0
+For Codex, Claude Code and human operators
+
+Try the [offline publisher example](../src/opendata_agent_check/workspace/guide.md#try-a-publisher-change-offline)
+with `portalscope workspace starter` on builds that include it. This is
+a synthetic exercise. Start a real scan only for an approved target.
 
 Use this guide to run the tool. For changes to the tool itself, read
 [AGENTS.md](../AGENTS.md). These commands work without `portalscope serve`.

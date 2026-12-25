@@ -26,6 +26,15 @@ def exercise(binary, platform):
             return data["data"]
 
         assert "workspace capabilities" in call("guide")["content"]
+        before = call("starter", "--stage", "before")
+        starter = call("starter")
+        assert starter["synthetic"] and starter["before"] == before["before"]
+        assert starter["before"]["status"] == "fail" and starter["after"]["status"] == "pass"
+        assert starter["before"]["count"] == starter["after"]["count"] == 3
+        example = folder / "synthetic.html"
+        assert call("starter", "--format", "html", "--out", str(example))["written"]
+        assert "No AI model ran" in example.read_text(encoding="utf-8")
+        assert not (folder / "store").exists()
         payments = call("payments", "--site", platform, "--ledger", "alder", "--model", "oss")
         assert payments["planned"] == 4 and len(payments["trials"]) == 16
         origin = {"dkan":"https://oac-dkan.ddev.site", "ckan":"https://localhost:8443"}[platform]

@@ -101,6 +101,8 @@ async function route(){
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
     if(path==="performance"){await performancePage(id,my,base);return}
+    if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
+    if(path==="starter"){await starterPage(id,my);return}
     if(path==="suitability"){await suitabilityPage(id,my,base);return}
     if(path==="questions"){questionLibrary();return}
     if(path==="tools"){specialistTools();return}
@@ -168,7 +170,7 @@ async function route(){
       else if(id)say("This saved report is unavailable. Choose another report.");
     }
     else if(path==="compare") compareForm();
-    else if(path==="new" || !path&&!index.runs.length){
+    else if(path==="new"){
       const copy=byId(id);
       const full=copy?.kind==="check"&&copy.state==="finished"?(await api("read",{id})).run:copy;
       if(my===epoch)setup(full,base==="select",base==="retest");
@@ -184,7 +186,7 @@ function currentSection(path,id){
   if(["agent","build","grading","import","questions"].includes(path)||
       (["run","new"].includes(path)&&kind==="questions")||path==="new"&&kind==="agent")return "questions";
   if(["compare","reports","evaluations","new"].includes(path))return path;
-  return !path&&!index.runs.length?"new":"runs";
+  return path==="starter"||path==="welcome"||!path&&!index.runs.length?"welcome":"runs";
 }
 let activityTimer;
 function workspaceActivity(my){
@@ -405,7 +407,7 @@ function refreshLatest(){
 function historyPage(){
   put(page,html`<section class="skyline panel">
       ${orbit()}<div class="hero-copy"><div class="k">PortalScope &nbsp; / &nbsp; Workspace</div>
-      <h1>Observatory</h1><div id="latest-check">${latestCheck()}</div></div>
+      <h1>Observatory</h1><div id="latest-check">${latestCheck()}</div><a class="btn sub" href="#welcome">Getting started →</a></div>
     </section>
     <div class="row log-tools"><h2>Run history</h2><span id="run-count" class="mut" role="status"></span>
       <input class="right" id="search" type="search" aria-label="Filter by name, target or state" placeholder="Find a run…"><label class="sr" for="run-kind">Run type</label><select id="run-kind">
@@ -522,7 +524,8 @@ function setup(copy,selecting=false,retest=false){
   put(page,html`${heading(copy?"Rerun "+short(copy.id):"New run")}
     <section class="skyline compact panel">${orbit()}<div class="hero-copy"><h1>Check a portal</h1>
       <p>Find out what agents can reach before testing how they answer.</p>
-      <a id="agent-setup" class="btn sub" href="#agent">Set up an agent test →</a></div></section>
+      <div class="row sub"><a id="agent-setup" class="btn" href="#agent">Set up an agent test →</a>
+      <a href="#starter">Try the example</a></div></div></section>
     <form id="setup" class="split setup">
       <section class="panel pad">
         <div class="row"><h2>Portal checks</h2><span class="tag on right">No model</span></div>
