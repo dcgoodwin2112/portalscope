@@ -40,6 +40,14 @@ Find question sets with `workspace list --kind questions --compact` and
 reports with `workspace list --kind report --compact`. Match the repeat
 and limits before exporting the selected report ID.
 
+When a publisher refers to **Q2 · Source Q9**, Q2 is the second question
+in the run. Q9 is its position in that saved question set. Match the
+question ID in `workspace show RUN_ID` with the ID in
+`workspace show QUESTION_SET_ID` using the run's `settings.source`.
+A question number alone cannot identify the same task across revisions.
+The Observatory omits the extra number when positions match or it cannot
+verify the source.
+
 Before starting a repeat, inspect `workspace evaluations --compact`.
 If `needsNewBaseline` is true, [follow the upgrade instructions](../src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade).
 Older paired results remain readable. A new baseline needs an authorized

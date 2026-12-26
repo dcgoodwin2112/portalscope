@@ -82,3 +82,30 @@ static reviews only. No production portal or real agent trial was used.
 
 This is guided and automated evidence. The independent publisher timings
 in [the first-use exercise](../docs/first-use.md) remain open.
+
+## Final walkthrough · Selected question numbers
+
+26 December 2026 · Base 8678cac · Codex implementation and tests.
+The guided walkthrough showed that source Q9 became Q2 in a two-question
+evaluation. Keep both references where they differ. Read the saved set
+once per view alongside the run, match by ID, and omit the hint when
+the set is missing, unreadable or ambiguous. Keep the run number for
+grading and comparison. The [operator example](../docs/agent-operations.md)
+explains the equivalent CLI lookup.
+
+Fable 5.2 recommended keeping both numbers together, spelling out the
+source for assistive technology, overlapping local reads and testing the
+matrix and stale views. The cell loop already binds the question, and
+the poll checks the epoch before rendering. Fable's second review found
+that the test invalidated the page too early. Moved invalidation into
+the pending read and confirmed that removing the guard in a temporary
+copy now fails that test. Opus 5.6 reviewed the revised labels and
+fallback independently with no remaining findings. Both reviews were
+static.
+
+Codex ran Chrome checks at requested widths 320 and 1280, including
+reduced motion, pinning and the accessible name. Replayed synthetic
+outputs through the wheel's UI assets. DKAN showed source Q2 and Q9
+for run Q1 and Q2. CKAN kept Q1 and Q2 without redundant labels. Both
+fresh and upgrade fixture checks passed. These are local scripted
+workflows. The guided walkthrough does not measure unaided first use.

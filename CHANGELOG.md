@@ -4,6 +4,8 @@
 
 * Read generated questions with real table and field names, inspect the
   original prompt, and follow links between checks, evaluations and reports.
+  When a subset changes the numbering, see the original question number
+  beside the run number in the evaluation, trial matrix and Journey.
   Name repeats, choose the edited run from its result and review control
   order before creating a decision report.
 

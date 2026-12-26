@@ -6,7 +6,7 @@ The published baseline is [0.11.0](https://github.com/dcgoodwin2112/portalscope/
 The next proposed release is 0.12.0. Phase IDs below track development
 independently of package versions.
 
-## Current priority · Publisher acceptance
+## Current priority · 0.12.0 pre-release review
 
 [Phases 0.27 and 0.28](phases/publisher-integration.md) are together in
 the local 0.12.0 development build. The installed CLI and Observatory
@@ -18,10 +18,15 @@ The [guided walkthrough follow-up](phases/publisher-usability.md) covers
 readable questions, related work links and explicit run roles. The
 workspace and CLI keep the same evidence and comparison rules.
 
-Next, observe a [new publisher using the installed package](docs/first-use.md)
-before deciding what to include in the next release. Record any
-assistance and the independent offline time. Review the full branch
-and run manual CI before release. Keep staging pilots separate.
+The proposed pre-release includes both phases for testing together.
+The final guided walkthrough surfaced one more issue. A selected subset
+can change a question's position. The Observatory now shows the source
+number when it differs, matched by ID within the saved question set.
+
+Review the full branch and run manual CI before release. Separately,
+observe a [new publisher using the installed package](docs/first-use.md).
+Record any assistance and the independent offline time. Keep staging
+pilots separate.
 
 ## Phase 0.28 · Evaluation reliability
 

@@ -28,10 +28,11 @@ and do not imply that a package with that version exists.
 
 ## Publisher acceptance
 
-The [local integration](phases/publisher-integration.md) exercises
-onboarding and evaluation reliability together. The release targets
-above remain provisional. Use the [first-use exercise](docs/first-use.md)
-and package checks to decide whether both belong in the next release.
+The 0.12.0 pre-release candidate includes onboarding and a preview of
+the repeat comparisons and decision reports from the reliability target.
+[Installed fixture checks](phases/publisher-integration.md) cover both.
+The [independent first-use exercise](docs/first-use.md) and the remaining
+questions about runtime identity are still open.
 
 ## Boundaries
 

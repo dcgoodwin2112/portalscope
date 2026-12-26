@@ -112,6 +112,26 @@ function questionText(q){
     <details class="prompt-detail"><summary>Original prompt and fields</summary>
       <p class="question-line">${q.sentence}</p>${questionFields(q)}</details>`;
 }
+// Source positions are display hints only. Attempts, reports and the CLI
+// keep their run-local numbers, even when the source is no longer available.
+async function sourcePositions(id){
+  const row=byId(id);
+  if(row?.kind!=="questions"||row.state!=="finished")return;
+  let data;
+  try{data=await api("read",{id})}catch{return}
+  const source=data.run, questions=source?.view?.questions;
+  if(source?.id!==id||source.kind!=="questions"||source.state!=="finished"||!Array.isArray(questions))return;
+  const positions=new Map();
+  for(const [i,q] of questions.entries()){
+    if(typeof q?.id!=="string"||!q.id||positions.has(q.id))return;
+    positions.set(q.id,i+1);
+  }
+  return positions;
+}
+function sourceSuffix(positions,q,i,spoken=false){
+  const number=positions?.get(q.id);
+  return number&&number!==i+1?(spoken?", source question ":" · Source Q")+number:"";
+}
 function topic(q){
   return q.fields.table||q.fields.dataset||q.fields.table_id;
 }
@@ -766,7 +786,7 @@ function matrix(state,data){
   for(const [i,q] of v.questions.entries())for(let n=1;n<=s.attempts;n++)keys.push({q,n,i});
   if(!list.children.length){
     put(list,html`<table><thead><tr><th>Question / attempt</th>${s.conditions.map(c=>html`<th>${methodName(c)}</th>`)}</tr></thead>
-      <tbody>${keys.map(({q,n,i},k)=>html`<tr><td><span class="k">Q${i+1} · ${n}</span> &nbsp; ${gradingName(q)}
+      <tbody>${keys.map(({q,n,i},k)=>html`<tr><td><span class="k">Q${i+1}${sourceSuffix(state.positions,q,i)} · Attempt ${n}</span> &nbsp; ${gradingName(q)}
       <p class="note">${q.grading?.mode==="supplied"?"User-supplied · ":q.grading?"":"Portal · "}${topic(q)}${q.fields.column?" · "+q.fields.column:""}</p>${s.aggregates||s.scope_guide||s.evidence?html`<span class="trial-menu k"></span>`:""}</td>
       ${s.conditions.map(c=>html`<td><button type="button" class="cell" data-idx="${k}" data-method="${c}"></button></td>`)}</tr>`)}</tbody></table>`);
     list.querySelectorAll(".cell").forEach(b=>on(b,()=>{
@@ -786,7 +806,7 @@ function matrix(state,data){
     const menu=b.closest("tr").querySelector(".trial-menu");
     if(menu)menu.textContent=t?menuName(r,q):"";
     b.textContent=prev+value;
-    b.setAttribute("aria-label","Question "+(i+1)+", "+methodName(c)+", attempt "+n+", "+b.textContent);
+    b.setAttribute("aria-label","Question "+(i+1)+sourceSuffix(state.positions,q,i,true)+", "+methodName(c)+", attempt "+n+", "+b.textContent);
     b.setAttribute("aria-pressed",b===focus);
     b.className="cell"+(value==="Correct"?" good":value==="Wrong"?" warn":"");
   });
@@ -799,7 +819,7 @@ function matrix(state,data){
     <p class="note">${topic(q)} · ${q.fields.column}</p>
     ${comparison}${questionText(q)}`:
     html`<h2 class="sub">${gradingName(q)}</h2><div class="sub">${provenance(q)}</div>${questionText(q)}`;
-  put($("#case"),html`${section("Journey & evidence / Q"+(i+1))}${head}${before?"":accessEvidence(r.access,i,n,c)}${before?"":routes(r,q,n)}
+  put($("#case"),html`${section("Journey & evidence / Q"+(i+1)+sourceSuffix(state.positions,q,i))}${head}${before?"":accessEvidence(r.access,i,n,c)}${before?"":routes(r,q,n)}
     ${before?html`<p class="space k">Current · ${short(r.id)} · ${s.model}</p>`:""}
     ${attemptPanel(r,q,c,n)}
     ${before?html`<p class="space k">Baseline · ${short(before.id)} · ${before.settings.model}</p>
@@ -939,10 +959,12 @@ async function agentDetail(row,baseline,my,copy,models=false){
       on($("#report"),()=>preview({id,baseline:r.state==="finished"?baseline:"",models}));
     }
   }
+  const positions=isSet?undefined:sourcePositions(s.source);
   async function poll(){
     if(my!==epoch)return;
     try{
       const data=await api("read",{id,baseline,cursor:state.seq,models});
+      state.positions=await positions;
       if(my!==epoch)return;
       if(data.run){
         const r=data.run, v=r.view, last=state.data?.run.state, planned=isSet?0:s.selected.length*s.conditions.length*s.attempts;

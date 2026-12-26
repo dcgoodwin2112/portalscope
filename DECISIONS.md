@@ -1601,3 +1601,10 @@ readers for historical comparisons. No portal changes are required.
   deletion. Saved comparisons use their own source order. Private names
   and navigation stay out of portable reports. Reverse by reverting the
   usability commit. No workspace migration or CLI rollback is needed.
+
+- **2026-12-26. Question references in selected runs.** Keep run numbers
+  aligned with the CLI. When a subset changes the position, append the
+  original number from the exact saved set in Evaluations, the trial
+  matrix and Journey. Match by question ID. A missing or ambiguous source
+  leaves the local label intact. Revert the display helper and its callers
+  to remove the extra local read. No stored data changes.

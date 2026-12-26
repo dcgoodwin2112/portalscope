@@ -89,6 +89,58 @@ async function smoke(){
   last.started="2026-02-03";
   const report={title:"Decision report",id:"snap",sources:[base.id,first.id,edited.id,last.id]};
   index={...index,changes:{title:"Dataset title"},runs:[last,edited,first,base,set,scan],evaluations:[e],reports:[report]};
+  const originalApi=api, savedIndex=index;
+  const subset=[questions[1],questions[8]];
+  const source={...set,view:{questions}};
+  try{
+    let reads=0;
+    api=async(action,{id})=>{
+      check(action==="read","Read only");
+      if(id===base.id)return {run:agent};
+      check(id===set.id,"Exact source revision");
+      reads++;
+      return {run:source};
+    };
+    const agent={...base,settings:{...base.settings,conditions:["fetch"],selected:subset.map(q=>q.id),attempts:1},
+      view:{questions:subset,journeys:[]},requestsSent:{portal:0},events:[],requests:[]};
+    index={...index,evaluations:[{...e,needsNewBaseline:true}],runs:[agent,set,scan]};
+    await evaluationPage(e.id,epoch);
+    const labels=[...page.querySelectorAll(".eval-questions > details > summary")].map(x=>x.textContent);
+    check(reads===1&&labels[0].startsWith("Q1 · Source Q2 ·")&&labels[1].startsWith("Q2 · Source Q9 ·"),"Original positions for subset on a saved evaluation");
+    await agentDetail(agent,"",epoch);
+    const button=$('#trial-list button[data-idx="1"]');
+    check(reads===2&&button.closest("tr").textContent.includes("Q2 · Source Q9 · Attempt 1"),"Source next to trial question");
+    check(button.getAttribute("aria-label").startsWith("Question 2, source question 9,"),"Spoken source");
+    button.click();
+    await Promise.resolve();
+    check($("#case").textContent.includes("Journey & evidence / Q2 · Source Q9")&&reads===2,"Pinned journey reuses positions");
+    const positions=await sourcePositions(set.id);
+    check(!sourceSuffix(positions,questions[0],0)&&!sourceSuffix(positions,{id:"unknown"},1),"No redundant or guessed source number");
+    check(sourceSuffix(positions,questions[8],0)===" · Source Q9","Match by identity, not selection order");
+    source.view.questions=[questions[8],questions[8]];
+    check(!await sourcePositions(set.id),"Reject ambiguous IDs");
+    source.id="unrelated";
+    source.view.questions=questions;
+    check(!await sourcePositions(set.id),"Reject different revision");
+    source.id=set.id;
+    let started=false;
+    api=async(action,{id})=>{
+      if(id===set.id){
+        await Promise.resolve();
+        ++epoch;
+        return {run:source};
+      }
+      started=true;
+      return {run:agent};
+    };
+    await agentDetail(agent,"",epoch);
+    check(started&&!$("#trial-list").children.length,"Stale source read cannot paint a trial");
+    api=async()=>{throw Error("Deleted")};
+    check(!await sourcePositions(set.id),"Unavailable set leaves local numbers intact");
+  }finally{
+    api=originalApi;
+    index=savedIndex;
+  }
   check(repeatName(edited).startsWith("Repeat 2"),"Stable ordering on ties");
   const grouped={template:"grouped-counts",sentence:promptTemplates.get("grouped-counts"),
     fields:{...q.fields,"category 2":"Two","category 1":"One"}};

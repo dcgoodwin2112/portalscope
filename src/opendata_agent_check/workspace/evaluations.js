@@ -255,13 +255,15 @@ async function evaluationPage(id,my,selectedRun){
   });
   let plan,manual;
   try{
-    const data=await api("read",{id:base.id});
+    const [data,positions]=await Promise.all([
+      api("read",{id:base.id}),sourcePositions(base.settings.source)
+    ]);
     if(my!==epoch)return;
     const qs=data.run.view?.questions||[];
     manual=qs.some(q=>q.grading?.mode==="manual");
     put($("#eval-selection"),html`<p class="sub">${base.settings.model} · ${base.settings.conditions.map(methodName).join(" + ")} · ${byId(item.source)?.state==="finished"?html`<a href="#run/${item.source}">Question set ${short(item.source)} ↗</a>`:"Question set unavailable"}</p>
       <div class="line"></div><h2>Selected questions · ${qs.length}</h2><div class="eval-questions">
-      ${qs.map((q,i)=>html`<details><summary>Q${i+1} · ${gradingName(q)} · ${topic(q)}</summary>
+      ${qs.map((q,i)=>html`<details><summary>Q${i+1}${sourceSuffix(positions,q,i)} · ${gradingName(q)} · ${topic(q)}</summary>
         ${provenance(q)}${questionText(q)}</details>`)}</div>
       <p class="note">Portal answers are rechecked. Supplied keys stay fixed. Manual reviews stay outside paired scores.</p>`);
     if(item.needsNewBaseline){
