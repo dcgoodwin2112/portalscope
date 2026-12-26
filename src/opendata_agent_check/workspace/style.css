@@ -812,3 +812,33 @@ tr:hover td{background:#1b324b}
 #variation-form .decision-limits{align-items:end;font-size:13px}
 .decision-limits input{min-width:0;width:100%}
 @media(max-width:960px){.decision-panels{grid-template-columns:minmax(0,1fr)}}
+
+/* Publisher workflow */
+.question-line{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:7px 0}
+.reading-label,.publisher-path small{display:block;font:600 10px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.prompt-detail{margin:6px 0;color:var(--mut);font-size:13px}
+.prompt-detail .fields{white-space:pre-wrap}
+.pick>.question-line{margin-left:25px}
+.publisher-path,.related-work,.role-review{display:flex;align-items:center;flex-wrap:wrap;margin:15px 0;border:1px solid var(--e);background:#0d1929;border-radius:10px}
+.publisher-path>*{flex:1 1 145px;padding:10px 16px;overflow-wrap:anywhere;font-weight:600;min-width:0}
+.publisher-path>*+*{border-left:1px solid var(--e)}
+.publisher-path a:hover{background:#162b41}
+.related-work,.role-review{padding:14px 16px;gap:10px 20px;overflow-wrap:anywhere}
+.related-work>*{min-width:0}
+.linked-reports{margin:12px 0}
+.report-chain a{overflow-wrap:anywhere;min-width:0}
+#evaluation-reports:empty,.publisher-path:empty{display:none}
+.linked-reports p,.related-work details p{margin-top:8px}
+#role-sequence{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#role-sequence span{border-radius:6px;background:#192c44;padding:6px 10px;color:var(--b);font-weight:600}
+#role-sequence .edited{background:#12413f;color:var(--a)}
+#variation-form .repeat-pick{border-left:3px solid transparent;padding:10px}
+#variation-form .repeat-pick[data-role]:not([data-role=""]){border-color:var(--b);background:#15283f}
+#variation-form .repeat-pick[data-role="edited"]{border-color:var(--a);background:#102f33}
+#variation-form .repeat-pick b{color:var(--text)}
+#variation-form .repeat-pick small{font-weight:400;font-size:12px;margin-top:3px}
+@media(max-width:650px){
+  .publisher-path>*{flex-basis:50%;padding:8px 10px}
+  .publisher-path>*:nth-child(odd){border-left:0}
+  .pick>.question-line{margin-left:0}
+}

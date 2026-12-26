@@ -65,6 +65,85 @@ async function smoke(){
   boxes.slice(0,15).filter(b=>!b.checked).forEach(b=>b.click());
   check(boxes[15].disabled&&$("#picked").textContent.includes("Limit reached"),"Selection cap");
   check(document.documentElement.scrollWidth<=innerWidth,"Trial layout overflow");
+
+  const q={template:"distinct-values",sentence:promptTemplates.get("distinct-values"),
+    fields:{dataset:'Example "table"',table:"Budget <lines>",column:"amount"}};
+  const summary=readableQuestion(q);
+  check(summary.includes('“Budget <lines>”')&&summary.includes('“amount”')&&summary.includes('Example "table"'),"Single pass");
+  check(readableQuestion({...q,custom:true})===q.sentence,"Custom wording is literal");
+  check(readableQuestion({...q,fields:{...q.fields,table:""}})===q.sentence,"Missing field fallback");
+  check(readableQuestion({...q,sentence:q.sentence+"!"})===q.sentence+"!","Unknown wording");
+  for(const [template,sentence] of promptTemplates){
+    const rendered=readableQuestion({template,sentence,fields:{...q.fields,key_column:"id",key_value:"0","category 1":"A"}});
+    check(rendered.includes("Budget <lines>")&&!rendered.includes('"column"'),"Expanded "+template);
+    if(template==="grouped-counts")check(rendered.includes("“A”"),"Grouped category");
+    if(template==="average")check(rendered.includes("ties rounded away"),"Rounding instruction");
+  }
+  put(page,questionText(q));
+  check(!page.querySelector("lines")&&$(".prompt-detail p").textContent===q.sentence,"Original prompt preserved");
+  const set={...scan,id:"questions",kind:"questions",settings:{url,originRun:scan.id}};
+  const base={...scan,id:"base",kind:"agent",settings:{url,source:set.id,model:"scripted"}};
+  const e={id:"example",name:"Budget",source:set.id,baseline:base.id};
+  const repeat=id=>({...base,id,evaluationRun:e.id,settings:{...base.settings,baseline:base.id},label:"Name <tag>"});
+  const first=repeat("111111"),edited=repeat("222222"),last=repeat("333333");
+  last.started="2026-02-03";
+  const report={title:"Decision report",id:"snap",sources:[base.id,first.id,edited.id,last.id]};
+  index={...index,changes:{title:"Dataset title"},runs:[last,edited,first,base,set,scan],evaluations:[e],reports:[report]};
+  check(repeatName(edited).startsWith("Repeat 2"),"Stable ordering on ties");
+  const grouped={template:"grouped-counts",sentence:promptTemplates.get("grouped-counts"),
+    fields:{...q.fields,"category 2":"Two","category 1":"One"}};
+  check(readableQuestion(grouped).endsWith("“One”, “Two”"),"Numeric order of category fields");
+  delete grouped.fields["category 1"];
+  check(readableQuestion(grouped)===grouped.sentence,"Missing category fallback");
+  const rescan={...scan,id:"rescan",settings:{baseline:scan.id,reuse:true}};
+  index.runs.push(rescan);
+  check(relatedWork({...rescan,id:"third",settings:{baseline:rescan.id,reuse:true}}).value.includes("#evaluations/example"),"Repeated sample reuse");
+  const legacyCycle={...scan,id:"cycle",settings:{baseline:"cycle",reuse:true}};
+  check(!relatedWork(legacyCycle),"Stop a sample reuse cycle");
+  check(relatedWork(scan).value.includes("#evaluations/example"),"Scan to evaluation");
+  check(!relatedWork({...scan,id:"same-site"}),"No link just because site matches");
+  check(relatedWork({...scan,id:"retest",settings:{baseline:scan.id,reuse:true}}).value.includes("#evaluations/example"),"Rescan to evaluation");
+  const order="Run order · Baseline → Control 1 → Edited → Restored 1";
+  check(snapshotRoles(report,order)[2]==="Edited"&&!snapshotRoles(report,order+"?").length,"Exact recorded roles only");
+  put(page,reportPath("snap",order));
+  check($('a[href="#run/222222/base"]').textContent.includes("Edited")&&!page.querySelector("tag"),"Linked role");
+  check($('a[href="#run/questions"]')&&$('a[href="#run/a1234567"]'),"Linked sources");
+  variationPage(e.id,epoch,"decision",edited.id);
+  const picks=[...page.querySelectorAll("[data-run]")];
+  check(picks[1].value==="edited"&&!picks[0].value&&!picks[2].value,"Only the explicit target");
+  $("#change-kind").value="title";
+  const update=()=>$("#variation-form").dispatchEvent(new Event("change"));
+  update();
+  check(!$("#variation-compare").disabled,"Control-free preview");
+  picks[0].value="control";update();
+  check($("#variation-compare").disabled&&$("#variation-count").textContent.includes("same second"),"A tie is not order");
+  first.started="2026-01-31";
+  picks[0].value="restored";update();
+  check($("#variation-compare").disabled&&$("#variation-count").textContent.includes("before"),"Restoration too early");
+  picks[0].value="control";picks[2].value="control";update();
+  check($("#variation-compare").disabled,"Control too late");
+  picks[2].value="restored";update();
+  check(!$("#variation-compare").disabled&&$("#role-sequence").textContent.includes("Restored"),"Valid sequence");
+  picks[0].value="edited";update();
+  check($("#variation-compare").disabled,"Multiple edited roles");
+  check(document.documentElement.scrollWidth<=innerWidth,"Role layout overflow");
+  variationPage(e.id,epoch,"decision","unrelated");
+  check([...page.querySelectorAll("[data-run]")].every(el=>!el.value),"Foreign repeat ignored");
+  index.runs=[base,set,edited];
+  check(reportEvaluation(report)===e,"Surviving repeat proves evaluation");
+  check(publisherPath(set.id,e).value.includes("Unavailable"),"Deleted scan");
+  index.runs=[base,set];
+  variationPage(e.id,epoch,"decision");
+  check(!$("#variation-compare")&&!reportEvaluation(report),"No repeats or guessed links");
+  index.evaluations=[];
+  check(!reportEvaluation(report)&&!evaluationReports(undefined),"Retired evaluation");
+  put(page,html`<div id="repeat-history" data-evaluation="example">Old repeat</div>
+    <div id="evaluation-reports">Old report</div><div id="eval-preview">Preview</div>
+    <div id="check-repeat">Run</div><button id="retire-eval"></button>`);
+  refreshRepeats(epoch);
+  check($("#retire-eval").disabled&&!page.textContent.trim(),"Live retirement clears active controls");
+  delete index.evaluations;
+  check(!reportEvaluation(report)&&!relatedWork(scan).value.includes("#evaluations/"),"Legacy inventory");
 }
 
 const chrome=process.argv[2];
@@ -85,6 +164,7 @@ try{
   </script></head>`));
   for(const width of [320,1280]){
     const result=execFileSync(chrome,["--headless","--no-first-run","--disable-background-networking",
+      ...(width===320?["--force-prefers-reduced-motion"]:[]),
       "--user-data-dir="+join(tmp,"profile"),"--window-size="+width+",720","--dump-dom",pathToFileURL(page).href],
       {encoding:"utf8",timeout:30000});
     if(!result.includes("<body>Checks passed</body>"))throw Error(result.split("<body>").pop().slice(0,500));

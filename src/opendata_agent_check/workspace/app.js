@@ -100,7 +100,7 @@ async function route(){
     workspaceActivity(my);
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
-    if(["variation","intervention","decision"].includes(path)){variationPage(id,my,path);return}
+    if(["variation","intervention","decision"].includes(path)){variationPage(id,my,path,base);return}
     if(path==="performance"){await performancePage(id,my,base);return}
     if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
     if(path==="starter"){await starterPage(id,my);return}
@@ -431,7 +431,7 @@ function historyRows(){
   if($("#run-count"))$("#run-count").textContent=runs.length+" of "+index.runs.length;
   put($("#run-history"),runs.length?html`<table><thead><tr><th>Run</th><th>Portal</th><th>Started</th><th>State</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>
     ${runs.map(r=>html`<tr><td><div class="run-name">${runIcon(r.kind)}<div><a href="#${runPath(r)}">${r.pinned?html`<span class="pin" aria-label="Pinned">★</span> `:""}${display(r)}</a><p class="note">${typeName(r)} · ${short(r.id)}</p>
-        ${evaluationLabel(r)?html`<p class="note">${evaluationLabel(r)}</p>`:""}${decisionLinks(r.id)}</div></div></td>
+        ${evaluationLabel(r)?html`<p class="note wrap">${evaluationLabel(r)}</p>`:""}${decisionLinks(r.id)}</div></div></td>
     <td>${["discovery","procurement"].includes(r.kind)?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
     <td>${historyOutcome(r)}${runStatus(r)}</td><td>${coverage(r)}</td><td><div class="row"><a href="#${runPath(r)}">Inspect</a>
     ${active(r)?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
@@ -664,6 +664,7 @@ async function detail(id,baseline,my,failures=false){
     <div class="row scan-heading"><h1 class="wrap">${display(row)}</h1><div class="row right" id="actions"></div></div>
     <div class="row"><span class="mono mut wrap">${row.label?site(row):date(row.started)}</span>
       <select class="right short" id="base" aria-label="Baseline"><option value="">No baseline</option>${options(sorted().filter(r=>r.kind==="check"&&r.state==="finished"&&r.id!==id))}</select><span class="mut" id="context"></span>${row.imported?html`<span class="tag">Read-only CLI import</span>`:html`<button id="edit" class="link">Name or pin run</button>`}</div>
+    ${relatedWork(row)}
     <section class="panel space readiness" aria-label="Portal readiness">
       <div class="status" id="stats"></div>
       <div id="layer-map" role="group" aria-label="Show findings by layer">
@@ -1024,7 +1025,7 @@ const savedDecisions=id=>index.reports.filter(r=>r.check?.repeat===id);
 function evaluationLabel(r){
   const named=index.evaluations?.find(e=>e.id===r.evaluationRun);
   const baseline=index.evaluations?.find(e=>e.baseline===r.id);
-  return [named?"Repeat · "+named.name:r.evaluationRun?"Retired evaluation · Repeat":"",
+  return [named?repeatName(r)+" · "+named.name:r.evaluationRun?"Retired evaluation · Repeat":"",
     baseline?"Baseline · "+baseline.name:""].filter(Boolean).join(" · ");
 }
 function decisionLinks(id){
@@ -1034,21 +1035,22 @@ function decisionLinks(id){
 }
 function reportLabel(r){
   const c=r.check;
-  if(!c)return r.title;
+  if(!c)return [r.title,reportEvaluation(r)?.name].filter(Boolean).join(" · ");
   const evaluation=index.evaluations.find(e=>e.id===c.evaluation);
   return [c.platform,c.runner,c.retired?"Retired evaluation":evaluation?.name||"Evaluation"].join(" · ");
 }
 function reportCard(r){
-  const c=r.check, archived=!c&&r.title==="Regression check";
+  const evaluation=reportEvaluation(r), c=r.check, archived=!c&&r.title==="Regression check";
   const pair=c&&byId(c.baseline)?.state==="finished"&&byId(c.repeat)?.state==="finished";
   return html`<article class="report-card">
     <div><div class="row"><h3>${r.title}</h3>
       ${c?html`<span class="tag ${c.decision==="within-limits"?"on":"warn"}">${decisionTitles[c.decision]}</span>`:""}</div>
       ${c?html`<p class="sub">${reportLabel(r)}</p><p class="limits">${limitsText(c)}</p>`:""}
+      ${evaluation?html`<p class="wrap"><a href="#evaluations/${evaluation.id}">${evaluation.name} →</a></p>`:""}
       ${archived?html`<p>Decision details unavailable in this listing. Open the saved report.</p>`:""}
       <p class="note mono">${r.created} · ${r.id}</p></div>
     <div class="report-sources">${r.sources.length>4?html`<p>${r.sources.length} source tests</p>`:r.sources.map((id,i)=>html`
-      <p>${c?(i?"Repeat":"Baseline"):"Source"} ${byId(id)?html`<a href="#run/${id}">${short(id)}</a>`:short(id)+" unavailable"}</p>`)}
+      <p>${evaluation?sourceName(r,i):c?(i?"Repeat":"Baseline"):"Source"} ${byId(id)?html`<a href="#run/${id}">${short(id)}</a>`:short(id)+" unavailable"}</p>`)}
       ${r.sources.length>4&&r.missingSources?.length?html`<p class="warn">Source unavailable</p>`:""}
       ${pair?html`<a href="#run/${c.repeat}/${c.baseline}">Inspect attempts →</a>`:""}</div>
     <div class="row"><button aria-label="Open report ${r.id}" data-report="${r.id}">Open report</button>
@@ -1140,6 +1142,7 @@ async function preview(params,saved=false){
   show(html`<h2 id="dialog-title">${saved?"Saved report":"Report preview"}</h2><p class="sub">Download HTML and use Print to save a PDF. No site addresses or raw responses are included.</p>
     <div class="row space">${saved?"":html`<button class="primary" id="save">Save report</button>`}
       <button id="html">Printable HTML ↓</button><button id="md">Markdown ↓</button></div>
+    ${saved?reportPath(params.id,result.markdown):""}
     ${reportBody(result.markdown)}`);
   if($("#jump-next",modal))on($("#jump-next",modal),()=>{
     $("#next-test",modal).focus();

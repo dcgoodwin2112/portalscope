@@ -114,7 +114,7 @@ async function questionBuilder(source,my){
     verified=id;
     const launch=nonce();
     put(proof,html`<div class="row"><span class="tag on">✓ Portal verified</span><span class="note">Complete table · ${data.requests} requests</span></div>
-      <h2 class="space">What the agent sees</h2>${questionText(data.question)}
+      <h2 class="space">Question preview</h2>${questionText(data.question)}
       <details><summary>Exact question before guidance</summary><pre class="mono">${data.prompt}</pre></details>
       <div class="line"></div>${section("Private reference · Portal API")}
       <p class="sub">${op.selectedOptions[0].text} ${column.value?"· "+column.value:""} · All rows</p>

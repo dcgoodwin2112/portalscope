@@ -1593,3 +1593,11 @@ readers for historical comparisons. No portal changes are required.
 
 - **2026-12-25. Publisher upgrades.** Require the recorded trial writer version to match the current writer before saving or repeating a named baseline. The existing regression check requires exact versions, so a cross-version repeat would spend the request budget without producing a usable regression result. Preserve old matched results, saved text and question sets. The index exposes a derived flag only. If the pairing rule changes, update the preflight and UI together. Removing the guard requires no workspace migration.
 - **2026-12-25. Observatory startup.** Increase the loopback server's pending connection queue to 32. A browser can request scripts faster than the default five pending connections can be accepted under load. Keep the connection timeout, workspace lease and permissions unchanged. Remove the override if the asset loading strategy changes and a cold-page burst still passes.
+
+- **2026-12-26. Publisher usability.** Keep readable questions, navigation
+  and role selection in the Observatory. Original wording, separate
+  fields, stable run IDs and server-validated role order remain authoritative.
+  A repeat number describes its current position and can change after
+  deletion. Saved comparisons use their own source order. Private names
+  and navigation stay out of portable reports. Reverse by reverting the
+  usability commit. No workspace migration or CLI rollback is needed.

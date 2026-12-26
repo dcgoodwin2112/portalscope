@@ -250,7 +250,7 @@ async function evidencePage(id,trial,my){
     <label>Manual attempt<select id="e-trial">${trials.map(x=>html`<option value="${x.n}">Q${r.view.questions.findIndex(y=>y.id===x.t.question)+1} · ${methodName(x.t.condition)} · Attempt ${x.t.attempt}</option>`)}</select></label>
     <a class="btn" href="#run/${r.id}">Open run →</a></section>
     <div class="e-layout space"><section class="panel pad">${section("Private reply / "+methodName(t.condition))}
-      <h2 class="sub">${q.sentence}</h2><p class="note">${topic(q)} · ${r.settings.model}</p>
+      ${questionText(q)}<p class="note">${topic(q)} · ${r.settings.model}</p>
       ${reviewControls(r,t)}</section>
     <aside class="panel pad"><div id="claim-detail" aria-live="polite"></div>${section("What reached the agent")}<h2 class="sub">${j?.fixedEvidence?"Verified summary and draft":"Recorded calls"}</h2>
       ${j?.fixedEvidence?html`<p class="sub">The model received both counts and the two pairs of awards. ${j.draftResult?"The draft’s executed count was included.":"The draft’s executed count was withheld."}</p>`:j?.calls.length?j.calls.map((c,i)=>html`<div class="step"><b>${i+1} · ${c.tool} · ${label(c.state)}</b>

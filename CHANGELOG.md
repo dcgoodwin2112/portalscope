@@ -2,6 +2,11 @@
 
 ## In development · 0.12.0
 
+* Read generated questions with real table and field names, inspect the
+  original prompt, and follow links between checks, evaluations and reports.
+  Name repeats, choose the edited run from its result and review control
+  order before creating a decision report.
+
 * Fixed intermittent missing scripts when the Observatory first opens on a busy computer.
 * Named evaluations now check the recorded PortalScope version before
   saving a baseline or launching a repeat. Even a patch version change

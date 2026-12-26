@@ -39,6 +39,12 @@ The starter cannot serve as that baseline. Follow this sequence in
 one workspace. The setup below defines `ps_work` as shorthand for
 `portalscope workspace --workspace "$WORKSPACE"` with the relevant grants.
 
+For generated questions, **In plain language** shows the table and field
+names inline. Expand **Original prompt and fields** to check the stored
+wording and data separately. Custom wording stays literal. In the CLI
+inspect `workspace show QUESTION_SET_ID` for the same sentence and fields.
+A display summary never changes the agent request or the answer key.
+
 1. **Before editing**, scan the site. Inspect a finding, then choose
    **Test with an agent**. Prepare and verify questions that depend on the
    affected data. In the CLI use `workspace scan`, `workspace questions`
@@ -954,8 +960,8 @@ separately from matched changes.
 For a finished multi-method minimum or maximum test with target tracking,
 open a single run and select an attempt. **Evidence and answer** shows
 each grade separately from the strongest recorded observation. The count
-belongs to the first confirmed preview with that status. Expand **Question
-and source fields** to inspect the prompt. In full CLI output, match
+belongs to the first confirmed preview with that status. Expand **Original
+prompt and fields** to inspect the prompt. In full CLI output, match
 `data.run.targetVisibility.trials` by question, method and attempt.
 Use the confirmed call number to check that journey's coverage or the
 matching MCP visibility page. An unmeasured call remains unknown.
@@ -1218,8 +1224,14 @@ ps_work variation "$FIRST_REPEAT" "$SECOND_REPEAT" --save
 ps_work saved-report "$REPORT" --format html --out variation.html
 ```
 
-Repeat numbers follow argument order in the CLI and list order in the
-Observatory. Keep this mapping private. The report uses ordinals and
+The Observatory numbers finished repeats in the current history, oldest
+first. Removing a run can change these positions. **Name this repeat**
+on a result adds a private label. The CLI equivalent is
+`ps_work edit RUN_ID --label "Original homepage"`. Use the full run ID
+for automation. In a variation comparison, **Selection 1** means the
+first selected repeat, even if you skipped earlier runs. The portable
+report numbers these selections in CLI argument order or the order in
+the form. Keep this mapping private. The report uses ordinals and
 aggregate counts. It remains readable after retirement. If the evidence
 or history changes after a browser preview, compare again before saving.
 
@@ -1294,13 +1306,22 @@ establish cause or statistical significance. Regression limits stay fixed.
 
 ### Create a decision report
 
-Open **Evaluations → Review → Create decision report**. Choose the
+From a finished repeat choose **Use this repeat as edited** or select
+**Use as edited** in the evaluation history. This selects only that run.
+To start without any roles, open **Evaluations → Review → Create decision
+report**. Check the run order above the form before previewing. Choose the
 change category, designate one edited repeat and optionally mark up to
 three controls. Use the same ordering and restoration checks as
 [Compare a portal change](#compare-a-portal-change). Choose limits
 before looking at scores. The form starts at 100% matched coverage
 and zero losses. These are editable report settings. They do not
 change any automated check.
+
+Follow **Continue from this sample** on a check or a rescan that reused
+its sample. From the evaluation, open the source check, questions, fixed
+baseline or saved reports. Inside a saved decision, role links return to
+the corresponding results when they are still available. Private links
+and labels stay in the workspace.
 
 In these examples `ps_work` means `portalscope workspace --workspace
 "$WORKSPACE"`. Use `ps_work evaluations --compact` to find the repeat

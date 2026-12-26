@@ -1,5 +1,106 @@
 "use strict";
 // The server reconstructs the locked trial. The browser only returns the reviewed receipt.
+// Navigation always follows stored references. A shared URL or name is
+// insufficient to identify which check, question revision or repeat was used.
+function publisherPath(setId,evaluation,trial,report=false){
+  const set=byId(setId), origin=set?.settings.originRun;
+  const step=(name,href,value)=>href?html`<a href="#${href}"><small>${name}</small>${value}</a>`:
+    html`<span><small>${name}</small>${value}</span>`;
+  const run=(name,id)=>{
+    const row=byId(id);
+    return row?.state==="finished"?step(name,"run/"+id,row.label||short(id)):step(name,"","Unavailable");
+  };
+  if(!origin&&!evaluation&&!trial)return "";
+  return html`<div class="publisher-path" role="group" aria-label="Related work">
+    ${origin?run("Source check",origin):""}
+    ${trial||evaluation?run("Question set",setId):""}
+    ${evaluation?step("Evaluation","evaluations/"+evaluation.id,evaluation.name):
+      trial?.evaluationRun?step("Evaluation","","Retired or unavailable"):""}
+    ${evaluation&&(!trial||report)?run("Baseline",evaluation.baseline):""}
+    ${trial?.evaluationRun&&trial.state==="finished"?step("This result","",repeatName(trial)+" · "+short(trial.id)):""}
+  </div>`;
+}
+function relatedWork(row){
+  const scan=row.kind==="check", ids=new Set([row.id]);
+  // Only an explicit sample reuse links rescans. Never follow an arbitrary comparison.
+  let parent=row;
+  while(scan&&parent?.settings.reuse&&parent.settings.baseline&&!ids.has(parent.settings.baseline)){
+    parent=byId(parent.settings.baseline);
+    if(parent?.kind!=="check"||parent.state!=="finished")break;
+    ids.add(parent.id);
+  }
+  const sets=scan?sorted().filter(r=>r.kind==="questions"&&r.state==="finished"&&ids.has(r.settings.originRun)):[row];
+  const sources=new Set(sets.map(r=>r.id));
+  const evaluations=(index.evaluations||[]).filter(e=>sources.has(e.source));
+  if(!evaluations.length&&(!scan||!sets.length))return "";
+  return html`<div class="related-work">
+    <b>${scan?"Continue from this sample":"Continue testing"}</b>
+    ${evaluations.map(e=>html`<a href="#evaluations/${e.id}">${e.name} →</a>`)}
+    ${scan?html`<details><summary>Question sets (${sets.length})</summary>
+      ${sets.map(s=>html`<p><a href="#run/${s.id}">${s.label||"Review questions"} · ${short(s.id)}</a>
+        · ${s.questionCount} questions · ${date(s.started)}</p>`)}
+    </details>`:""}
+  </div>`;
+}
+// Position in the retained history, independent of pinning or filters.
+// IDs, never ordinals, are used for selection and persistence.
+function finishedRepeats(id){
+  return index.runs.filter(r=>r.evaluationRun===id&&r.state==="finished")
+    .sort((a,b)=>a.started.localeCompare(b.started)||a.id.localeCompare(b.id));
+}
+function repeatName(r,history=finishedRepeats(r.evaluationRun)){
+  const position=history.findIndex(row=>row.id===r.id);
+  return "Repeat"+(position<0?"":" "+(position+1))+(r.label?" · "+r.label:"");
+}
+function reportEvaluation(report){
+  if(!report||!index.evaluations||!["Decision report","Repeat difference","Repeat variation","Controlled comparison","Regression check"].includes(report.title))return;
+  const [baseline,...repeats]=report.sources||[];
+  if(!repeats.length)return;
+  if(report.check)return index.evaluations.find(e=>e.id===report.check.evaluation&&e.baseline===baseline);
+  // If a baseline is later reused, a surviving repeat must still prove membership.
+  const surviving=repeats.map(byId).filter(Boolean);
+  return surviving.length?index.evaluations.find(e=>e.baseline===baseline&&
+    surviving.every(row=>row.evaluationRun===e.id)):undefined;
+}
+function evaluationReports(e){
+  if(!e)return "";
+  const reports=index.reports.filter(r=>reportEvaluation(r)===e).reverse();
+  return reports.length?html`<details class="linked-reports"><summary>Saved reports for this evaluation (${reports.length})</summary>
+    ${reports.map(r=>html`<p><a href="#reports/${r.id}">${r.title} · ${r.created} · ${short(r.id)} →</a></p>`)}
+  </details>`:"";
+}
+function sourceName(report,i){
+  if(!i)return "Baseline";
+  if(report.title==="Regression check")return "Repeat";
+  return "Selection "+i;
+}
+// Use the exact sequence already printed in the saved snapshot. Never infer
+// role labels from current timing, user labels or scores. Unknown formats
+// retain their generic source positions.
+function snapshotRoles(report,markdown){
+  if(!["Decision report","Controlled comparison"].includes(report.title))return [];
+  const lines=markdown.split(/\r?\n/).filter(s=>s.startsWith("Run order · "));
+  const n=report.sources.length;
+  if(lines.length!==1||n<2||n>5)return [];
+  for(let edit=1;edit<n;edit++){
+    const roles=report.sources.map((_,i)=>!i?"Baseline":i===edit?"Edited":
+      i<edit?"Control "+i:"Restored "+(i-edit));
+    if(lines[0]==="Run order · "+roles.join(" → "))return roles;
+  }
+  return [];
+}
+function reportPath(id,markdown){
+  const report=index.reports.find(r=>r.id===id), e=reportEvaluation(report);
+  if(!e)return report?.missingSources?.length?html`<p class="note">Some sources are unavailable. This saved copy is unchanged.</p>`:"";
+  const roles=snapshotRoles(report,markdown);
+  return html`${publisherPath(e.source,e,null,true)}
+    <div class="row report-chain">${report.sources.slice(1).map((key,i)=>{
+      const row=byId(key), role=roles[i+1]||sourceName(report,i+1);
+      return row?html`<a href="#${runPath(row)}">${role} · ${row.label?row.label+" · ":""}${short(key)} ↗</a>`:
+        html`<span>${role} unavailable</span>`;
+    })}</div><p class="note">Workspace links stay out of the download.</p>`;
+}
+
 function evaluationLibrary(){
   const entries=index.evaluations, tests=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&!r.needsNewBaseline&&
     byId(r.settings.source)?.state==="finished"&&!entries.some(e=>e.baseline===r.id));
@@ -77,7 +178,9 @@ function nameEvaluation(r){
 }
 
 function repeatHistory(runs){
-  return html`${runs.length?runs.map(r=>html`<div class="eval-row"><div><a href="#${runPath(r)}">${short(r.id)} · ${date(r.started)}</a>
+  return html`${runs.length?runs.map(r=>html`<div class="eval-row"><div><a href="#${runPath(r)}">${repeatName(r)}</a>
+          <p class="note">${date(r.started)} · ${short(r.id)}</p>
+          ${r.state==="finished"?html`<a href="#decision/${r.evaluationRun}/${r.id}" aria-label="Use as edited · ${repeatName(r)} · ${short(r.id)}">Use as edited →</a>`:""}
           <p>${runStatus(r)} · ${coverage(r)}</p><div data-decisions="${r.id}">${decisionLinks(r.id)}</div></div>
           <a class="btn" href="#${runPath(r)}">${r.state==="finished"?"Compare":"Inspect"} →</a></div>`):
           html`<p class="sub">No repeats yet. Finished runs open alongside the original baseline.</p>`}`;
@@ -86,12 +189,15 @@ function refreshRepeats(my){
   const history=$("#repeat-history"), id=history.dataset.evaluation;
   if(!index.evaluations.some(e=>e.id===id)){
     say("This evaluation was retired. Saved reports remain available.");
+    $("#evaluation-reports").replaceChildren();
+    history.replaceChildren();
     $("#eval-preview").replaceChildren();$("#check-repeat").replaceChildren();
     $("#retire-eval").disabled=true;
     return;
   }
   const runs=sorted().filter(r=>r.evaluationRun===id), finished=runs.filter(r=>r.state==="finished");
   put(history,repeatHistory(runs));
+  put($("#evaluation-reports"),evaluationReports(index.evaluations.find(e=>e.id===id)));
   const select=$("#reg-repeat");
   if(select){
     if(document.activeElement===select){
@@ -121,6 +227,8 @@ async function evaluationPage(id,my,selectedRun){
   put(page,html`<a href="#evaluations">← Evaluations</a>
     <div class="row"><h1 class="wrap">${item.name}</h1><button class="link right" id="retire-eval">Retire evaluation</button></div>
     <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">Review repeat ↓</button></div>
+    ${publisherPath(item.source,item)}
+    <div id="evaluation-reports">${evaluationReports(item)}</div>
     <div class="row sub"><a class="btn" href="#variation/${id}">Measure repeat variation →</a>
       <a class="btn" href="#intervention/${id}">Compare a portal change →</a>
       <a class="btn" href="#decision/${id}">Create decision report →</a>
@@ -226,7 +334,7 @@ async function evaluationPage(id,my,selectedRun){
 
 function repeatLabel(r){
   const count=savedDecisions(r.id).length;
-  return short(r.id)+" · "+date(r.started)+" · "+count+" saved check"+(count===1?"":"s");
+  return repeatName(r)+" · "+short(r.id)+" · "+date(r.started)+" · "+count+" saved check"+(count===1?"":"s");
 }
 function repeatOptions(runs){
   return runs.map(r=>html`<option value="${r.id}">${repeatLabel(r)}</option>`);
@@ -396,7 +504,10 @@ async function performancePage(id,my,scan){
     try{
       const d=await api("performance",args);
       if(!current())return;
-      put(result,performanceResults(d));
+      // The performance projection omits custom wording provenance.
+      const source=await api("read",{id:entry.source}).catch(()=>null);
+      if(!current())return;
+      put(result,performanceResults(d,source?.run?.view?.questions||[]));
       $("#perf-evidence").onclick=()=>{fitDraft={id:d.origin,repeat:d.scan,profile:args.profile}};
       on($("#perf-save"),async()=>{
         const save=$("#perf-save");save.disabled=true;
@@ -408,7 +519,14 @@ async function performancePage(id,my,scan){
     }catch(e){if(current())put(result,html`<p class="warn" role="alert">${e.message}</p>`)}
   });
 }
-function performanceResults(d){
+function performanceResults(d,questions){
+  const prompts=new Map(questions.map(q=>[q.id,q]));
+  const displayPrompt=q=>{
+    const saved=prompts.get(q.question);
+    const same=saved&&saved.template===q.template&&saved.sentence===q.sentence&&
+      JSON.stringify(saved.fields)===JSON.stringify(q.fields);
+    return questionLine({...q,custom:!same||saved.custom||saved.grading});
+  };
   const f=d.fit, prior=f.comparison;
   const state={supported:"Match",contradicted:"Conflict",unknown:"Unknown"};
   function observation(item){
@@ -457,7 +575,7 @@ function performanceResults(d){
       <div class="fit-body"><p class="mono wrap">${r.dataset} · ${r.resource}</p>
         ${r.conditions.map(c=>html`<p class="wrap">${c.label} · ${c.requested} · ${c.before?state[c.before.state]+" → ":""}${state[c.state]}</p>`)}
         ${r.questions.map(q=>html`<div class="fit-evidence"><b class="wrap">${label(q.template)}</b>
-          <div class="wrap">${q.sentence}
+          <div class="wrap">${displayPrompt(q)}
             ${Object.entries(q.fields).filter(([key])=>!["dataset","dataset_id","table","table_id"].includes(key))
               .map(([key,value])=>html`<p class="note wrap">${label(key.replaceAll("_"," "))} · ${value}</p>`)}
           </div>
@@ -467,36 +585,63 @@ function performanceResults(d){
 }
 
 // The three offline views share run selection, stale preview handling and saving.
-function variationPage(id,my,action){
+function roleOrderIssue(rows,roles){
+  const edited=rows.findIndex(r=>roles.get(r.id)==="edited");
+  if(edited<0)return "";
+  const selected=rows.filter(r=>roles.get(r.id));
+  if(selected.some((r,i)=>i&&Date.parse(r.started)===Date.parse(selected[i-1].started)))
+    return "Selected repeats started in the same second. Leave out the tied run or collect a new repeat.";
+  for(const [i,r] of rows.entries()){
+    const role=roles.get(r.id);
+    if(role==="control"&&i>edited)return "Repeat "+(i+1)+" came after the edit. Choose restored only if you verified restoration, or leave it out.";
+    if(role==="restored"&&i<edited)return "Repeat "+(i+1)+" came before the edit. Choose a control if unchanged, or leave it out.";
+  }
+  return "";
+}
+function roleSequence(rows,roles){
+  const labels={edited:"Edited",control:"Before edit",restored:"Restored"};
+  return html`<span>Baseline</span>${rows.flatMap((r,i)=>{
+    const role=roles.get(r.id);
+    return role?[html`<span class="${role}">Repeat ${i+1} · ${labels[role]} · ${short(r.id)}</span>`]:[];
+  })}`;
+}
+function variationPage(id,my,action,target){
   const decision=action==="decision", controlled=action!=="variation";
   const item=index.evaluations.find(e=>e.id===id);
   if(!item){evaluationLibrary();say("Choose an active evaluation.");return}
   const base=byId(item.baseline);
-  const finished=index.runs.filter(r=>r.evaluationRun===id&&r.state==="finished")
-    .sort((a,b)=>a.started.localeCompare(b.started)||a.id.localeCompare(b.id));
+  const finished=finishedRepeats(id);
+  // Only the explicit "Use as edited" link carries a target, never a score or the latest run.
+  const picked=decision&&target&&finished.find(r=>r.id===target);
   put(page,html`<a href="#evaluations/${id}">← Evaluation</a>
     <h1>${decision?"Create decision report":controlled?"Compare a portal change":"Measure repeat variation"}</h1>
     <div class="row"><h2 class="wrap">${item.name}</h2><span class="tag wrap">${base.settings.model}</span>
       <a href="#run/${base.id}">Fixed baseline ${short(base.id)} ↗</a></div>
+    ${publisherPath(item.source,item)}
+    ${controlled?html`<div class="role-review">
+      <div><b>Run order</b><p class="note">Your selection · oldest first</p></div>
+      <div id="role-sequence" role="status"><span>Baseline</span></div></div>`:""}
     <div class="variation-layout space">
       <form class="panel pad" id="variation-form">
         ${controlled?html`<h2>Assign run roles</h2>
-          <p class="sub">Choose one edited run and ${decision?"up to three optional":"one to three"} controls. Only mark a later run as restored if you undid the change first.</p>
+          <p class="sub">Choose the repeat that tested your change. ${decision?"Add up to three controls if available.":"Add one to three controls."} Use an earlier unchanged run or a later run after verified restoration.</p>
           <label class="role-field">Portal change
             <select id="change-kind" required><option value="">Choose a change…</option>
               ${Object.entries(index.changes).map(([key,label])=>html`<option value="${key}">${label}</option>`)}
             </select>
           </label>`:html`<h2>Unchanged repeats</h2>
-        <p class="sub">Choose one to four finished repeats where you made no edits. Leave out runs testing a change. Selected runs are numbered in list order.</p>`}
-        <p class="note">History includes every finished repeat. Compatibility is checked when you compare.</p>
+        <p class="sub">Choose one to four finished repeats where you made no edits. Leave out runs testing a change. Results use selection order. Match each selection by its run ID.</p>`}
+        <p class="note">Numbers reflect the finished runs still in history. Use “Name this repeat” on a result to label it here.</p>
+        ${decision&&target?picked?html`<p class="callout wrap" id="target-notice">${repeatName(picked,finished)} · ${short(picked.id)} selected as edited. Confirm the role before previewing.</p>`:
+          html`<p class="callout warn">That repeat is unavailable for this evaluation. Choose the edited run below.</p>`:""}
         ${finished.length>=(action==="intervention"?2:1)?html`<fieldset><legend class="cap">Finished runs · oldest first</legend>
-          ${finished.map(r=>controlled?html`<label class="role-field">
-            <span>${date(r.started)}<small class="mono">${r.id}</small></span>
-            <select data-run="${r.id}">
+          ${finished.map(r=>controlled?html`<label class="role-field repeat-pick">
+            <span><b>${repeatName(r,finished)}</b><small>${date(r.started)} · ${short(r.id)}</small></span>
+            <select data-run="${r.id}" title="Run ${r.id}">
               <option value="">Leave out</option><option value="control">Control before edit</option>
-              <option value="edited">Edited</option><option value="restored">Restored after edit</option>
+              <option value="edited" ${r.id===picked?.id?"selected":""}>Edited</option><option value="restored">Restored after edit</option>
             </select></label>`:html`<label><input type="checkbox" value="${r.id}">
-            <span>${date(r.started)}<small class="mono">${r.id}</small></span></label>`)}
+            <span class="wrap">${repeatName(r,finished)}<small>${date(r.started)} · ${short(r.id)}</small></span></label>`)}
           </fieldset>
           ${decision?html`<h3>Limits per method</h3>
             <div class="decision-limits">
@@ -537,13 +682,20 @@ function variationPage(id,my,action){
     revision++;
     if(!showingHint){hint();showingHint=true}
     if(controlled){
+      const choices=new Map(Array.from(controls.querySelectorAll("[data-run]"),el=>{
+        el.closest("label").dataset.role=el.value;
+        return [el.dataset.run,el.value];
+      }));
+      if($("#target-notice"))$("#target-notice").hidden=choices.get(picked.id)!=="edited";
+      put($("#role-sequence"),roleSequence(finished,choices));
       const edits=roles("edited").length, n=roles("control").length+roles("restored").length;
       const issue=!$("#change-kind").value?"Choose a portal change.":
         edits!==1?"Assign exactly one edited run.":
         n>3?"Choose at most three controls.":
         !decision&&!n?"Choose at least one control.":
         decision&&!$("#decision-min").validity.valid?"Enter coverage as a whole percentage from 1 to 100%.":
-        decision&&!$("#decision-max").validity.valid?"Enter a whole number of losses from 0 to 45.":"";
+        decision&&!$("#decision-max").validity.valid?"Enter a whole number of losses from 0 to 45.":
+        roleOrderIssue(finished,choices);
       button.disabled=!!issue;
       const status=$("#variation-count"), message=issue||("Edited 1 / 1 · Controls "+n+" / 3");
       if(status.textContent!==message)status.textContent=message;
@@ -553,6 +705,15 @@ function variationPage(id,my,action){
     button.disabled=!n||n>4;
     $("#variation-count").textContent=n>4?"Choose at most four repeats.":n+" selected · "+finished.length+" finished";
   };
+  if(controlled){
+    controls.onchange();
+    if(picked){
+      const targetSelect=Array.from(controls.querySelectorAll("[data-run]")).find(el=>el.dataset.run===picked.id);
+      // Bring a later target into the history viewport without scrolling the page.
+      const list=targetSelect.closest("fieldset");
+      list.scrollTop=Math.max(0,targetSelect.getBoundingClientRect().top-list.getBoundingClientRect().top-85);
+    }
+  }
   if(decision){
     for(const input of controls.querySelectorAll("input[type=number]"))input.oninput=controls.onchange;
   }
@@ -641,7 +802,7 @@ function variationResults(d){
       ${m.switched!=null?html`<p class="${m.contrast?"sub":"variation-focus"}"><b>${m.switched} of ${m.common}</b> shared attempts changed correctness at least once.</p>`:""}
       <div class="scroll sub" tabindex="0" role="region" aria-label="${m.method} results"><table role="table">
         <thead role="rowgroup"><tr role="row"><th role="columnheader">Run</th><th role="columnheader">Correct / planned</th><th role="columnheader">Missing¹</th><th role="columnheader">Correct / shared</th><th role="columnheader">Gained</th><th role="columnheader">Lost</th></tr></thead>
-        <tbody role="rowgroup">${m.runs.map((r,i)=>html`<tr role="row"><td role="cell"><a href="#run/${keys[i]}${i?"/"+d.baseline:""}">${d.roles?d.roles[i]:i?"Repeat "+i:"Baseline"} · ${short(keys[i])} ↗</a>
+        <tbody role="rowgroup">${m.runs.map((r,i)=>html`<tr role="row"><td role="cell"><a href="#run/${keys[i]}${i?"/"+d.baseline:""}">${d.roles?d.roles[i]:i?"Selection "+i:"Baseline"} · ${short(keys[i])} ↗</a>
           ${r.net!=null?html`<br>Net ${r.net>=0?"+":""}${r.net}`:""}</td>
           <td role="cell" data-label="Correct / planned">${r.correct==null?"—":r.correct+" / "+m.planned}</td><td role="cell" data-label="Missing¹">${r.missing}</td>
           <td role="cell" data-label="Correct / shared">${r.shared_correct==null?"—":r.shared_correct+" / "+m.common}</td>

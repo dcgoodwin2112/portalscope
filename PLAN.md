@@ -1,6 +1,6 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · 25 December 2026 · [Product roadmap](ROADMAP.md)
+**AI Agent Observatory** · 26 December 2026 · [Product roadmap](ROADMAP.md)
 
 The published baseline is [0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0).
 The next proposed release is 0.12.0. Phase IDs below track development
@@ -13,6 +13,10 @@ the local 0.12.0 development build. The installed CLI and Observatory
 exercise covers first use, a changed and restored homepage, repeat
 variation, decision reports and an upgrade from 0.11.0. The exercise
 uses temporary DKAN and CKAN fixtures with scripted answers.
+
+The [guided walkthrough follow-up](phases/publisher-usability.md) covers
+readable questions, related work links and explicit run roles. The
+workspace and CLI keep the same evidence and comparison rules.
 
 Next, observe a [new publisher using the installed package](docs/first-use.md)
 before deciding what to include in the next release. Record any
