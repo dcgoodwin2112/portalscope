@@ -1,6 +1,10 @@
 # Operate PortalScope from a terminal
 
-For Codex, Claude Code and human operators · verified against PortalScope 0.10.0
+For Codex, Claude Code and human operators
+
+Try the [offline publisher example](../src/opendata_agent_check/workspace/guide.md#try-a-publisher-change-offline)
+with `portalscope workspace starter` on builds that include it. This is
+a synthetic exercise. Start a real scan only for an approved target.
 
 Use this guide to run the tool. For changes to the tool itself, read
 [AGENTS.md](../AGENTS.md). These commands work without `portalscope serve`.
@@ -36,11 +40,29 @@ Find question sets with `workspace list --kind questions --compact` and
 reports with `workspace list --kind report --compact`. Match the repeat
 and limits before exporting the selected report ID.
 
+When a publisher refers to **Q2 · Source Q9**, Q2 is the second question
+in the run. Q9 is its position in that saved question set. Match the
+question ID in `workspace show RUN_ID` with the ID in
+`workspace show QUESTION_SET_ID` using the run's `settings.source`.
+A question number alone cannot identify the same task across revisions.
+The Observatory omits the extra number when positions match or it cannot
+verify the source.
+
+Before starting a repeat, inspect `workspace evaluations --compact`.
+If `needsNewBaseline` is true, [follow the upgrade instructions](../src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade).
+Older paired results remain readable. A new baseline needs an authorized
+trial and a verified starting state for the change being tested.
+
 For a finished named repeat, use the
 [offline regression check](../src/opendata_agent_check/workspace/guide.md#check-a-named-repeat-for-regressions)
 with the owner's coverage and loss limits. Use the repeat run ID.
 `--save` records a snapshot. Inspect `data.decision` even on exit 0.
 Only add `--gate` when a nonpassing decision should stop automation.
+
+For a declared edit, [create a decision report](../src/opendata_agent_check/workspace/guide.md#create-a-decision-report)
+with `workspace decision` and the same limits. Use only operator-identified
+controls. Read `data.gate.decision` separately from each method's evidence.
+A successful report command can describe a regression.
 
 Example instruction for a fresh session in this checkout:
 

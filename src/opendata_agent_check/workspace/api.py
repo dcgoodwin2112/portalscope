@@ -7,6 +7,7 @@ import time
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
 from . import evaluations, profiles, regression, selection, source_tools
+from .starter import starter
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
 
@@ -83,12 +84,13 @@ def public(record):
 class Actions:
     def __init__(self, workspace):
         self.w = workspace
-        self.actions = dict(sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
+        self.actions = dict(starter=starter, sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
                             paymentStudy=partial(payment_live.study, workspace),
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
-                            regression=self.regression, suitability=self.suitability,
+                            regression=self.regression, variation=self.variation, intervention=self._web_intervention,
+                            decision=self._web_decision, suitability=self.suitability,
                             performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
@@ -176,10 +178,22 @@ class Actions:
         return {"checks": results}
 
     def index(self):
+        from .intervention import CHANGES
         with self.w.lock:
             draft = self.w.draft
             building = dict(id=draft.id, source=draft.source) if draft and draft.id == self.w.active else None
             named = evaluations.listing(self.w)
+            runs = [header(row) for row in self.w.records.values()]
+            # Never echo version strings from saved artifacts. The server repeats
+            # this compatibility check on save, preview and launch.
+            older = {r["id"] for r in runs if r["kind"] == "agent" and r["state"] == "finished"
+                     and evaluations.needs_new_baseline(self.w, r["id"])}
+            for r in runs:
+                if r["id"] in older:
+                    r["needsNewBaseline"] = True
+            for e in named:
+                if e["baseline"] in older:
+                    e["needsNewBaseline"] = True
             active = {e["id"]: e["baseline"] for e in named}
             library = []
             for record in self.w.reports.values():
@@ -191,8 +205,8 @@ class Actions:
                         discovery=discovery.capabilities(self.w), models=self.w.models, sites=list(map(str, self.w.sites)),
                         mcp=[grant.describe() for grant in self.w.mcp.values()],
                         active=None if building else self.w.active, building=building,
-                        evaluations=named, specialists=SPECIALISTS,
-                        runs=[header(row) for row in self.w.records.values()],
+                        evaluations=named, specialists=SPECIALISTS, changes=CHANGES,
+                        runs=runs,
                         reports=library)
 
     def read(self, id, baseline="", cursor=None, models=False):
@@ -376,6 +390,54 @@ class Actions:
             if persist:
                 sources = [result[k] for k in ("origin","source","baseline","scan","repeat")]
                 result["report_id"] = self._snapshot(performance.lines(result), sources)
+            return result
+
+    def _web_decision(self, edited, controls, restored, change, min_coverage, max_losses, persist=False, expected=None):
+        if expected is None and persist:
+            raise Problem("Preview the decision report before saving.")
+        return self.decision(edited, controls, restored, change, min_coverage, max_losses, persist, expected)
+
+    def decision(self, edited, controls, restored, change, min_coverage, max_losses, persist=False, expected=None):
+        from . import decision
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the decision report.")
+        with self.w.lock:
+            result = decision.assess(self.w, edited, controls, restored, change, min_coverage, max_losses)
+            if expected is not None and result["fingerprint"] != expected:
+                raise Problem("Limits, history or evidence changed. Preview the report again.")
+            if persist:
+                sources = [result["baseline"], *result["repeats"]]
+                result["report_id"] = self._snapshot(decision.lines(result), sources)
+            return result
+
+    def _web_intervention(self, edited, controls, restored, change, persist=False, expected=None):
+        if persist and expected is None:
+            raise Problem("Preview the controlled comparison before saving.")
+        return self.intervention(edited, controls, restored, change, persist, expected)
+
+    def intervention(self, edited, controls, restored, change, persist=False, expected=None):
+        from . import intervention
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the comparison.")
+        with self.w.lock:
+            result = intervention.assess(self.w, edited, controls, restored, change)
+            if expected is not None and result["fingerprint"] != expected:
+                raise Problem("Repeat history or evidence changed. Compare the saved runs again.")
+            if persist:
+                sources = [result["baseline"], *result["repeats"]]
+                result["report_id"] = self._snapshot(intervention.lines(result), sources)
+            return result
+
+    def variation(self, repeats, persist=False, expected=None):
+        from . import variation
+        if type(persist) is not bool:
+            raise Problem("Choose whether to save the repeat comparison.")
+        with self.w.lock:
+            result = variation.assess(self.w, repeats)
+            if expected is not None and expected != result["fingerprint"]:
+                raise Problem("Repeat history or evidence changed. Compare the saved runs again.")
+            if persist:
+                result["report_id"] = self._snapshot(variation.lines(result), [result["baseline"], *repeats])
             return result
 
     def regression(self, id, min_coverage, max_losses, persist=False):

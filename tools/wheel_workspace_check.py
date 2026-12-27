@@ -26,6 +26,15 @@ def exercise(binary, platform):
             return data["data"]
 
         assert "workspace capabilities" in call("guide")["content"]
+        before = call("starter", "--stage", "before")
+        starter = call("starter")
+        assert starter["synthetic"] and starter["before"] == before["before"]
+        assert starter["before"]["status"] == "fail" and starter["after"]["status"] == "pass"
+        assert starter["before"]["count"] == starter["after"]["count"] == 3
+        example = folder / "synthetic.html"
+        assert call("starter", "--format", "html", "--out", str(example))["written"]
+        assert "No AI model ran" in example.read_text(encoding="utf-8")
+        assert not (folder / "store").exists()
         payments = call("payments", "--site", platform, "--ledger", "alder", "--model", "oss")
         assert payments["planned"] == 4 and len(payments["trials"]) == 16
         origin = {"dkan":"https://oac-dkan.ddev.site", "ckan":"https://localhost:8443"}[platform]
@@ -81,6 +90,7 @@ def exercise(binary, platform):
             assert compact["failedChecks"] == compact["checks"]["fail"]
             baseline = result["steps"][-1]["id"]
             named = call("save-evaluation", baseline, "Fixture evaluation")["id"]
+            time.sleep(1.05)  # Ensure disjoint starts and finishes at second precision.
             plan = call("evaluate", named, "--local", url, "--dry-run")
             result_named = call("evaluate", named, "--request-id", plan["request_id"],
                                 "--approve", plan["approval"], "--local", url, "--compact")
@@ -95,6 +105,25 @@ def exercise(binary, platform):
             checks = call("evaluations", "--compact")["reports"]
             assert checks == call("list", "--kind", "report", "--compact")["reports"]
             assert checks[0]["check"]["repeat"] == repeated and checks[0]["check"]["platform"] == platform.upper()
+            difference = call("variation", repeated, "--save")
+            assert difference["platform"] == platform.upper() and difference["finished"] == 1
+            assert [(m["planned"], m["common"], m["switched"]) for m in difference["methods"]] == [(2, 2, 0)] * 2
+            summary = call("saved-report", difference["report_id"], "--format", "html")["content"]
+            assert "Repeat difference" in summary and baseline not in summary and repeated not in summary
+            time.sleep(1.05)
+            again = call("evaluate", named, "--local", url, "--dry-run")
+            edited = call("evaluate", named, "--request-id", again["request_id"],
+                          "--approve", again["approval"], "--local", url, "--compact")["id"]
+            controlled = call("intervention", edited, "--control", repeated, "--change", "other", "--save")
+            assert controlled["roles"] == ["Baseline", "Control 1", "Edited"]
+            assert all(m["contrast"]["larger"] is None for m in controlled["methods"])
+            assert "Controlled comparison" in call("saved-report", controlled["report_id"])["content"]
+            decision = call("decision", edited, "--control", repeated, "--change", "other",
+                            "--min-coverage", "100", "--max-losses", "0", "--save")
+            assert decision["gate"]["decision"] == "within-limits"
+            assert [m["evidence"] for m in decision["methods"]] == ["single", "single"]
+            exported = call("saved-report", decision["report_id"], "--format", "html")["content"]
+            assert "Decision report" in exported and "One control" in exported and edited not in exported
             preset = call("save-profile", "Portable CSV", "--format", "csv", "--access", "api")
             fit = call("suitability", first, "--format", "csv", "--access", "api", "--save")
             assert fit["checked"] and fit["report_id"] and sum(fit["counts"].values()) == fit["checked"]

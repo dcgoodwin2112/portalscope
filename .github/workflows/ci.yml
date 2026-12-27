@@ -92,3 +92,5 @@ jobs:
         run: bash tools/validation_check.sh /tmp/bare/bin
       - name: Headless studies and worker attachment with the installed wheel
         run: python tools/wheel_workspace_check.py /tmp/bare/bin
+      - name: Publisher retest and decision reports on both disposable portals
+        run: python tools/wheel_publisher_check.py /tmp/bare/bin

@@ -53,7 +53,9 @@ log = [json.loads(line) for line in open(out + "/requests.jsonl")]
 assert not [entry for entry in log if entry["purpose"] == "model"], "a scripted run wrote a request to a model"
 assert "a **scripted** stand-in for a model" in open(out + "/report.md").read()
 PY
-  (cd "$work" && "$bin/portalscope" compare "$work/$1-tasks" "$work/$1-tasks" | grep -q "Task results, correct of the question-and-attempt pairs both runs completed") \
+  # Read the complete comparison so grep cannot close the pipe while the CLI is writing.
+  (cd "$work" && "$bin/portalscope" compare "$work/$1-tasks" "$work/$1-tasks" > "$1-comparison.txt")
+  grep -q "Task results, correct of the question-and-attempt pairs both runs completed" "$work/$1-comparison.txt" \
     || { echo "$1: compare did not set the task run beside itself" >&2; exit 1; }
   (cd "$work" && "$bin/portalscope" check "$base/" --allow-private --interval 0 --mcp "$base/mcp" --profile "$2" --out "$1-checks" >/dev/null)
   (cd "$work" && "$bin/portalscope" observe --checks "$1-checks" --tasks "$1-tasks" --out "$1.html" >/dev/null)

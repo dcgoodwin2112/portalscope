@@ -3,8 +3,71 @@
 Run `portalscope --version` and `portalscope workspace capabilities`.
 These instructions accompany the installed command. Use macOS or Linux
 and a private workspace directory owned by you (0700). The default is
-`~/.portalscope/runs`. Each foreground command opens the same store and
-waits for completion. No browser, access code or service is required.
+`~/.portalscope/runs`. Foreground jobs open the same store and
+wait for completion. No browser, access code or service is required.
+
+## Try a publisher change offline
+
+From an installation that includes `starter`, run the following commands
+outside the checkout. No running workspace or grants are needed.
+
+```sh
+portalscope workspace starter --stage before
+portalscope workspace starter
+portalscope workspace starter --format html --out synthetic.html
+```
+
+The first command checks a synthetic DKAN homepage and counts the grants
+in a fixed table. Inspect `data.before.evidence.links` and `data.change`.
+The second command simulates adding that link and repeats the same tests.
+Compare `data.before` and `data.after`. Only the discovery finding should
+change. The count script starts with the table address. It does not measure
+an agent's ability to discover the API or answer a question.
+
+Open the HTML file offline. Choose a fresh filename for each export.
+The example is stateless and separate from Runs, Reports and evaluations.
+Use `workspace example` for input templates. For the same exercise in
+Observatory, run `portalscope serve` and choose **Try the example**.
+In a populated workspace, select **Runs → Getting started** first.
+A real assessment is a separate action with its own authorization.
+
+## From a readiness finding to a decision report
+
+A readiness check shows what a portal exposes. To learn whether agent
+answers change, run a separate evaluation on an authorized portal.
+The starter cannot serve as that baseline. Follow this sequence in
+one workspace. The setup below defines `ps_work` as shorthand for
+`portalscope workspace --workspace "$WORKSPACE"` with the relevant grants.
+
+For generated questions, **In plain language** shows the table and field
+names inline. Expand **Original prompt and fields** to check the stored
+wording and data separately. Custom wording stays literal. In the CLI
+inspect `workspace show QUESTION_SET_ID` for the same sentence and fields.
+A display summary never changes the agent request or the answer key.
+
+1. **Before editing**, scan the site. Inspect a finding, then choose
+   **Test with an agent**. Prepare and verify questions that depend on the
+   affected data. In the CLI use `workspace scan`, `workspace questions`
+   and `workspace trials`. Confirm the question set, model, permissions
+   and budget before each launch. Scripted trials test the workflow.
+2. **Fix the baseline.** On the finished test choose **Save evaluation**
+   or run `workspace save-evaluation BASELINE_ID NAME`. Choose coverage
+   and loss limits in advance. Keep your run IDs and role assignments.
+3. **Measure variation.** Repeat without changes using **Evaluations →
+   Review** or `workspace evaluate EVALUATION_ID --dry-run` followed by
+   the reviewed launch. Leave a full second between runs. One control
+   shows a difference. Two or three can show an observed range.
+4. **Test one change.** Edit in your CMS, confirm the change is visible,
+   rerun the readiness check on the same sample and repeat the named
+   evaluation. If you restore the original state, verify it before
+   collecting a restored control. Leave uncertain controls out.
+5. **Interpret and export.** Choose **Create decision report** or run
+   `workspace decision` with the edited repeat ID, category and limits.
+   The regression check uses only the baseline and edited run. The
+   control comparison requires shared evidence across all selected
+   runs. See **Named evaluations** and **Create a decision report**
+   below for commands. A visible link alone cannot establish better
+   agent answers.
 
 ## Optional project skill
 
@@ -331,13 +394,20 @@ verification object. Use `watch RUN` to follow an active run and
 
 ### Find a saved decision without running a trial
 
+Use `list --kind report --compact` to see **all** saved reports. Look
+for the title `Decision report` and match the ordered `sources` to your
+run IDs. Open the snapshot to confirm the change category, controls and
+limits. Only the separate `Regression check` snapshots carry `check`
+metadata in the index. The `evaluations` command lists those checks
+for active evaluations only.
+
 ```sh
 ps_work evaluations --compact
 ps_work list --kind report --compact
 ps_work saved-report "$REPORT" --format html --out decision.html
 ```
 
-For each matching report, inspect `check.evaluation`, `check.baseline`,
+For each matching regression check, inspect `check.evaluation`, `check.baseline`,
 `check.repeat`, `check.platform`, `check.runner`, `check.decision`,
 `check.min_coverage` and `check.max_losses`. Match the exact pair and
 limits. Set REPORT to the **report ID** (`data.reports[].id`).
@@ -890,8 +960,8 @@ separately from matched changes.
 For a finished multi-method minimum or maximum test with target tracking,
 open a single run and select an attempt. **Evidence and answer** shows
 each grade separately from the strongest recorded observation. The count
-belongs to the first confirmed preview with that status. Expand **Question
-and source fields** to inspect the prompt. In full CLI output, match
+belongs to the first confirmed preview with that status. Expand **Original
+prompt and fields** to inspect the prompt. In full CLI output, match
 `data.run.targetVisibility.trials` by question, method and attempt.
 Use the confirmed call number to check that journey's coverage or the
 matching MCP visibility page. An unmeasured call remains unknown.
@@ -1109,6 +1179,202 @@ exports and portable reports. To release the baseline and question set
 without deleting any runs, use
 `ps_work retire-evaluation "$EVAL" --confirm "$EVAL"`.
 
+### Continue after a PortalScope upgrade
+
+Finish an evaluation series before upgrading, including patch releases.
+If you have already made the edit, restore and verify the original state
+before starting a new baseline to test that edit. Without a verified
+restoration, a new baseline can measure future changes only.
+
+Run `ps_work evaluations --compact` and check each entry for
+`needsNewBaseline: true`. PortalScope requires the same trial version
+for a named repeat. If the version differs or is missing, saving the old
+test as a new baseline, previewing a repeat and launching it are blocked.
+Keep the old evaluation to inspect past results. Matching historical
+runs and saved reports remain readable. Check history before retrying
+an interrupted launch across an upgrade.
+
+In **Evaluations → Review**, choose **Review saved questions**. Verify
+the selection, answers, model and permissions. Choose **No baseline**,
+run a new test and save it under a new name. In the CLI use the
+evaluation's `source` question-set ID with `workspace trials`, review
+the dry run, obtain any required consent, then use `workspace
+save-evaluation` on the finished test. This is a new run with its own
+request budget. Do not count older repeats as controls for it.
+An explicit comparison with an older test in general trial setup can
+still spend that budget. It cannot create a matched named repeat.
+
+### Measure variation without a portal edit
+
+Use **Evaluations → Review → Measure repeat variation**. Choose one to
+four finished repeats of the same evaluation that you believe ran without
+edits. Choose them before examining the outcomes. A selection is not
+proof that the content, metadata or guidance stayed fixed. Keep post-edit
+runs out of this comparison.
+
+Use `ps_work evaluations --compact` to find the repeat IDs. If none are
+finished, use [the named evaluation procedure](#named-evaluations) to
+review a new repeat before launch. With an existing private workspace
+and finished runs, these commands read stored evidence offline.
+
+```sh
+ps_work variation "$FIRST_REPEAT"
+ps_work variation "$FIRST_REPEAT" "$SECOND_REPEAT" --save
+# Set REPORT to data.report_id from the saved comparison.
+ps_work saved-report "$REPORT" --format html --out variation.html
+```
+
+The Observatory numbers finished repeats in the current history, oldest
+first. Removing a run can change these positions. **Name this repeat**
+on a result adds a private label. The CLI equivalent is
+`ps_work edit RUN_ID --label "Original homepage"`. Use the full run ID
+for automation. In a variation comparison, **Selection 1** means the
+first selected repeat, even if you skipped earlier runs. The portable
+report numbers these selections in CLI argument order or the order in
+the form. Keep this mapping private. The report uses ordinals and
+aggregate counts. It remains readable after retirement. If the evidence
+or history changes after a browser preview, compare again before saving.
+
+Each method has its own planned attempts and shared subset. Only identical
+question IDs, current reference fingerprints and attempt numbers graded
+in **all** selected runs and the fixed baseline contribute to shared
+scores. Manual questions are excluded. A completed no-answer is
+unsuccessful. Missing, limited and unverified attempts reduce coverage.
+A missing comparison appears as a dash or JSON null. A portable MCP
+record may lack the launch details needed to confirm the same program,
+even when both runs have grades.
+
+Read correct out of planned alongside correct out of shared. Each
+repeat's gains and losses are relative to the baseline. The switch count
+includes each shared attempt once if its correctness changed in any repeat.
+An equal score can hide swaps. Attempt numbers align slots. Each
+response is generated independently. Incomplete coverage is inconclusive.
+One repeat shows one difference. No amount of repetition here proves a
+cause, changes regression limits or authorizes an agent launch.
+
+### Compare a portal change
+
+In **Evaluations → Review → Compare a portal change**, choose a category
+and assign the saved repeats of one active named evaluation. Plan the
+sequence before inspecting scores. For example, to test a dataset title
+on a local copy, use the fixed baseline and follow these steps.
+
+1. Repeat with the original title. Mark this **Control before edit**.
+2. Change only the title, allow the catalog to refresh and repeat.
+   Mark this run **Edited**.
+3. Optionally restore the original title, confirm it has taken effect and
+   repeat. Mark this run **Restored after edit**. If unsure, leave it out.
+
+Use exactly one edited repeat and one to three controls in total. A
+restored run counts as a control. You can also use two pre-edit controls.
+The baseline is separate. Allow at least one full second after each run
+finishes before starting the next. Ties, overlaps and reversed roles are
+rejected. PortalScope checks the recorded order. It cannot verify which
+portal changes were made or undone.
+
+Use `ps_work evaluations --compact` to find the repeat IDs and match them
+to your records. The CLI accepts `--control` and `--restored` multiple
+times. See `ps_work intervention --help` for change categories.
+
+```sh
+ps_work intervention "$EDIT" --change title --control "$PRE" --restored "$POST"
+ps_work intervention "$EDIT" --change title --control "$PRE" --restored "$POST" --save
+# Set REPORT to the returned report_id.
+ps_work saved-report "$REPORT" --format html --out comparison.html
+```
+
+Both clients read saved evidence offline. A CLI save computes a fresh
+comparison. A browser save also checks that the preview still matches.
+Portable reports use role labels in time order and omit run IDs.
+
+Read each method separately using the shared attempts defined above.
+**Net** is correct answers gained minus correct answers lost against
+baseline. With one control, read the two signed changes side by side.
+With two or three, compare their absolute sizes. For example, an edit
+of −3 against controls of +1 and −2 is a larger **loss**. An edit of
++2 against those controls ties the largest swing. Check gains and losses
+even at zero net. The comparison also places the edited score relative
+to the lowest and highest control scores. JSON `gap` is negative below
+that interval, positive above and zero inside, including its boundaries.
+If both controls gained five answers while the edited score stayed flat,
+the edited run falls five below both despite a net of zero.
+With one control, `gap` and `larger` are null. Incomplete coverage,
+incompatible methods or identical result files make `edited_net`,
+`max_control_magnitude`, `gap` and `larger` null. Any net counts shown still describe the shared subset.
+A larger change does not
+establish cause or statistical significance. Regression limits stay fixed.
+
+### Create a decision report
+
+From a finished repeat choose **Use this repeat as edited** or select
+**Use as edited** in the evaluation history. This selects only that run.
+To start without any roles, open **Evaluations → Review → Create decision
+report**. Check the run order above the form before previewing. Choose the
+change category, designate one edited repeat and optionally mark up to
+three controls. Use the same ordering and restoration checks as
+[Compare a portal change](#compare-a-portal-change). Choose limits
+before looking at scores. The form starts at 100% matched coverage
+and zero losses. These are editable report settings. They do not
+change any automated check.
+
+Follow **Continue from this sample** on a check or a rescan that reused
+its sample. From the evaluation, open the source check, questions, fixed
+baseline or saved reports. Inside a saved decision, role links return to
+the corresponding results when they are still available. Private links
+and labels stay in the workspace.
+
+In these examples `ps_work` means `portalscope workspace --workspace
+"$WORKSPACE"`. Use `ps_work evaluations --compact` to find the repeat
+IDs for one active evaluation. The CLI requires both limits. Preview
+without controls, then include a pre-edit control and a repeat after
+restoring the original title if you have them.
+
+```sh
+ps_work decision "$EDIT" --change title --min-coverage 100 --max-losses 0
+ps_work decision "$EDIT" --change title --control "$PRE" --restored "$POST" \
+  --min-coverage 100 --max-losses 0 --save
+# Set REPORT to data.report_id from the saved result.
+ps_work saved-report "$REPORT" --format html --out decision.html
+ps_work saved-report "$REPORT" --format markdown --out decision.md
+```
+
+**Regression check** compares the baseline with the edited run only.
+Read `data.gate.decision` and `data.gate.methods`. Each method must
+meet both limits. Missing grades reduce coverage. Previously correct
+attempts with no match are listed separately. One gain and one loss
+leave the total unchanged but exceed a zero-loss limit. Exit zero means
+the report succeeded, even for a regression. Use `workspace regression
+--gate` for an automated stop.
+
+**Control evidence** describes shared attempts across the baseline and
+every selected run. A missing control grade can reduce this denominator
+while the regression check still has full coverage. Read `data.controls`
+first. Zero means variation is unassessed for the entire report. Then read
+`data.methods[].evidence` for each method. Exclusions, incomplete evidence
+and duplicate files take precedence over the control count in that order.
+
+| Evidence | What you can say |
+|---|---|
+| `unassessed` | No controls were selected. Variation remains unknown. |
+| `single` | One control provides a comparison. There is no range. |
+| `observed` | Two or three controls show an observed range. It is not a confidence interval. |
+| `incomplete` | At least one planned slot lacks a verified shared grade. |
+| `duplicate` | Identical result files may represent repeated evidence. |
+| `excluded` | There are no automatic questions or a method cannot be compared. Read its reason. |
+
+Portable MCP results may omit the launch details required to verify the
+same program, even when attempts finished. Keep that method separate.
+An edited score outside the observed range cannot establish what
+caused the difference. PortalScope cannot verify the edit, the restoration or how
+runs were chosen. Review the counts before sharing small samples.
+
+Choose **Save decision report** and find it under **Reports → Decision
+reports**. The separate regression filters cover standalone regression
+checks only. Browser saves check the preview against the current evidence.
+CLI saves compute a fresh report. Exported reports omit private run
+IDs and names. Keep the workspace JSON private. Saved copies remain
+readable after retirement.
+
 ### Check a named repeat for regressions
 
 Use a finished repeat ID from an active evaluation. In these examples
@@ -1164,7 +1430,9 @@ Repeat before attributing changes to a portal edit.
 
 In **Evaluations**, open a saved evaluation, select a finished repeat
 and use **Check limits**. **Inspect attempts** opens the same pair.
-**Save decision report** adds a snapshot to **Reports**.
+**Save regression report** adds a standalone check to **Reports**.
+To include the available control evidence, use **Create decision report**
+on the evaluation instead.
 
 ### Retest the same questions
 

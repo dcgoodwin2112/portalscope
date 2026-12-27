@@ -66,7 +66,7 @@ form($("#unlock"),async()=>{
 });
 function go(hash){if(location.hash==="#"+hash)route();else location.hash=hash}
 function sorted(){return [...index.runs].sort((a,b)=>Number(active(b))-Number(active(a)) || Number(b.pinned)-Number(a.pinned) || b.started.localeCompare(a.started))}
-function options(rows){return rows.map(r=>html`<option value="${r.id}">${r.pinned?"★ ":""}${short(r.id)} · ${display(r)} · ${typeName(r)} · ${date(r.started)}</option>`)}
+function options(rows){return rows.map(r=>html`<option value="${r.id}">${r.pinned?"★ ":""}${short(r.id)} · ${display(r)} · ${typeName(r)} · ${date(r.started)}${r.needsNewBaseline?" · Different or unknown version":""}</option>`)}
 function byId(id){return index.runs.find(r=>r.id===id)}
 function runPath(r){return "run/"+r.id+"/"+(r.settings.baseline||"")}
 function status(value){return html`<span class="${value}">${value==="pass"?"✓ ":value==="fail"?"× ":""}${label(value)}</span>`}
@@ -100,7 +100,10 @@ async function route(){
     workspaceActivity(my);
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
+    if(["variation","intervention","decision"].includes(path)){variationPage(id,my,path,base);return}
     if(path==="performance"){await performancePage(id,my,base);return}
+    if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
+    if(path==="starter"){await starterPage(id,my);return}
     if(path==="suitability"){await suitabilityPage(id,my,base);return}
     if(path==="questions"){questionLibrary();return}
     if(path==="tools"){specialistTools();return}
@@ -168,7 +171,7 @@ async function route(){
       else if(id)say("This saved report is unavailable. Choose another report.");
     }
     else if(path==="compare") compareForm();
-    else if(path==="new" || !path&&!index.runs.length){
+    else if(path==="new"){
       const copy=byId(id);
       const full=copy?.kind==="check"&&copy.state==="finished"?(await api("read",{id})).run:copy;
       if(my===epoch)setup(full,base==="select",base==="retest");
@@ -177,14 +180,14 @@ async function route(){
   }catch(e){if(my===epoch)error(e)}
 }
 function currentSection(path,id){
-  if(path==="performance")return "evaluations";
+  if(["performance","variation","intervention","decision"].includes(path))return "evaluations";
   const kind=byId(id)?.kind;
   if(["tools","discovery","guidance","evidence","impact","find-source"].includes(path)||
       (["run","new"].includes(path)&&["source","discovery","procurement"].includes(kind)))return "tools";
   if(["agent","build","grading","import","questions"].includes(path)||
       (["run","new"].includes(path)&&kind==="questions")||path==="new"&&kind==="agent")return "questions";
   if(["compare","reports","evaluations","new"].includes(path))return path;
-  return !path&&!index.runs.length?"new":"runs";
+  return path==="starter"||path==="welcome"||!path&&!index.runs.length?"welcome":"runs";
 }
 let activityTimer;
 function workspaceActivity(my){
@@ -405,7 +408,7 @@ function refreshLatest(){
 function historyPage(){
   put(page,html`<section class="skyline panel">
       ${orbit()}<div class="hero-copy"><div class="k">PortalScope &nbsp; / &nbsp; Workspace</div>
-      <h1>Observatory</h1><div id="latest-check">${latestCheck()}</div></div>
+      <h1>Observatory</h1><div id="latest-check">${latestCheck()}</div><a class="btn sub" href="#welcome">Getting started →</a></div>
     </section>
     <div class="row log-tools"><h2>Run history</h2><span id="run-count" class="mut" role="status"></span>
       <input class="right" id="search" type="search" aria-label="Filter by name, target or state" placeholder="Find a run…"><label class="sr" for="run-kind">Run type</label><select id="run-kind">
@@ -428,7 +431,7 @@ function historyRows(){
   if($("#run-count"))$("#run-count").textContent=runs.length+" of "+index.runs.length;
   put($("#run-history"),runs.length?html`<table><thead><tr><th>Run</th><th>Portal</th><th>Started</th><th>State</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>
     ${runs.map(r=>html`<tr><td><div class="run-name">${runIcon(r.kind)}<div><a href="#${runPath(r)}">${r.pinned?html`<span class="pin" aria-label="Pinned">★</span> `:""}${display(r)}</a><p class="note">${typeName(r)} · ${short(r.id)}</p>
-        ${evaluationLabel(r)?html`<p class="note">${evaluationLabel(r)}</p>`:""}${decisionLinks(r.id)}</div></div></td>
+        ${evaluationLabel(r)?html`<p class="note wrap">${evaluationLabel(r)}</p>`:""}${decisionLinks(r.id)}</div></div></td>
     <td>${["discovery","procurement"].includes(r.kind)?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
     <td>${historyOutcome(r)}${runStatus(r)}</td><td>${coverage(r)}</td><td><div class="row"><a href="#${runPath(r)}">Inspect</a>
     ${active(r)?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
@@ -522,7 +525,8 @@ function setup(copy,selecting=false,retest=false){
   put(page,html`${heading(copy?"Rerun "+short(copy.id):"New run")}
     <section class="skyline compact panel">${orbit()}<div class="hero-copy"><h1>Check a portal</h1>
       <p>Find out what agents can reach before testing how they answer.</p>
-      <a id="agent-setup" class="btn sub" href="#agent">Set up an agent test →</a></div></section>
+      <div class="row sub"><a id="agent-setup" class="btn" href="#agent">Set up an agent test →</a>
+      <a href="#starter">Try the example</a></div></div></section>
     <form id="setup" class="split setup">
       <section class="panel pad">
         <div class="row"><h2>Portal checks</h2><span class="tag on right">No model</span></div>
@@ -660,6 +664,7 @@ async function detail(id,baseline,my,failures=false){
     <div class="row scan-heading"><h1 class="wrap">${display(row)}</h1><div class="row right" id="actions"></div></div>
     <div class="row"><span class="mono mut wrap">${row.label?site(row):date(row.started)}</span>
       <select class="right short" id="base" aria-label="Baseline"><option value="">No baseline</option>${options(sorted().filter(r=>r.kind==="check"&&r.state==="finished"&&r.id!==id))}</select><span class="mut" id="context"></span>${row.imported?html`<span class="tag">Read-only CLI import</span>`:html`<button id="edit" class="link">Name or pin run</button>`}</div>
+    ${relatedWork(row)}
     <section class="panel space readiness" aria-label="Portal readiness">
       <div class="status" id="stats"></div>
       <div id="layer-map" role="group" aria-label="Show findings by layer">
@@ -1020,7 +1025,7 @@ const savedDecisions=id=>index.reports.filter(r=>r.check?.repeat===id);
 function evaluationLabel(r){
   const named=index.evaluations?.find(e=>e.id===r.evaluationRun);
   const baseline=index.evaluations?.find(e=>e.baseline===r.id);
-  return [named?"Repeat · "+named.name:r.evaluationRun?"Retired evaluation · Repeat":"",
+  return [named?repeatName(r)+" · "+named.name:r.evaluationRun?"Retired evaluation · Repeat":"",
     baseline?"Baseline · "+baseline.name:""].filter(Boolean).join(" · ");
 }
 function decisionLinks(id){
@@ -1030,21 +1035,22 @@ function decisionLinks(id){
 }
 function reportLabel(r){
   const c=r.check;
-  if(!c)return r.title;
+  if(!c)return [r.title,reportEvaluation(r)?.name].filter(Boolean).join(" · ");
   const evaluation=index.evaluations.find(e=>e.id===c.evaluation);
   return [c.platform,c.runner,c.retired?"Retired evaluation":evaluation?.name||"Evaluation"].join(" · ");
 }
 function reportCard(r){
-  const c=r.check, archived=!c&&r.title==="Regression check";
+  const evaluation=reportEvaluation(r), c=r.check, archived=!c&&r.title==="Regression check";
   const pair=c&&byId(c.baseline)?.state==="finished"&&byId(c.repeat)?.state==="finished";
   return html`<article class="report-card">
     <div><div class="row"><h3>${r.title}</h3>
       ${c?html`<span class="tag ${c.decision==="within-limits"?"on":"warn"}">${decisionTitles[c.decision]}</span>`:""}</div>
       ${c?html`<p class="sub">${reportLabel(r)}</p><p class="limits">${limitsText(c)}</p>`:""}
+      ${evaluation?html`<p class="wrap"><a href="#evaluations/${evaluation.id}">${evaluation.name} →</a></p>`:""}
       ${archived?html`<p>Decision details unavailable in this listing. Open the saved report.</p>`:""}
       <p class="note mono">${r.created} · ${r.id}</p></div>
     <div class="report-sources">${r.sources.length>4?html`<p>${r.sources.length} source tests</p>`:r.sources.map((id,i)=>html`
-      <p>${c?(i?"Repeat":"Baseline"):"Source"} ${byId(id)?html`<a href="#run/${id}">${short(id)}</a>`:short(id)+" unavailable"}</p>`)}
+      <p>${evaluation?sourceName(r,i):c?(i?"Repeat":"Baseline"):"Source"} ${byId(id)?html`<a href="#run/${id}">${short(id)}</a>`:short(id)+" unavailable"}</p>`)}
       ${r.sources.length>4&&r.missingSources?.length?html`<p class="warn">Source unavailable</p>`:""}
       ${pair?html`<a href="#run/${c.repeat}/${c.baseline}">Inspect attempts →</a>`:""}</div>
     <div class="row"><button aria-label="Open report ${r.id}" data-report="${r.id}">Open report</button>
@@ -1055,7 +1061,8 @@ function reportLibrary(rows){
   const search=$("#report-filter"),decision=$("#report-decision");
   function displayRows(){
     const query=search.value.trim().toLowerCase();
-    const filtered=rows.filter(r=>(!decision.value||r.check?.decision===decision.value)&&
+    const filtered=rows.filter(r=>(!decision.value||r.check?.decision===decision.value||
+      (decision.value==="decision-report"&&r.title==="Decision report"))&&
       [r.title,reportLabel(r),r.id,...r.sources,r.created,r.check&&limitsText(r.check)].join(" ").toLowerCase().includes(query));
     $("#report-count").textContent=filtered.length+" of "+rows.length;
     put($("#report-library"),filtered.length?filtered.map(reportCard):html`<p class="empty">${rows.length?"No matching reports.":"No reports saved yet."}</p>`);
@@ -1071,14 +1078,16 @@ function reportRows(){return [...index.reports].sort((a,b)=>b.created.localeComp
 function reports(){
   const rows=reportRows();
   const ready=sorted().filter(r=>r.state==="finished"&&r.kind!=="questions");
-  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#impact">Review title tests →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
+  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#evaluations">Decision reports in Evaluations →</a><a class="btn" href="#impact">Review title tests →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
     ${ready.length?html`<details class="panel pad" ${rows.length?"":"open"}><summary>New report from a finished run</summary><form id="report-form" class="space"><label>Finished run<select id="report-run">${options(ready)}</select></label>
       <label>Baseline<select id="report-base"></select></label>
       <button class="primary">Preview report →</button></form></details>`:html`<a href="#new">Start a portal check →</a>`}
     <div class="row space report-controls"><h2>Saved reports</h2><span class="tag" id="report-count" role="status"></span>
       <input type="search" class="right" id="report-filter" placeholder="Find a report or run" aria-label="Find reports by evaluation, platform, limits or ID">
-      <select id="report-decision" aria-label="Filter by saved decision"><option value="">All reports</option>
-        ${Object.entries(decisionTitles).map(([key,text])=>html`<option value="${key}">${text}</option>`)}</select></div>
+      <select id="report-decision" aria-label="Filter by report type or regression result"><option value="">All reports</option>
+        <option value="decision-report">Decision reports</option>
+        <optgroup label="Standalone regression checks only">
+        ${Object.entries(decisionTitles).map(([key,text])=>html`<option value="${key}">${text}</option>`)}</optgroup></select></div>
     <div class="panel sub" id="report-library"></div>`);
   if(ready.length){
     const run=$("#report-run"), base=$("#report-base");
@@ -1133,6 +1142,7 @@ async function preview(params,saved=false){
   show(html`<h2 id="dialog-title">${saved?"Saved report":"Report preview"}</h2><p class="sub">Download HTML and use Print to save a PDF. No site addresses or raw responses are included.</p>
     <div class="row space">${saved?"":html`<button class="primary" id="save">Save report</button>`}
       <button id="html">Printable HTML ↓</button><button id="md">Markdown ↓</button></div>
+    ${saved?reportPath(params.id,result.markdown):""}
     ${reportBody(result.markdown)}`);
   if($("#jump-next",modal))on($("#jump-next",modal),()=>{
     $("#next-test",modal).focus();

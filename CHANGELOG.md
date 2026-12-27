@@ -1,9 +1,38 @@
 # Changelog
 
-## 0.11.0 · Development preview
+## In development · 0.12.0
 
-This is a source checkpoint for review. The previous published
-pre-release is [0.10.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.10.0).
+* Read generated questions with real table and field names, inspect the
+  original prompt, and follow links between checks, evaluations and reports.
+  When a subset changes the numbering, see the original question number
+  beside the run number in the evaluation, trial matrix and Journey.
+  Name repeats, choose the edited run from its result and review control
+  order before creating a decision report.
+
+* Fixed intermittent missing scripts when the Observatory first opens on a busy computer.
+* Named evaluations now check the recorded PortalScope version before
+  saving a baseline or launching a repeat. Even a patch version change
+  requires a fresh baseline. Older matched pairs and saved reports remain
+  available. The installed guide covers upgrades and the steps from a
+  readiness finding to a decision report.
+
+* Create a decision report in Evaluations or with `workspace decision`.
+  Read the regression check alongside the available control evidence,
+  including unmatched answers and excluded methods. Save HTML or Markdown.
+* Compare a declared portal change with one to three saved controls using
+  Evaluations or `workspace intervention`. Inspect the run order, gains,
+  losses and largest observed control change for each method.
+* Compare up to four saved named repeats against one fixed baseline in
+  Evaluations or with `workspace variation`. Inspect changes in correctness,
+  coverage and exclusions by method and save a portable aggregate report.
+* Try a synthetic DKAN publisher change from the installed Observatory or
+  `portalscope workspace starter`. Inspect an API discovery link, repeat a
+  scripted grant count and download the same standalone report from either
+  client. The example works without a checkout, external portal or model.
+* Empty workspaces now offer the example, a new check and existing work.
+  Workspaces with previous runs continue to open on run history.
+
+## [0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · GitHub pre-release
 
 ### For publishers
 

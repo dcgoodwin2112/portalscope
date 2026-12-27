@@ -69,8 +69,68 @@ function agentSetup(origin,finding){
   });
 }
 
+// Read-only rendering. Only expand known, unmodified templates. Field values
+// are data and never participate in a second pass through the template.
+const promptTemplates=new Map([
+  ["row-count",'How many rows does the table "table" of the dataset "dataset" have?'],
+  ["distinct-values",'How many different values does the column "column" have in the table "table" of the dataset "dataset"?'],
+  ["keyed-value",'In the table "table" of the dataset "dataset", exactly one row has the value "key_value" in the column "key_column". What is that row\'s value in the column "column"?'],
+  ["sum",'What is the sum of the values in "column" across the entire table?'],
+  ["average",'What is the arithmetic mean of "column" across the entire table? Round to two decimal places, with ties rounded away from zero.'],
+  ["minimum",'What is the smallest value in "column" across the entire table?'],
+  ["maximum",'What is the largest value in "column" across the entire table?'],
+  ["grouped-counts",'Across the entire table, how many rows have each listed category in "column"?']
+]);
+function readableQuestion(q){
+  const {sentence,template,fields:f}=q;
+  if(q.custom||q.grading||!f||!promptTemplates.has(template)||promptTemplates.get(template)!==sentence)return sentence;
+  const filled=k=>typeof f[k]==="string"&&f[k].trim().length>0;
+  if(!filled("table")||!filled("dataset")||template!=="row-count"&&!filled("column"))return sentence;
+  const quote=s=>"“"+s+"”", table=quote(f.table), dataset=quote(f.dataset), column=quote(f.column);
+  if(template==="row-count")return "In "+dataset+", how many rows does "+table+" contain?";
+  if(template==="distinct-values")return "In "+dataset+", how many distinct "+column+" values are in "+table+"?";
+  if(template==="keyed-value"){
+    if(!filled("key_column")||!filled("key_value"))return sentence;
+    return dataset+" · In "+table+", what is "+column+" for the single row where "+quote(f.key_column)+" equals "+quote(f.key_value)+"?";
+  }
+  if(template==="grouped-counts"){
+    const keys=Object.keys(f).filter(k=>/^category \d+$/.test(k)).sort((a,b)=>Number(a.slice(9))-Number(b.slice(9)));
+    if(!keys.length||!keys.every((key,i)=>key==="category "+(i+1)&&filled(key)))return sentence;
+    return dataset+" · In "+table+", how many rows have each of these values in "+column+"? "+keys.map(k=>quote(f[k])).join(", ");
+  }
+  return dataset+" · "+table+" · "+sentence.replace('"column"',()=>column);
+}
+function questionLine(q){
+  const text=readableQuestion(q);
+  return html`<p class="question-line">${text!==q.sentence?html`<span class="reading-label">In plain language</span>`:""}${text}</p>`;
+}
+function questionFields(q){
+  return html`<div class="fields">${Object.entries(q.fields||{}).map(([k,v])=>html`<div><span>${k.replaceAll("_"," ")}</span> ${v??"—"}</div>`)}</div>`;
+}
 function questionText(q){
-  return html`<p class="sub">${q.sentence}</p><div class="fields">${Object.entries(q.fields).map(([k,v])=>html`<div><span>${k.replaceAll("_"," ")}</span> ${v||"—"}</div>`)}</div>`;
+  return html`${questionLine(q)}
+    <details class="prompt-detail"><summary>Original prompt and fields</summary>
+      <p class="question-line">${q.sentence}</p>${questionFields(q)}</details>`;
+}
+// Source positions are display hints only. Attempts, reports and the CLI
+// keep their run-local numbers, even when the source is no longer available.
+async function sourcePositions(id){
+  const row=byId(id);
+  if(row?.kind!=="questions"||row.state!=="finished")return;
+  let data;
+  try{data=await api("read",{id})}catch{return}
+  const source=data.run, questions=source?.view?.questions;
+  if(source?.id!==id||source.kind!=="questions"||source.state!=="finished"||!Array.isArray(questions))return;
+  const positions=new Map();
+  for(const [i,q] of questions.entries()){
+    if(typeof q?.id!=="string"||!q.id||positions.has(q.id))return;
+    positions.set(q.id,i+1);
+  }
+  return positions;
+}
+function sourceSuffix(positions,q,i,spoken=false){
+  const number=positions?.get(q.id);
+  return number&&number!==i+1?(spoken?", source question ":" · Source Q")+number:"";
 }
 function topic(q){
   return q.fields.table||q.fields.dataset||q.fields.table_id;
@@ -78,7 +138,8 @@ function topic(q){
 function setupTrials(row,copy){
   const questions=row.view.questions, s=copy?.settings||{}, launch=nonce();
   const bases=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&r.settings.url===row.settings.url);
-  const pinned=copy?.state==="finished"?copy:bases.find(r=>r.pinned);
+  const pinned=copy?.state==="finished"?copy:bases.find(r=>r.pinned&&!r.needsNewBaseline);
+  const priorVersion=!!copy?.needsNewBaseline;
   const indexModels=index.models;
   const connection=index.mcp.find(m=>m.origin+"/"===row.settings.url&&m.platform===row.view.platform);
   const procurementIds=row.procurementIds||[];
@@ -101,14 +162,14 @@ function setupTrials(row,copy){
       ${questions.map((q,i)=>html`<div class="pick"><label><input name="question" type="checkbox" value="${q.id}">
         <span class="k">Q${i+1}</span> &nbsp; ${gradingName(q)} · ${topic(q)}${q.fields.column?" · "+q.fields.column:""}</label>
         <span class="tag menu" hidden></span>
-        ${q.custom?html`<p class="sub">${provenance(q)} ${q.sentence}</p>`:""}
-        <details><summary>Review prompt and fields</summary>${questionText(q)}</details></div>`)}</div>
+        ${q.custom?provenance(q):""}${questionText(q)}</div>`)}</div>
       <details class="sample-notes"><summary>Sampled datasets and exclusions</summary><p>${row.view.datasets.join(" · ")}</p>
         <p>Skipped candidates · ${row.view.skipped.join(", ")||"None"}</p></details>
     </section>
     <section class="panel pad preview"><div class="row"><h2 id="settings-heading" tabindex="-1"><span class="ordinal">3</span>Configure trials</h2>
       <button type="button" class="link right" id="to-questions">Back to questions</button></div>
-      ${copy?html`<p class="callout">Rerunning ${short(copy.id)}. Review the model and settings. Private trace capture and model consent reset for every run.</p>`:""}
+      ${priorVersion?html`<p class="callout">These settings come from a different or unknown PortalScope version. No baseline selected. Review the questions and settings before running a new test.</p>`:
+      copy?html`<p class="callout">Rerunning ${short(copy.id)}. Review the model and settings. Private trace capture and model consent reset for every run.</p>`:""}
       <button class="plan-jump" type="button" id="to-estimate"><span id="trial-total"></span><span>Review plan ↓</span></button>
       <label class="sub">Model<select id="agent-model">${indexModels.map(m=>html`<option value="${m}">${m==="scripted"?"Scripted · first page":m}</option>`)}</select></label>
       <div id="model-note" class="note"></div>
@@ -201,7 +262,7 @@ function setupTrials(row,copy){
   const search=$("#find-question");
   // Search changes visibility only. Enter must never launch a trial.
   search.onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
-  const terms=questions.map((q,i)=>["Q"+(i+1),gradingName(q),topic(q),q.fields.column,q.sentence].join(" ").toLowerCase());
+  const terms=questions.map((q,i)=>["Q"+(i+1),gradingName(q),topic(q),q.fields.column,readableQuestion(q),q.sentence].join(" ").toLowerCase());
   const initial=s.selected||row.settings.addedIds||(row.settings.added?[row.settings.added]:[questions[0].id]);
   picks.forEach(b=>b.checked=initial.includes(b.value));
   $("#direct").checked=!s.conditions||s.conditions.includes("fetch");
@@ -242,7 +303,7 @@ function setupTrials(row,copy){
     return proof.value.replace(/(-result)?$/, "-"+shape+(skeleton.checked?"-skeleton":"")+lookup.value+"$1");
   };
   $("#guidance").value=s.guidance||"adapter";
-  $("#agent-base").value=pinned?.id||"";
+  $("#agent-base").value=priorVersion?"":pinned?.id||"";
   if(s.model&&indexModels.includes(s.model))$("#agent-model").value=s.model;
   else if(s.model)say("The original model is unavailable. This setup uses the scripted probe.");
   let selectedOnly=!!copy||!!row.settings.added;
@@ -423,6 +484,7 @@ function setupTrials(row,copy){
       ${picked?html`<p>${picks.flatMap((b,i)=>b.checked?["Q"+(i+1)]:[]).join(" · ")}</p>`:""}
       ${extra.length?html`<p class="sky">${extra.join(" · ")}</p>`:""}
       ${baseline?html`<p>Baseline ${short(baseline.id)} · ${amount(overlap,"shared non-manual question")} · ${amount(shared.length,"shared method")}</p>
+        ${baseline.needsNewBaseline?html`<p class="warn">Version mismatch. This trial uses your request budget but cannot count as a named repeat of this baseline. Choose No baseline to start a fresh evaluation.</p>`:""}
         ${previous.model!==$("#agent-model").value?html`<p class="warn">Different model. Same-model scores unavailable.</p>`:""}`:""}
       ${hidden?html`<p class="warn">${hidden} selected outside this filter</p>`:""}
       <p>Up to ${fixed||controlled.checked?0:count*8} tool calls · ${count*(controlled.checked?3:fixed?(consistency.checked?2:1):12)*(real?3:1)} ${real?"model requests including retries":"scripted turns"} · 4,096 tokens per reply. One request may exceed the token allowance.</p>`);
@@ -724,7 +786,7 @@ function matrix(state,data){
   for(const [i,q] of v.questions.entries())for(let n=1;n<=s.attempts;n++)keys.push({q,n,i});
   if(!list.children.length){
     put(list,html`<table><thead><tr><th>Question / attempt</th>${s.conditions.map(c=>html`<th>${methodName(c)}</th>`)}</tr></thead>
-      <tbody>${keys.map(({q,n,i},k)=>html`<tr><td><span class="k">Q${i+1} · ${n}</span> &nbsp; ${gradingName(q)}
+      <tbody>${keys.map(({q,n,i},k)=>html`<tr><td><span class="k">Q${i+1}${sourceSuffix(state.positions,q,i)} · Attempt ${n}</span> &nbsp; ${gradingName(q)}
       <p class="note">${q.grading?.mode==="supplied"?"User-supplied · ":q.grading?"":"Portal · "}${topic(q)}${q.fields.column?" · "+q.fields.column:""}</p>${s.aggregates||s.scope_guide||s.evidence?html`<span class="trial-menu k"></span>`:""}</td>
       ${s.conditions.map(c=>html`<td><button type="button" class="cell" data-idx="${k}" data-method="${c}"></button></td>`)}</tr>`)}</tbody></table>`);
     list.querySelectorAll(".cell").forEach(b=>on(b,()=>{
@@ -744,7 +806,7 @@ function matrix(state,data){
     const menu=b.closest("tr").querySelector(".trial-menu");
     if(menu)menu.textContent=t?menuName(r,q):"";
     b.textContent=prev+value;
-    b.setAttribute("aria-label","Question "+(i+1)+", "+methodName(c)+", attempt "+n+", "+b.textContent);
+    b.setAttribute("aria-label","Question "+(i+1)+sourceSuffix(state.positions,q,i,true)+", "+methodName(c)+", attempt "+n+", "+b.textContent);
     b.setAttribute("aria-pressed",b===focus);
     b.className="cell"+(value==="Correct"?" good":value==="Wrong"?" warn":"");
   });
@@ -755,9 +817,9 @@ function matrix(state,data){
   const comparison=before?"":targetComparison(r,q,n);
   const head=comparison?html`<div class="row sub"><h2>${gradingName(q)}</h2>${q.grading?provenance(q):html`<span class="tag on">Portal-verified answer key</span>`}</div>
     <p class="note">${topic(q)} · ${q.fields.column}</p>
-    ${comparison}<details><summary>Question and source fields</summary>${questionText(q)}</details>`:
+    ${comparison}${questionText(q)}`:
     html`<h2 class="sub">${gradingName(q)}</h2><div class="sub">${provenance(q)}</div>${questionText(q)}`;
-  put($("#case"),html`${section("Journey & evidence / Q"+(i+1))}${head}${before?"":accessEvidence(r.access,i,n,c)}${before?"":routes(r,q,n)}
+  put($("#case"),html`${section("Journey & evidence / Q"+(i+1)+sourceSuffix(state.positions,q,i))}${head}${before?"":accessEvidence(r.access,i,n,c)}${before?"":routes(r,q,n)}
     ${before?html`<p class="space k">Current · ${short(r.id)} · ${s.model}</p>`:""}
     ${attemptPanel(r,q,c,n)}
     ${before?html`<p class="space k">Baseline · ${short(before.id)} · ${before.settings.model}</p>
@@ -835,8 +897,10 @@ async function agentDetail(row,baseline,my,copy,models=false){
   const state={pin:null,seq:-1};
   put(page,html`<div class="row">${heading(short(id)+" / "+typeName(row))}<span id="state"></span></div>
     <div class="row"><h1 class="wrap">${display(row)}</h1><div class="row right" id="actions"></div></div>
-    <div class="row"><span class="mut wrap">${s.url} · ${date(row.started)}</span><button class="link" id="edit">Name or pin run</button>
+    <div class="row"><span class="mut wrap">${s.url} · ${date(row.started)}</span><button class="link" id="edit">${row.evaluationRun?"Name this repeat":"Name or pin run"}</button>
     ${isSet?"":html`<select id="base" class="short right" aria-label="Baseline"><option value="">No baseline</option>${options(sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&r.id!==id))}</select>`}</div>
+    <div id="publisher-context">${isSet?publisherPath(id):""}</div>
+    ${isSet?relatedWork(row):""}
     <section class="status panel space" id="stats"></section><div id="warning"></div>
     ${!isSet&&s.finding?html`<p class="callout">From ${title(s.finding)}. Table answers alone cannot prove the agent used this route.</p>`:""}
     ${!isSet&&nativeMode(s.evidence)?html`<div class="row callout"><b>Guidance visibility</b>
@@ -875,14 +939,17 @@ async function agentDetail(row,baseline,my,copy,models=false){
       if($("#save-config"))on($("#save-config"),()=>saveSetup(r));
       const saved=index.evaluations?.find(e=>e.baseline===id);
       const origin=index.evaluations?.find(e=>e.id===r.evaluationRun);
+      put($("#publisher-context"),publisherPath(s.source,origin||(!r.evaluationRun&&saved),r));
       if(saved||origin||r.manualCount||$("#save-config")){
         const panel=document.createElement("div");
         $("#paired").before(panel);
         put(panel,html`<div class="row callout">
           ${r.state==="finished"&&r.manualCount?html`<a href="#evidence/${id}">Review evidence →</a>`:""}
-          ${origin?html`<a href="#evaluations/${origin.id}">From evaluation · ${origin.name} →</a>`:""}
+          ${origin&&r.state==="finished"?html`<a href="#decision/${origin.id}/${id}">Use this repeat as edited →</a>`:""}
           ${origin&&r.state==="finished"?html`<a href="#evaluations/${origin.id}/${id}">Check regression limits →</a>`:""}
           ${saved?html`<a href="#evaluations/${saved.id}">Baseline for ${saved.name} →</a>`:
+            byId(id)?.needsNewBaseline?html`<p>This test uses a different or unknown PortalScope version.</p>
+            ${byId(r.settings.source)?.state==="finished"?html`<a href="#run/${r.settings.source}">Review questions for a new baseline →</a>`:html`<a href="#agent">Prepare new questions →</a>`}`:
             $("#save-config")?html`<p>Keep this test as a fixed baseline for future comparisons.</p>
             <button class="right" id="save-evaluation">Save evaluation</button>`:""}
         </div>`);
@@ -892,10 +959,12 @@ async function agentDetail(row,baseline,my,copy,models=false){
       on($("#report"),()=>preview({id,baseline:r.state==="finished"?baseline:"",models}));
     }
   }
+  const positions=isSet?undefined:sourcePositions(s.source);
   async function poll(){
     if(my!==epoch)return;
     try{
       const data=await api("read",{id,baseline,cursor:state.seq,models});
+      state.positions=await positions;
       if(my!==epoch)return;
       if(data.run){
         const r=data.run, v=r.view, last=state.data?.run.state, planned=isSet?0:s.selected.length*s.conditions.length*s.attempts;

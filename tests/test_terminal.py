@@ -897,6 +897,281 @@ class Terminal(unittest.TestCase):
         self.assertNotIn(private, str(bad))
         self.assertEqual(bad["sources"], [])
 
+    def test_decision(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace.engine import Problem
+        from unittest.mock import patch
+        import time
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        # Baseline 1/2. Pre-edit 2/2. Edited 1/2 with both attempts switched. Restored 1/2.
+        fake.script[:] = [openai_reply("ANSWER: " + x) for x in ("7", "9", "7", "7", "9", "7", "7", "9")]
+        baseline = a.trial(attempts=2)["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Private experiment")["id"]
+            repeats = []
+            for _ in range(3):
+                time.sleep(1.02)  # Evidence timestamps have one-second precision.
+                plan = self.call("evaluate", eid, "--dry-run")
+                token = plan["approval"]
+                repeats.append(self.call("evaluate", eid, "--request-id", plan["request_id"],
+                                         "--approve", token, "--consent", token)["id"])
+            pre, edited, post = repeats
+            hits = len(a.portal.hits)
+            limits = ["--min-coverage", 100, "--max-losses", 0]
+            before = self.call("regression", edited, *limits, "--gate", code=1)
+            args = ["decision", edited, "--change", "title", *limits]
+            solo = self.call(*args)
+            self.assertIn("Variation unassessed", solo["evidence"])
+            self.assertEqual(solo["methods"][0]["evidence"], "unassessed")
+            self.assertIsNone(solo["methods"][0]["contrast"]["gap"])
+            one = self.call(*args, "--control", pre)
+            self.assertEqual(one["methods"][0]["evidence"], "single")
+            self.assertIn("Insufficient", one["evidence"])
+            restored = self.call(*args, "--restored", post)
+            self.assertEqual((restored["controls"], restored["restored"]), (1, 1))
+            self.assertEqual(restored["methods"][0]["evidence"], "single")
+            self.assertEqual(restored["caution"], "")
+            full = [*args, "--control", pre, "--restored", post]
+            result = self.call(*full, "--save")
+            self.assertEqual(result["gate"], solo["gate"])
+            self.assertEqual(dict(result["gate"], gate=True), before)
+            self.assertEqual(result["verdict"], "Regression")
+            self.assertEqual(result["methods"][0]["evidence"], "observed")
+            self.assertEqual(result["methods"][0]["runs"][2]["net"], 0)
+            self.assertEqual(result["methods"][0]["contrast"]["gap"], 0)
+            self.assertEqual(self.call("regression", edited, *limits, "--gate", code=1), before)
+            snap = result["report_id"]
+            entry, = self.call("list", "--kind", "report")["reports"]
+            self.assertEqual(entry["title"], "Decision report")
+            self.assertEqual(entry["sources"], [baseline, *repeats])
+            self.assertNotIn("check", entry)
+            for fmt in ("markdown", "html"):
+                text = self.call("saved-report", snap, "--format", fmt)["content"]
+                for label in ("Regression check · Regression", "1 gained · 1 lost", "Loss limit exceeded",
+                              "Maximum losses 0", "All selected runs", "Restored 1", "Dataset title",
+                              "2 of 2 attempts matched", "Changed correctness at least once", "never cancel"):
+                    self.assertIn(label, text)
+                for secret in (*repeats, baseline, eid, token, a.url, "Private experiment", "ANSWER:",
+                               "local-test", before["fingerprint"][:16], result["fingerprint"][:16]):
+                    self.assertNotIn(secret, text)
+            web = a.api.actions["decision"]
+            params = [edited, [pre], [post], "title", 100, 0]
+            fingerprint = result["fingerprint"]
+            self.assertEqual(web(*params)["fingerprint"], fingerprint)
+            with self.assertRaisesRegex(Problem, "Preview"):
+                web(*params, True)
+            with self.assertRaises(Problem):
+                a.api.decision(*params, "false")
+            for i, v in ((1, []), (2, []), (3, "fields"), (4, 90), (5, 1)):
+                modified = params.copy()
+                modified[i] = v
+                with self.assertRaisesRegex(Problem, "changed"):
+                    web(*modified, True, fingerprint)
+            with patch.dict(a.w.records, extra=dict(evaluationRun=eid, state="finished")):
+                with self.assertRaisesRegex(Problem, "changed"):
+                    web(*params, True, fingerprint)
+            self.assertEqual(list(a.w.reports), [snap])
+            self.assertEqual(web(*params, True, fingerprint)["gate"], result["gate"])
+            for bad in (["--control", post], ["--restored", pre], ["--control", baseline],
+                        ["--control", pre]*4, ["--min-coverage", 0], ["--change", "private"]):
+                self.call(*args, *bad, code=2)
+            tasks = a.w.docs[post]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][:1]):
+                partial = web(*params)
+                self.assertEqual(partial["gate"], result["gate"])
+                self.assertEqual(partial["methods"][0]["common"], 1)
+                self.assertEqual(partial["methods"][0]["evidence"], "incomplete")
+            for coverage, losses in ((True, 0), (100.0, 0), (100, False), (100, 46)):
+                with self.assertRaises(Problem):
+                    web(*params[:4], coverage, losses)
+            tasks = a.w.docs[edited]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][1:]):
+                missing = self.call(*args, "--save")
+                self.assertEqual(missing["gate"]["decision"], "insufficient")
+                self.assertEqual(missing["methods"][0]["evidence"], "incomplete")
+                pair, = missing["gate"]["methods"]
+                self.assertEqual((pair["unmatched_correct"], pair["lost"]), (1, 0))
+                for fmt in ("html", "markdown"):
+                    text = self.call("saved-report", missing["report_id"], "--format", fmt)["content"]
+                    self.assertIn("Previously correct without a match · 1", text)
+                    for secret in (edited, baseline, eid, missing["fingerprint"][:16], missing["gate"]["fingerprint"][:16],
+                                   a.w.lookup(edited)["digest"][:16], a.w.lookup(baseline)["digest"][:16]):
+                        self.assertNotIn(secret, text)
+            self.assertEqual(len(a.portal.hits), hits)
+            self.assertEqual(len(fake.requests), 8)
+            self.call("retire-evaluation", eid, "--confirm", eid)
+            self.call(*full, code=2)
+            self.assertIn("Decision report", self.call("saved-report", snap)["content"])
+
+    def test_intervention(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace.engine import Problem
+        from unittest.mock import patch
+        import time
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        # Baseline 1/2. Pre-edit 1/2 with both attempts switched. Edited 2/2. Restored 1/2.
+        fake.script[:] = [openai_reply("ANSWER: " + x) for x in ("7", "9", "9", "7", "7", "7", "7", "9")]
+        baseline = a.trial(attempts=2)["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Private experiment")["id"]
+            repeats = []
+            for _ in range(3):
+                time.sleep(1.02)  # Evidence timestamps have one-second precision.
+                plan = self.call("evaluate", eid, "--dry-run")
+                token = plan["approval"]
+                repeats.append(self.call("evaluate", eid, "--request-id", plan["request_id"],
+                                         "--approve", token, "--consent", token)["id"])
+            pre, edited, post = repeats
+            hits = len(a.portal.hits)
+            gate = ["regression", edited, "--min-coverage", 100, "--max-losses", 0, "--gate"]
+            original = self.call(*gate)
+            args = ["intervention", edited, "--change", "title", "--restored", post]
+            one = self.call(*args)
+            self.assertEqual(self.call("capabilities")["changes"]["title"], "Dataset title")
+            self.assertIn("Restored +0", one["methods"][0]["contrast"]["summary"])
+            self.assertIsNone(one["methods"][0]["contrast"]["larger"])
+            with self.assertRaisesRegex(Problem, "Preview"):
+                a.api.actions["intervention"](edited, [pre], [post], "title", True)
+            result = self.call(*args, "--control", pre, "--save")
+            self.assertEqual(result["roles"], ["Baseline", "Control 1", "Edited", "Restored 1"])
+            self.assertEqual(result["repeats"], repeats)
+            method, = result["methods"]
+            self.assertEqual((method["common"], method["planned"]), (2, 2))
+            self.assertEqual([r["net"] for r in method["runs"]], [None, 0, 1, 0])
+            self.assertTrue(method["contrast"]["larger"])
+            for fmt in ("html", "markdown"):
+                report = self.call("saved-report", result["report_id"], "--format", fmt)["content"]
+                for label in ("Restored 1", "Dataset title", "1 gained · 1 lost", "cannot verify", "Net +1"):
+                    self.assertIn(label, report)
+                for value in (*repeats, baseline, eid, token, a.url, "Private experiment", "ANSWER:"):
+                    self.assertNotIn(value, report)
+            self.assertEqual(original, self.call(*gate))
+            self.assertEqual(self.call("variation", *repeats)["methods"][0]["common"], 2)
+            for keys in ([pre, edited], [edited, pre]):
+                view = a.api.intervention(post, keys, [], "fields")
+                self.assertEqual(view["repeats"], repeats)
+            self.assertEqual(view, a.api.intervention(post, [pre, edited], [], "fields"))
+            self.assertNotEqual(view["fingerprint"], result["fingerprint"])
+            with self.assertRaisesRegex(Problem, "changed"):
+                a.api.intervention(edited, [pre], [post], "fields", True, result["fingerprint"])
+            for controls, restored in (([post], []), ([], [pre]), ([edited], []), ([pre], [pre]), ([], []),
+                                       ([baseline], []), ([pre, post, edited, baseline], [])):
+                with self.assertRaises(Problem):
+                    a.api.intervention(edited, controls, restored, "title", True)
+            with self.assertRaises(Problem):
+                a.api.intervention(edited, [pre], [], "private title", True)
+            from datetime import datetime
+            gap = (datetime.fromisoformat(a.w.lookup(edited)["started"]) -
+                   datetime.fromisoformat(a.w.lookup(pre)["started"])).total_seconds()
+            with patch.dict(a.w.lookup(pre), elapsed=int(gap)), self.assertRaises(Problem):
+                a.api.intervention(edited, [pre], [], "title")
+            with patch.dict(a.w.lookup(pre), elapsed=9999), self.assertRaises(Problem):
+                a.api.intervention(edited, [pre], [], "title")
+            tasks = a.w.docs[post]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][:1]):
+                partial, = a.api.intervention(edited, [pre], [post], "title")["methods"]
+                self.assertEqual(partial["common"], 1)
+                self.assertIsNone(partial["contrast"]["larger"])
+            self.assertEqual(list(a.w.reports), [result["report_id"]])
+            self.assertEqual(len(a.portal.hits), hits)
+            self.assertEqual(len(fake.requests), 8)
+            self.call("retire-evaluation", eid, "--confirm", eid)
+            self.call(*args, code=2)
+            self.assertIn("Controlled comparison", self.call("saved-report", result["report_id"])["content"])
+
+    def test_variation(self):
+        from .test_workspace_agents import LiveAgents
+        from .provider_fake import openai_reply
+        from opendata_agent_check.workspace.owner import listen
+        from opendata_agent_check.workspace.engine import Problem
+        from unittest.mock import patch
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        fake.script[:] = [openai_reply("ANSWER: " + x) for x in ("7", "9", "9", "7", "7", "7")]
+        baseline = a.trial(attempts=2)["id"]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            eid = self.call("save-evaluation", baseline, "Private evaluation")["id"]
+            repeats = []
+            for _ in range(2):
+                plan = self.call("evaluate", eid, "--dry-run")
+                token = plan["approval"]
+                repeats.append(self.call("evaluate", eid, "--request-id", plan["request_id"],
+                                         "--approve", token, "--consent", token)["id"])
+            first, second = repeats
+            hits = len(a.portal.hits)
+            args = ["regression", first, "--min-coverage", 100, "--max-losses", 0, "--gate"]
+            gate = self.call(*args, code=1)
+            self.assertEqual(self.call("variation", first)["title"], "Repeat difference")
+            view = self.call("variation", *repeats, "--save")
+            self.assertEqual((view["selected"], view["finished"], view["baseline"], view["repeats"]),
+                             (2, 2, baseline, repeats))
+            self.assertEqual(view["title"], "Repeat variation")
+            with self.assertRaisesRegex(Problem, "history or evidence changed"):
+                a.api.variation([first], True, expected=view["fingerprint"])
+            with self.assertRaises(Problem):
+                a.api.variation([first], "yes")
+            method, = view["methods"]
+            self.assertEqual((method["coverage"], method["planned"], method["common"], method["switched"]),
+                             ("complete", 2, 2, 2))
+            self.assertEqual([(r["shared_correct"], r["gained"], r["lost"]) for r in method["runs"]],
+                             [(1, None, None), (1, 1, 1), (2, 1, 0)])
+            self.assertEqual(self.call(*args, code=1), gate)
+            snap = view["report_id"]
+            for fmt in ("markdown", "html"):
+                text = self.call("saved-report", snap, "--format", fmt)["content"]
+                self.assertIn("1 gained · 1 lost", text)
+                self.assertIn("cannot verify", text)
+                for secret in ("Private evaluation", baseline, eid, first, second, a.url, token, "ANSWER:"):
+                    self.assertNotIn(secret, text)
+            for keys in ([first, first], [baseline], [first, baseline], repeats * 3, []):
+                self.call("variation", *keys, "--save", code=2)
+            tasks = a.w.docs[second]["tasks"]
+            with patch.dict(tasks, trials=tasks["trials"][:1]):
+                partial, = a.api.variation(repeats)["methods"]
+                self.assertEqual((partial["common"], partial["excluded"], partial["coverage"], partial["switched"]),
+                                 (1, 1, "inconclusive", 1))
+                self.assertEqual([r["missing"] for r in partial["runs"]], [0, 0, 1])
+                self.assertEqual([r["shared_correct"] for r in partial["runs"]], [1, 0, 1])
+            with patch.dict(tasks["questions"][0], fingerprint="changed"):
+                empty, = a.api.variation(repeats)["methods"]
+                self.assertEqual(empty["common"], 0)
+                self.assertIsNone(empty["switched"])
+                self.assertIsNone(empty["runs"][0]["shared_correct"])
+            with patch.dict(tasks, trials=tasks["trials"]*2), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            with patch.dict(tasks, tool_version="changed"), self.assertRaisesRegex(Problem, "Repeat 2"):
+                a.api.variation(repeats, True)
+            with patch.dict(a.w.lookup(second), state="running"), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            with patch.dict(a.w.lookup(second), evaluationRun="0"*16), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            with patch.dict(a.w.lookup(first), digest="changed"), self.assertRaises(Problem):
+                a.api.variation(repeats, True)
+            self.assertEqual(list(a.w.reports), [snap])
+            self.assertEqual(len(a.portal.hits), hits)
+            self.assertEqual(len(fake.requests), 6)
+            self.call("retire-evaluation", eid, "--confirm", eid)
+            self.call("variation", *repeats, code=2)
+            self.assertIn("Repeat variation", self.call("saved-report", snap)["content"])
+
     def test_regression(self):
         from .test_workspace_agents import LiveAgents
         from .provider_fake import openai_reply
@@ -1800,7 +2075,83 @@ class Terminal(unittest.TestCase):
         self.call("impact", file, code=2)
         self.assertFalse(self.portal.hits)
 
+    def test_starter(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace import starter
+        from opendata_agent_check.workspace.engine import Problem
+        with patch("socket.socket", side_effect=AssertionError("socket")), \
+                patch("socket.getaddrinfo", side_effect=AssertionError("resolve")):
+            before = self.call("starter", "--stage", "before")
+            self.assertNotIn("after", before)
+            result = self.call("starter")
+            self.assertTrue(result["synthetic"])
+            self.assertEqual(result["before"], before["before"])
+            self.assertEqual(result["check"], "access.api-link")
+            self.assertEqual(result["resource"], "community-grants")
+            for stage, status, links in (("before", "fail", 0), ("after", "pass", 1)):
+                row = result[stage]
+                self.assertEqual((row["status"], row["evidence"]["links"]), (status, links))
+                self.assertEqual(row["count"], 3)
+                self.assertTrue(row["correct"])
+            self.assertEqual(result["after"]["evidence"]["first_target"], "/api/1")
+            self.assertEqual(result["after"]["evidence"]["first_relation"], "service-desc")
+            report = self.folder / "synthetic.html"
+            self.call("starter", "--format", "html", "--out", report)
+            original = report.read_bytes()
+            self.call("starter", "--format", "html", "--out", report, code=2)
+            self.assertEqual(report.read_bytes(), original)
+            self.assertIn(b"Synthetic example", original)
+            self.assertIn(b"No AI model ran", original)
+            self.assertIn(b"&lt;link ", original)
+            self.assertNotIn(b"<script", original)
+            self.call("starter", "--stage", "before", "--format", "html", code=2)
+            self.call("starter", "--stage", "live", code=2)
+            self.call("starter", self.url, code=2)
+            self.call("starter", "--target", self.url, code=2)
+            self.assertFalse(self.root.exists())
+            with patch.object(starter, "TABLE", starter.TABLE.replace(b'"count":3', b'"count":2')):
+                self.assertFalse(self.call("starter", "--stage", "before")["before"]["correct"])
+                self.call("starter", code=2)
+            with patch.object(starter, "LINK", ""):
+                self.call("starter", code=2)
+            with patch.object(starter, "LINK", '<link rel="service-desc" href="/missing">'):
+                self.call("starter", code=2)
+            with patch.object(starter, "api_link"):
+                self.call("starter", code=2)
+            self.assertIn(b"3 listed awards", original)
+            self.assertIn(result["version"].encode(), original)
+            self.assertIn(b"access.api-link", original)
+            self.assertIn(b"destination was not tested", original)
+            with patch.object(starter, "TABLE", b'{"results":[]}'):
+                self.call("starter", code=2)
+            with patch.object(starter, "TABLE", starter.TABLE.replace(b"A02", b"B02")):
+                self.call("starter", code=2)
+            with patch.object(starter, "TABLE", b'{"count":3,"results":[]}'):
+                self.call("starter", code=2)
+            with self.assertRaises(Problem):
+                starter._Portal("").fetch(self.url, purpose="home")
+        w = Workspace(self.root)
+        try:
+            action = Actions(w).actions["starter"]
+            web = action(stage="after")
+            self.assertEqual(web.pop("html").encode(), original)
+            self.assertEqual(web, result)
+            self.assertEqual(action(stage="before"), before)
+            with self.assertRaises(Problem):
+                action(stage="live")
+            with self.assertRaises(TypeError):
+                action(url=self.url)
+        finally:
+            w.close()
+        self.assertEqual(self.call("list")["runs"], [])
+        self.assertEqual(self.call("list")["reports"], [])
+        self.assertFalse(self.portal.hits)
+
     scenarios = {
+        "decision": {"decision": "decision"},
+        "intervention": {"intervention": "intervention"},
+        "variation": {"variation": "variation"},
+        "starter": {"starter": "starter"},
         "performance": {"performance":"performance"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
         "suitability": {"suitability":"suitability"},

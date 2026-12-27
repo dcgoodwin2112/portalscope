@@ -12,10 +12,32 @@ from pathlib import Path
 from opendata_agent_check import compare
 from opendata_agent_check.workspace.api import Actions
 from opendata_agent_check.workspace.engine import Workspace, Problem, allowed_sites, target_url, save
-from opendata_agent_check.workspace.server import Server
+from opendata_agent_check.workspace.server import ASSETS, Server
 from . import fixtures
 from .support import Portal, PUBLIC_IP, Wiring, tls_files
 from .test_cli import run
+
+
+class ColdStart(unittest.TestCase):
+    def test_asset_burst(self):
+        with Server() as server:
+            self.assertGreaterEqual(server.request_queue_size, len(ASSETS))
+            server.timeout = 3
+            # Hold off accepting until a full page of asset requests is queued.
+            clients = []
+            try:
+                for path in ASSETS:
+                    client = socket.create_connection(server.server_address, timeout=3)
+                    clients.append(client)
+                    client.sendall(f"GET {path} HTTP/1.0\r\nHost: {server.authority}\r\n\r\n".encode())
+                for client in clients:
+                    server.handle_request()
+                    with client.makefile("rb") as response:
+                        self.assertIn(b" 200 ", response.readline())
+                        self.assertTrue(response.read().partition(b"\r\n\r\n")[2])
+            finally:
+                for client in clients:
+                    client.close()
 
 
 class Live(unittest.TestCase):
@@ -226,6 +248,11 @@ class Live(unittest.TestCase):
         self.assertEqual(post(host="elsewhere.test", token=token)[0], 403)
         self.assertEqual(post(origin="http://localhost", token=token)[0], 403)
         self.assertEqual(post("start", token, nonce="0"*32, url=self.url, mcp_command="bad")[0], 400)
+        self.assertEqual(post("starter")[0], 401)
+        self.assertEqual(post("starter", token, origin="http://localhost")[0], 403)
+        self.assertEqual(post("starter", token, url=self.url)[0], 400)
+        self.assertEqual(post("starter", token, stage="unknown")[0], 400)
+        self.assertEqual(post("starter", token, stage="after")[1]["after"]["status"], "pass")
         self.assertFalse(self.portal.hits)
         server.sessions["Bearer "+token] = 0
         self.assertEqual(post(token=token)[0], 401)

@@ -14,6 +14,7 @@ from .imports import unique
 from .engine import Problem, Workspace, allowed_sites
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/starter.js": ("starter.js", "text/javascript"),
           "/suitability.js": ("suitability.js", "text/javascript"),
           "/evidence.js": ("evidence.js", "text/javascript"),
           "/discovery.js": ("discovery.js", "text/javascript"),
@@ -91,6 +92,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    # A cold page opens a burst of short connections for scripts and CSS.
+    # Queue them even when the accept loop is briefly busy.
+    request_queue_size = 32
     daemon_threads = False  # drain outstanding inbound requests before releasing the workspace lease
 
     def __init__(self, port=0, announce=None):

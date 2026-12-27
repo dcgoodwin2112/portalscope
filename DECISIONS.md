@@ -1582,3 +1582,29 @@ readers for historical comparisons. No portal changes are required.
   Use 0.11.0 as the development version under the existing three-integer
   package contract. Revert a public change with a follow-up PR or close
   an unmerged proposal. No tag or package upload accompanies the preview.
+
+- **2026-12-25. Phase 0.27.** Use a self-contained synthetic DKAN exercise on the development branch (0.12.0). The published 0.11.0 remains unchanged. The demo exercises one real check and a scripted table query in memory, which keeps it usable without a checkout, portal grants or model. Keep it stateless and separate from run history. Reverse by removing the starter command, action, assets and entry links and restoring the previous empty-workspace route. Product releases, internal phase labels and private research have separate plans. Restore the historical active plan from the publication checkpoint if needed. No external release or pilot is part of this change.
+
+- **2026-12-25. Repeat variation.** Compare one to four operator-selected no-edit repeats per named evaluation with a common subset per method. Bound the work to keep saved comparisons responsive. Treat identical records as a warning because separate scripted trials can be byte-identical. One repeat is descriptive. Keep operator choice and uncertainty explicit, with no new gate or causal label. Reverse by removing the variation operation, attached-owner registration and evaluation page link. Saved text reports remain readable.
+
+- **2026-12-25. Controlled comparison.** Keep publisher declarations separate from measured evidence. PortalScope can validate recorded order and matched attempts but cannot verify restoration. Compare the magnitude of signed net changes against the largest observed control displacement only with two or more controls and complete distinct results. One control permits a side-by-side reading. Show churn to avoid treating offsetting gains and losses as stability. Reverse by removing the intervention action, command, role selector and capability entry. No stored run schema, regression threshold or prior report requires migration.
+
+- **2026-12-25. Decision reports.** Keep the edited repeat's regression result separate from the all-run evidence. A publisher may have no controls. In that case show the limits and explicitly leave variation unassessed. Preserve the one-control minimum for `intervention`. The CLI requires explicit thresholds. The Observatory offers the regression form's starting values. Reports do not gate automation or recommend rollout. Reverse by removing the decision action, command and views and restoring the earlier comparison helper. Existing text snapshots remain readable. No publication or live pilot is part of this phase.
+
+- **2026-12-25. Publisher upgrades.** Require the recorded trial writer version to match the current writer before saving or repeating a named baseline. The existing regression check requires exact versions, so a cross-version repeat would spend the request budget without producing a usable regression result. Preserve old matched results, saved text and question sets. The index exposes a derived flag only. If the pairing rule changes, update the preflight and UI together. Removing the guard requires no workspace migration.
+- **2026-12-25. Observatory startup.** Increase the loopback server's pending connection queue to 32. A browser can request scripts faster than the default five pending connections can be accepted under load. Keep the connection timeout, workspace lease and permissions unchanged. Remove the override if the asset loading strategy changes and a cold-page burst still passes.
+
+- **2026-12-26. Publisher usability.** Keep readable questions, navigation
+  and role selection in the Observatory. Original wording, separate
+  fields, stable run IDs and server-validated role order remain authoritative.
+  A repeat number describes its current position and can change after
+  deletion. Saved comparisons use their own source order. Private names
+  and navigation stay out of portable reports. Reverse by reverting the
+  usability commit. No workspace migration or CLI rollback is needed.
+
+- **2026-12-26. Question references in selected runs.** Keep run numbers
+  aligned with the CLI. When a subset changes the position, append the
+  original number from the exact saved set in Evaluations, the trial
+  matrix and Journey. Match by question ID. A missing or ambiguous source
+  leaves the local label intact. Revert the display helper and its callers
+  to remove the extra local read. No stored data changes.

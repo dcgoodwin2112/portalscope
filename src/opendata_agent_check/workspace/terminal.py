@@ -51,6 +51,11 @@ def options(argv):
         return command
     add("guide")
     add("skill")
+    from .starter import STAGES
+    cmd = add("starter")
+    cmd.description = "Run the synthetic DKAN example offline. For input templates use workspace example."
+    cmd.add_argument("--stage", choices=STAGES, default="after", help="Inspect the baseline or simulate a change and retest.")
+    cmd.add_argument("--format", choices=("json", "html"), default="json", help="The HTML comparison requires after.")
     add("example").add_argument("--kind", choices=("study", "import", "grade"), default="study")
     add("capabilities")
     add("list").add_argument("--kind", choices=("check", "questions", "agent", "source", "discovery",
@@ -83,6 +88,23 @@ def options(argv):
     cmd.add_argument("--scan", required=True, help="Later scan that reused the original targeted selection.")
     cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
     cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
+    from .intervention import CHANGES
+    for operation in ("intervention", "decision"):
+        cmd = add(operation, "edited")
+        if operation == "decision":
+            cmd.description = "Review an edited repeat against per-method limits with zero to three controls. No gate exit."
+            cmd.add_argument("--min-coverage", type=int, required=True, help="Minimum matched percent per method (1–100).")
+            cmd.add_argument("--max-losses", type=int, required=True, help="Maximum lost attempts per method (0–45).")
+        else:
+            cmd.description = "Compare one edited repeat against one to three declared controls, offline."
+        cmd.add_argument("--change", choices=CHANGES, required=True)
+        cmd.add_argument("--control", action="append", default=[], help="Unchanged repeat before the edit. Repeatable.")
+        cmd.add_argument("--restored", action="append", default=[], help="Repeat after restoration. Repeatable.")
+        cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
+    cmd = add("variation")
+    cmd.description = "Compare a fixed baseline with one to four saved repeats you believe had no portal edits."
+    cmd.add_argument("repeats", nargs="+", metavar="REPEAT")
+    cmd.add_argument("--save", action="store_true", help="Save an aggregate report in this workspace.")
     cmd = add("regression", "id")
     cmd.description = "Check a finished named repeat offline against its fixed baseline. Use --workspace DIR and, for an attached owner, --attach."
     cmd.add_argument("--min-coverage", type=int, required=True, help="Minimum matched percent per method (1–100).")
@@ -365,6 +387,12 @@ def dispatch(api, a, emit):
         return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
     if a.op == "performance":
         return api.performance(a.repeat, a.scan, a.profile, a.save)
+    if a.op == "decision":
+        return api.decision(a.edited, a.control, a.restored, a.change, a.min_coverage, a.max_losses, a.save)
+    if a.op == "intervention":
+        return api.intervention(a.edited, a.control, a.restored, a.change, a.save)
+    if a.op == "variation":
+        return api.variation(a.repeats, a.save)
     if a.op == "regression":
         return dict(api.regression(a.id, a.min_coverage, a.max_losses, a.save), gate=a.gate)
     if a.op == "evaluate":
@@ -389,7 +417,7 @@ def dispatch(api, a, emit):
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
                     procurement=data["procurement"], mcp=data["mcp"],
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
-                    specialists=data["specialists"],
+                    specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
                     templates=sorted(questions.CUSTOM), bulk=imports.FORMAT, grading=grading.FORMAT)
     if a.op == "list":
@@ -425,6 +453,17 @@ def dispatch(api, a, emit):
 
 
 def resource(a):
+    if a.op == "starter":
+        from .starter import starter
+        if a.target is not None:
+            raise Problem("The synthetic example has a fixed site. Use workspace scan for an authorized portal.")
+        if a.format == "html" and a.stage != "after":
+            raise Problem("Use --stage after to export the comparison.")
+        result = starter(a.stage)
+        report = result.pop("html", None)
+        if a.format == "html":
+            return dict(synthetic=True, content=report)
+        return result
     if a.op == "guide":
         return dict(content=files(__package__).joinpath("guide.md").read_text(encoding="utf-8"))
     if a.op == "skill":
@@ -502,7 +541,7 @@ def main(argv):
         with ExitStack() as stack:
             if a.out:
                 destination = stack.enter_context(destination_file(a.out))
-            if a.op in ("guide", "example", "skill"):
+            if a.op in ("guide", "example", "skill", "starter"):
                 result = resource(a)
             elif a.attach:
                 from .owner import connect
@@ -517,7 +556,7 @@ def main(argv):
                 if a.op == "regression":
                     result = compact.pick(result, "id", "report_id", "decision", "gate")
                 else:
-                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic") and
+                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic", "synthetic") and
                               (k != "steps" or a.op == "run")}
                 result["written"] = True
         ok = result.get("state") not in ("failed", "interrupted", "stopped", "invalid", "blocked") or (

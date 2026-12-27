@@ -8,12 +8,12 @@ PortalScope shows how AI agents find, read and use open data on DKAN and CKAN po
 Run checks against a portal, test whether an agent can answer questions from its data,
 and [replay a saved run](#present-a-saved-run-offline) to show stakeholders where an
 agent succeeded or got stuck. Each finding includes evidence you can use to decide
-what to fix and test again. See the [project plan](PLAN.md).
+what to fix and test again. See the [roadmap](ROADMAP.md) and [current plan](PLAN.md).
 
 Use **New check** to scan a portal. **Questions** opens saved sets
 and trial setup. **Runs** shows live work, **Evaluations** connects
-repeats to a baseline, and **Reports** lets you find saved decisions
-by site, limits and outcome. **Tools** groups specialist studies and
+repeats to a baseline, and **Reports** lets you find decision reports
+or filter standalone regression checks by outcome. **Tools** groups specialist studies and
 evidence review. The [CLI equivalents](src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace)
 use the same workspace.
 
@@ -23,18 +23,80 @@ in the CLI. Review the question selection, portal access and limits,
 then compare each repeat with the same baseline. Use a
 [regression check](src/opendata_agent_check/workspace/guide.md#check-a-named-repeat-for-regressions)
 to set limits on coverage and lost answers for each method. The check
-runs offline and can save a separate decision report.
+runs offline and can save a separate regression report.
+
+Before testing an edit, [measure repeat variation](src/opendata_agent_check/workspace/guide.md#measure-variation-without-a-portal-edit)
+in Evaluations or with `portalscope workspace variation REPEAT_ID`.
+Choose up to four saved repeats that you believe were unchanged. Compare
+shared attempts and see whether equal totals hide gains and losses. This
+offline view does not alter your regression gate.
+
+After an edit, [compare a portal change](src/opendata_agent_check/workspace/guide.md#compare-a-portal-change)
+in Evaluations or use `portalscope workspace intervention EDIT_ID --change title --control CONTROL_ID`.
+Add a second unchanged or restored run to see whether the edited score
+moved farther from baseline than either control.
+
+To explain the results, [create a decision report](src/opendata_agent_check/workspace/guide.md#create-a-decision-report)
+in Evaluations or use `portalscope workspace decision EDIT_ID --change title --min-coverage 100 --max-losses 0`.
+Include controls when available. The report shows whether the edited run
+meets the limits and how much evidence supports a comparison with controls.
 
 To test a dataset title change, [compare repeated source choices](src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
 against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,
 control variation and gaps in the evidence.
 
-**0.11.0 development preview** · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
+**0.12.0 in development** · [Published 0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
 
 Verify findings against your own portal before making changes.
 
+## From a finding to a decision
+
+The [publisher workflow](src/opendata_agent_check/workspace/guide.md#from-a-readiness-finding-to-a-decision-report)
+is also in `portalscope workspace guide`. Start with a readiness scan.
+**Before making an edit**, use **Test with an agent** on the finished
+check, verify the questions and save a finished test as an evaluation.
+Repeat unchanged, make one change in your CMS, then repeat again. Use
+**Evaluations → Review → Create decision report** to see what changed
+and how much evidence you have. The synthetic starter stays separate.
+
+### Upgrading an existing workspace
+
+Finish a series before upgrading. A named repeat requires the same
+PortalScope version as its baseline. Historical pairs and saved reports
+remain readable. To continue, [review your saved questions](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade)
+and create a fresh baseline. If the change was already made, restore
+and verify the original state first or limit the new evaluation to
+future changes.
+
 ## Try the Observatory
+
+The synthetic starter ships in the **0.12.0 development build**. The
+published 0.11.0 wheel predates it. From a checkout of this revision,
+install in a fresh Python 3.11+ environment with `python3 -m venv .venv`,
+`source .venv/bin/activate` and `python -m pip install .`. With an already
+installed development wheel, skip the checkout and installation.
+
+Run `portalscope serve`. Open the loopback address and enter the private
+one-time code from the terminal. Select **Try the example**. In a workspace
+with prior results, start from **Runs → Getting started**. Inspect the
+missing API link, choose **Simulate change and retest**, then download the
+example report. Press Control-C to stop the workspace.
+
+For the same exercise without a browser, run
+
+```sh
+portalscope workspace starter --stage before
+portalscope workspace starter
+portalscope workspace starter --format html --out synthetic.html
+```
+
+Open the new HTML file offline. The API link finding changes and the
+scripted count stays the same. No real site or model is used. Example
+results never enter the history of real assessments. See the
+[acceptance exercise](docs/first-use.md) to check your installation.
+
+## Try a full scan from a checkout
 
 Use a disposable local portal to explore the workflow without a model
 or a public site. From the checkout, create a virtual environment and
@@ -53,7 +115,7 @@ In a second terminal at the same checkout, start the Observatory.
 ```
 
 Open the printed loopback URL, enter the one-time code from that terminal,
-choose the registered site and select **Start portal checks**. The sample
+choose **New check**, the registered site and **Start portal checks**. The sample
 includes intentional gaps. Select one failed check to see the supporting
 evidence. Stop both processes with Control-C when finished.
 
