@@ -1,6 +1,10 @@
 # Changelog
 
-## In development · 0.12.0
+## In development
+
+* Record a comparison plan before starting named repeats. Check planned roles, missing runs and extras in the Observatory and CLI.
+
+## [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0) · GitHub pre-release · 27 December 2026
 
 * Read generated questions with real table and field names, inspect the
   original prompt, and follow links between checks, evaluations and reports.

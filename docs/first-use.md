@@ -1,33 +1,62 @@
 # First use · Independent publisher exercise
 
-Use the installed development wheel in a fresh Python 3.11+ environment
-outside the source tree. Use an empty private workspace. The publisher
-should have the installed command and the quick start. Keep this scoring
-sheet with the observer. Record version, device, viewport, elapsed times,
-any help, interpretation and blockers. Keep codes and personal data out
-of the notes.
+**Observer only · pending human observation.** Use [the participant card](publisher-task.md)
+and record each session with the [blank sheet](publisher-observations.csv).
+Use five new publisher-side operators and the same card for this round.
+Record its revision. Keep the worked example in the README and these
+observer notes out of the participant materials.
+Test the published 0.12.0 wheel in a fresh environment outside the
+checkout. Check the wheel SHA-256 against the release and
+`76e42335e399a8499692c43ba6f6875e9b46f8b06c35bb6bfb8987d473463d4c`.
+Stage the wheel and checksums first. Use a fresh OS account or disposable
+home, with an empty workspace, loopback available and external networking
+disabled. Provide Python 3.11+, a browser and the offline task card.
+Never collect codes, portal addresses, personal data or screenshots of private work.
 
-## Publisher task
+Time setup from the start of checksum verification until
+the version prints. Time the exercise separately from the first PortalScope
+command after setup. Keep the observer script hidden. Give no navigation
+hints. Record any help, timeout, abandonment or incorrect interpretation as
+a failure of the affected unaided task. Record technical interruptions
+separately. Do not replace participants for slow results.
 
-Find one change you could make on a sample portal, check it again and
-take away a report. Explain what changed and what you would test next on
-your own portal. Do not start a check on a real site.
+## Decision rule before observation
+
+Aim for at least four of the same five people to install unaided, complete
+the exercise within eight minutes, explain the evidence correctly and
+open the saved report within twenty seconds. Require both a supported
+finding and a limit on interpretation. Record all three timings and each
+check separately. Two or more causal misreadings require revision.
+Leave the round pending until five sessions are recorded. This is a small
+usability check, not a population estimate. Keep filled sheets private.
+After a failure, record the obstacle and retest any fix with new operators.
+The published exercise does not assess development-only planning.
+
+## Prepare a participant packet
+
+Keep the wheel, `SHA256SUMS` and a copy of `publisher-task.md` together.
+Give each participant just those three files in an empty directory.
+Use the first 12 characters of the task card SHA-256 as its revision.
+Use a fresh copy of the observation sheet outside the checkout.
 
 ## Observer checks
 
-- Start timing at the first command. Allow eight minutes. Record the
-  actual time and any assistance. Do not count an automated rehearsal
-  as human acceptance.
+- Start the exercise timer at the first PortalScope command after setup.
+  Stop when the participant explains the result and has the HTML file.
+  Allow eight minutes. Record actual time and help. Ask follow-up
+  questions after timing and record any prompted answers separately.
 - Verify the publisher identified the missing homepage link, simulated
-  the change and reopened the downloaded HTML. Ask which data changed,
+  the change and reopened the downloaded HTML. Ask what the exercise cannot prove, which data changed,
   why the count was stable and whether anything proves that a model
   improved. The same three grants were queried via a known address.
   Only link visibility changed.
-- Stop the server and disconnect external networking. Separately time
-  opening the previously downloaded report from the device. Allow
-  twenty seconds. Check the synthetic label and both results.
-- Check that **Check my portal** leads to setup without launching any
-  checks. Ask what the publisher would do next in their CMS and which
+- Keep external networking disabled. Close the report and stop any local
+  server. Say “Open your saved report now” and start the offline timer.
+  Stop when the participant can see the report. Allow twenty seconds.
+  Check the synthetic label and both results.
+- After the timed exercise, check that **Check my portal** leads to setup
+  without launching any checks. For CLI participants, use
+  `portalscope workspace scan --help` instead. Ask what the publisher would do next in their CMS and which
   agent questions they would repeat.
 - Mark each exercise pass, fail or pending independently. Investigate
   assistance, an overrun or a mistaken interpretation before claiming
@@ -68,5 +97,5 @@ choose the CLI or Observatory. Record where they sought help.
 For an automated cross-check from the repository, run
 `python tools/wheel_publisher_check.py /path/to/installed/venv/bin`.
 Add `--previous-bin /path/to/previous/venv/bin` for the upgrade case.
-Use clean installations of the current build and 0.11.0. This command
+Use clean installations of the development build and published 0.12.0. This command
 creates its own temporary sites and workspaces. It does not time people.

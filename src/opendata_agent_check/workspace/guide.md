@@ -52,7 +52,9 @@ A display summary never changes the agent request or the answer key.
    and budget before each launch. Scripted trials test the workflow.
 2. **Fix the baseline.** On the finished test choose **Save evaluation**
    or run `workspace save-evaluation BASELINE_ID NAME`. Choose coverage
-   and loss limits in advance. Keep your run IDs and role assignments.
+   and loss limits in advance. Use **Plan a comparison** below to fix the
+   order and limits before launching. With a plan, include the step number
+   in each preview and launch, and use **Review planned decision** at the end.
 3. **Measure variation.** Repeat without changes using **Evaluations →
    Review** or `workspace evaluate EVALUATION_ID --dry-run` followed by
    the reviewed launch. Leave a full second between runs. One control
@@ -1178,6 +1180,63 @@ dependency blocks the repeat. Names stay out of compact output, study
 exports and portable reports. To release the baseline and question set
 without deleting any runs, use
 `ps_work retire-evaluation "$EVAL" --confirm "$EVAL"`.
+
+### Plan a comparison
+
+On a current named evaluation, choose **Plan a comparison** in the
+Observatory or check that `workspace capabilities` includes
+`plan-comparison`. The plan inherits the baseline questions, methods,
+attempts and limits. Saving sends no requests and grants no permission to
+run. Decide on one change, controls and thresholds before inspecting
+repeats. Use the change keys in `data.changes` from capabilities.
+
+```sh
+ps_work plan-comparison "$EVAL" --change title --before 1 --restored 1 --min-coverage 100 --max-losses 0
+ps_work evaluations --compact
+ps_work evaluate "$EVAL" --slot 1 --dry-run
+```
+
+This example schedules an unchanged control, an edit and a restored
+control. Choose zero to three controls total, split between the two
+sides. Coverage is 1–100 percent and losses are 0–45, both per method.
+One fixed plan applies until retirement. Prior retained repeats in this
+evaluation are counted separately. Keep a backup and avoid downgrading
+a working store. The plan is a record of intent, not proof of the portal
+state or of when anyone first saw results.
+
+Check `data.binding`, the normal evaluation preview and all permissions
+above. After approval, launch the same step with the preview's values.
+
+```sh
+ps_work evaluate "$EVAL" --slot 1 --request-id "$REQUEST" --approve "$APPROVAL"
+```
+
+For a model, apply the model and consent requirements above. Review the
+finished run before proceeding. Verify each portal state yourself. Repeat
+the preview and approval for step 2 after the edit, then step 3 after
+restoring and verifying the original. Leave at least a second between runs.
+The Observatory shows the next step and asks for the same review.
+Each new step needs a fresh request ID. Check `data.evaluations[].comparison.slots`
+after an interruption. A failed, stopped or interrupted launch consumes
+its step. If a step cannot be run, passing `--skip-earlier` at both preview
+and launch permanently omits earlier pending steps when the later run starts.
+Omitting `--slot` creates an extra repeat outside the plan. All repeat history
+is protected until retirement.
+
+```sh
+ps_work planned-decision "$EVAL"
+ps_work planned-decision "$EVAL" --save
+```
+
+Choose **Review planned decision** and **Save decision report** for
+the same report in the Observatory. Only finished assigned runs count.
+A missing planned edit blocks this report. Check `data.comparison.complete`
+separately from `data.gate.decision`. An incomplete plan with a finished
+edit still shows the pairwise check and withholds a planned control range.
+A manual decision with other runs, roles, category or limits is labelled
+separately (`data.comparison.matches` is false). It cannot fill a gap.
+Counts cover this retained evaluation only. Retiring ends the plan and
+preserves saved snapshots. Use a new evaluation for a different plan.
 
 ### Continue after a PortalScope upgrade
 

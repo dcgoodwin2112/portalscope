@@ -62,7 +62,10 @@ def options(argv):
                                                 "procurement", "report"), help="Show one type of work.")
     add("evaluations")
     add("save-evaluation", "baseline", "name")
-    add("evaluate", "id").description = "Review with --dry-run, then pass --request-id and --approve. Models also require --consent."
+    cmd = add("evaluate", "id")
+    cmd.add_argument("--slot", type=int, help="Bind to a numbered comparison step. Omit for an extra repeat outside the plan.")
+    cmd.add_argument("--skip-earlier", action="store_true", help="Permanently omit earlier pending steps.")
+    cmd.description = "Review with --dry-run, then pass --request-id and --approve. Models also require --consent."
     add("retire-evaluation", "id").add_argument("--confirm", required=True)
     from ..publication import FORMATS
     cmd = add("suitability", "id")
@@ -89,6 +92,14 @@ def options(argv):
     cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
     cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
     from .intervention import CHANGES
+    cmd = add("plan-comparison", "id")
+    cmd.description = "Fix the sequence and limits until retirement. No portal or model requests."
+    cmd.add_argument("--change", choices=CHANGES, required=True)
+    cmd.add_argument("--before", type=int, required=True, help="Number of unchanged controls.")
+    cmd.add_argument("--restored", type=int, required=True, help="Number of controls after restoration.")
+    cmd.add_argument("--min-coverage", type=int, required=True)
+    cmd.add_argument("--max-losses", type=int, required=True)
+    add("planned-decision", "id").add_argument("--save", action="store_true", help="Use only finished scheduled repeats.")
     for operation in ("intervention", "decision"):
         cmd = add(operation, "edited")
         if operation == "decision":
@@ -356,9 +367,10 @@ def execute(api, a, emit):
 def evaluate(api, a, emit):
     if a.target or a.dry_run and a.detach:
         raise Problem("Use the saved target and preview before detaching.")
+    binding = dict(slot=a.slot, skip=a.skip_earlier)
     if a.dry_run:
-        return api.actions["evaluationPlan"](id=a.id, nonce=a.request_id)
-    result = api.actions["runEvaluation"](id=a.id, nonce=a.request_id, approval=a.approve, consent=a.consent)
+        return api.actions["evaluationPlan"](id=a.id, nonce=a.request_id, **binding)
+    result = api.actions["runEvaluation"](id=a.id, nonce=a.request_id, approval=a.approve, consent=a.consent, **binding)
     key = result["id"]
     emit(dict(id=key, state="submitted", step=1))
     if a.detach:
@@ -373,6 +385,10 @@ def dispatch(api, a, emit):
         data = api.index()
         return dict(evaluations=data["evaluations"],
                     reports=[r for r in data["reports"] if r.get("check", {}).get("retired") is False])
+    if a.op == "plan-comparison":
+        return api.actions["saveComparison"](a.id, a.change, a.before, a.restored, a.min_coverage, a.max_losses)
+    if a.op == "planned-decision":
+        return api.planned(a.id, a.save)
     if a.op == "save-evaluation":
         return api.actions["saveEvaluation"](baseline=a.baseline, name=a.name)
     if a.op == "retire-evaluation":

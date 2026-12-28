@@ -1608,3 +1608,18 @@ readers for historical comparisons. No portal changes are required.
   matrix and Journey. Match by question ID. A missing or ambiguous source
   leaves the local label intact. Revert the display helper and its callers
   to remove the extra local read. No stored data changes.
+
+- **2026-12-28. Plan one comparison per named evaluation.** A fixed
+  sequence and limits make it possible to tell a planned result from a
+  later selection. Bind the role with the launch, keep attempts and
+  omissions visible and require a finished scheduled edit. Retain the
+  pairwise regression rule. A partial plan cannot support a planned
+  control range. The operator verifies portal state. Keep planning
+  optional and local. To roll back, export any needed reports and use
+  the prior version on a pre-upgrade backup. Preserve new workspaces
+  separately because older writers do not protect comparison history.
+- **2026-12-28. Test the released starter separately.** Stage the
+  0.12.0 files and give participants a neutral task card. Time setup,
+  interpretation and offline reopening separately. The proposed four
+  of five target is a usability decision rule. Revise the card between
+  rounds and restart the round if the instructions change.

@@ -69,6 +69,13 @@ Read `data.decision` and inspect losses and unmatched attempts per method.
 Add `--save` for a standalone regression report. Use `--gate` only for an
 explicit automation gate.
 
+Before a change, use `workspace plan-comparison` when available to fix
+the agreed controls and limits. Check `workspace evaluations --compact`.
+For a planned step, include the same `--slot N` at preview and launch.
+Check the binding and any skip warning. A repeat without a slot is extra.
+Use `workspace planned-decision ID --save` and read `data.comparison`
+separately from the gate. Never substitute an extra run for a missing step.
+
 For a declared portal change, use `workspace decision EDITED --change KIND
 --min-coverage PERCENT --max-losses COUNT --save` when available. Select
 only operator-identified controls with `--control PRE` or `--restored POST`.

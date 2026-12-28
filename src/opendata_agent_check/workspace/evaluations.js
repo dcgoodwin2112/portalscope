@@ -185,18 +185,98 @@ function repeatHistory(runs){
           <a class="btn" href="#${runPath(r)}">${r.state==="finished"?"Compare":"Inspect"} →</a></div>`):
           html`<p class="sub">No repeats yet. Finished runs open alongside the original baseline.</p>`}`;
 }
+// A plan is optional. Selecting a step opens the existing disclosure preview.
+function comparisonPanel(item,base){
+  if(item.comparisonUnavailable)return html`<p class="callout warn">The saved plan or a run assignment changed. Repeats are blocked. Inspect the history before retiring this evaluation.</p>`;
+  const p=item.comparison;
+  if(!p){
+    if(item.needsNewBaseline)return "";
+    const paths=[[1,1],[1,0],[0,0],[0,1],[2,0],[0,2],[2,1],[1,2],[3,0],[0,3]];
+    const sequence=([a,b])=>[...Array(a).fill("Control"),"Edit",...Array(b).fill("Restored")].join(" → ");
+    return html`<details class="panel pad schedule space" id="add-plan">
+      <summary>Plan a comparison <span class="mut">· Optional</span></summary>
+      <p class="sub">Choose the change, repeat order and limits before running. Uses the fixed baseline below, all ${base.settings.selected.length} selected questions and ${base.settings.conditions.map(methodName).join(" + ")}.</p>
+      <form id="plan-form">
+        <div class="plan-fields">
+          <label>Portal change<select id="plan-change" required><option value="">Choose a change…</option>
+            ${Object.entries(index.changes).map(([key,name])=>html`<option value="${key}">${name}</option>`)}
+          </select></label>
+          <label>Repeat order<select id="plan-order">${paths.map(pair=>html`<option value="${pair.join(",")}">${sequence(pair)}</option>`)}</select></label>
+          <label>Min. coverage (%)<input type="number" id="plan-coverage" required min="1" max="100" value="100"></label>
+          <label>Max. losses<input type="number" id="plan-losses" required min="0" max="45" value="0"></label>
+        </div>
+        <p class="note">Limits apply to each method. A control uses the unchanged portal. A restored control follows a verified reversal of your change. Saving fixes this plan for the evaluation and starts no runs. Earlier repeats stay outside it.</p>
+        <button class="primary space">Save comparison plan</button>
+      </form></details>`;
+  }
+  const done=p.slots.filter(s=>s.state==="finished").length;
+  const edit=p.slots.find(s=>s.role==="edited");
+  const lost=["omitted","failed","interrupted","stopped"].includes(edit.state);
+  const next=lost?null:p.slots.find(s=>s.state==="pending");
+  const busy=p.slots.some(s=>["queued","running","stopping"].includes(s.state));
+  return html`<section class="panel pad schedule space" id="saved-plan" aria-label="Comparison plan">
+    <div class="row"><div><div class="k">Comparison plan · ${done} of ${p.slots.length} finished</div>
+      <h2>${p.label}</h2></div>
+      <p class="right">Per method · ≥${p.min_coverage}% coverage · ≤${p.max_losses} losses</p></div>
+    <ol class="plan-steps">${p.slots.map(s=>html`<li class="${s===next?"next":""}">
+      <div class="row"><b>${s.number}. ${s.label}</b><span class="tag ${s.state==="finished"?"on":s.state==="pending"?"":"warn"}">${label(s.state)}</span></div>
+      <p>${s.instruction}</p>
+      ${s.run?html`<a href="#run/${s.run}">Inspect ${short(s.run)} ↗</a>`:
+        s.state==="pending"&&!item.needsNewBaseline&&!busy?html`<a class="${s===next?"btn primary":"btn"}" href="#evaluations/${item.id}/step-${s.number}">${s===next||lost?"Review step "+s.number:"Preview skip to "+s.number} →</a>`:""}
+      </li>`)}</ol>
+    <p class="note">${date(p.created)} · ${p.prior} earlier · ${p.extras} extra. ${p.notice} Leave at least one second between runs.</p>
+    ${edit.state==="finished"?html`<button class="space" id="review-scheduled">Review planned decision →</button>`:
+      html`<p class="${edit.state==="pending"?"note":"warn"}">A finished planned edit is required for a decision. Extra repeats cannot replace it. ${lost?"Keep this history or retire the evaluation to start again.":""}</p>`}
+    ${!item.needsNewBaseline?html`<a class="btn space" href="#evaluations/${item.id}/extra">Review extra repeat</a>`:""}
+    <div id="planned-result" aria-live="polite"></div>
+  </section>`;
+}
+
+function bindComparison(item,my){
+  $("#comparison-panel").dataset.snapshot=JSON.stringify([item.comparison,item.comparisonUnavailable]);
+  const editor=$("#plan-form");
+  if(editor)form(editor,async()=>{
+    const [before,restored]=$("#plan-order").value.split(",").map(Number);
+    if(!confirm("Save this fixed order and limits? To replace this plan you will need to retire the evaluation."))return;
+    await api("saveComparison",{id:item.id,change:$("#plan-change").value,before,restored,
+      min_coverage:$("#plan-coverage").valueAsNumber,max_losses:$("#plan-losses").valueAsNumber});
+    if(my===epoch)go("evaluations/"+item.id);
+  });
+  const review=$("#review-scheduled");
+  if(review)on(review,async()=>{
+    const el=$("#planned-result");
+    const data=await api("plannedDecision",{id:item.id});
+    if(my!==epoch||!el.isConnected)return;
+    put(el,variationResults(data));
+    $("#variation-title",el).focus();
+    const save=$("#variation-save",el);
+    on(save,async()=>{
+      save.disabled=true;
+      const saved=await api("plannedDecision",{id:item.id,persist:true,expected:data.fingerprint});
+      if(my===epoch&&el.isConnected)put($("#variation-saved",el),html`<a href="#reports/${saved.report_id}">Open saved report →</a>`);
+    });
+  });
+}
+
 function refreshRepeats(my){
   const history=$("#repeat-history"), id=history.dataset.evaluation;
   if(!index.evaluations.some(e=>e.id===id)){
     say("This evaluation was retired. Saved reports remain available.");
     $("#evaluation-reports").replaceChildren();
     history.replaceChildren();
+    $("#comparison-panel")?.replaceChildren();
     $("#eval-preview").replaceChildren();$("#check-repeat").replaceChildren();
     $("#retire-eval").disabled=true;
     return;
   }
   const runs=sorted().filter(r=>r.evaluationRun===id), finished=runs.filter(r=>r.state==="finished");
   put(history,repeatHistory(runs));
+  const item=index.evaluations.find(e=>e.id===id);
+  const snapshot=JSON.stringify([item.comparison,item.comparisonUnavailable]);
+  if($("#comparison-panel").dataset.snapshot!==snapshot){
+    put($("#comparison-panel"),comparisonPanel(item,byId(item.baseline)));
+    bindComparison(item,my);
+  }
   put($("#evaluation-reports"),evaluationReports(index.evaluations.find(e=>e.id===id)));
   const select=$("#reg-repeat");
   if(select){
@@ -233,7 +313,8 @@ async function evaluationPage(id,my,selectedRun){
       <a class="btn" href="#intervention/${id}">Compare a portal change →</a>
       <a class="btn" href="#decision/${id}">Create decision report →</a>
       ${performanceLink(item)}</div>
-    ${item.needsNewBaseline?html`<p class="note">Use saved repeats for historical comparisons. Start a new baseline for future runs.</p>`:
+    <div id="comparison-panel">${comparisonPanel(item,base)}</div>
+    ${item.comparison||item.comparisonUnavailable?"":item.needsNewBaseline?html`<p class="note">Use saved repeats for historical comparisons. Start a new baseline for future runs.</p>`:
       html`<p class="note">Before editing, repeat the baseline without changes. After editing, repeat again. A decision report combines the regression check with any controls you select.</p>`}
     <div class="split">
       <div class="panel pad"><div class="row"><span class="tag on">Fixed baseline</span><a href="#run/${base.id}">${short(base.id)} ↗</a><span class="mut">${date(base.started)}</span></div>
@@ -246,13 +327,16 @@ async function evaluationPage(id,my,selectedRun){
       </div>
       <section class="panel pad preview" id="eval-preview" tabindex="-1" aria-live="polite">Checking saved settings…</section>
     </div>`);
-  bindRegression(my,selectedRun);
+  bindComparison(item,my);
+  bindRegression(my,selectedRun==="extra"||/^step-/.test(selectedRun||"")?null:selectedRun);
   on($("#to-eval-preview"),()=>{$("#eval-preview").focus();$("#eval-preview").scrollIntoView({block:"start"})});
   on($("#retire-eval"),async()=>{
     if(!confirm("Retire this evaluation? Existing runs, questions and reports will remain."))return;
     await api("retireEvaluation",{id,confirm:id});
     go("evaluations");
   });
+  const slot=item.comparison&&/^step-[1-4]$/.test(selectedRun||"")?Number(selectedRun.slice(-1)):null;
+  const skip=!!slot&&item.comparison.slots.some(s=>s.number<slot&&s.state==="pending");
   let plan,manual;
   try{
     const [data,positions]=await Promise.all([
@@ -275,7 +359,11 @@ async function evaluationPage(id,my,selectedRun){
           html`<a class="btn space" href="#agent">Prepare new questions →</a>`}`);
       return;
     }
-    plan=await api("evaluationPlan",{id,nonce:nonce()});
+    if(item.comparison&&!slot&&selectedRun!=="extra"){
+      put($("#eval-preview"),html`<h2>Choose a repeat</h2><p class="sub">Review a step in the comparison plan above, or run an extra repeat outside the plan.</p>`);
+      return;
+    }
+    plan=await api("evaluationPlan",{id,nonce:nonce(),slot,skip});
     const selected=plan.steps[0].selected;
     if(qs.length!==selected.length||!selected.every(key=>qs.some(q=>q.id===key))){
       throw Error("The saved questions do not match this evaluation.");
@@ -289,6 +377,9 @@ async function evaluationPage(id,my,selectedRun){
   if(my!==epoch)return;
   const [s]=plan.steps, [limit]=plan.bounds, model=plan.recipients.length>0;
   put($("#eval-preview"),html`<div class="row"><h2>Review repeat</h2><span class="tag right">${model?"Local model":"Scripted"}</span></div>
+    ${plan.binding?html`<div class="callout"><b>Step ${slot} · ${plan.binding.change}</b>
+      <p>${plan.binding.instruction}</p>${skip?html`<p class="warn">${plan.binding.warning}</p>`:""}</div>`:
+      plan.warning?html`<p class="warn">${plan.warning}</p>`:""}
     <div class="eval-size"><b>${limit.trials}</b> planned trials</div>
     <p>${s.selected.length} selected × ${s.conditions.length} method${s.conditions.length===1?"":"s"} × ${s.attempts} attempt${s.attempts===1?"":"s"}</p>
     <div class="line"></div>
@@ -313,6 +404,7 @@ async function evaluationPage(id,my,selectedRun){
       html`<p class="note">A script checks the route and grader. No AI model is used.</p>`}
     <button class="primary space" id="run-eval">Start ${model?"model":"scripted"} evaluation →</button>
     <p class="warn sub" role="alert" id="eval-warning"></p>`);
+  if(item.comparison)$("#eval-preview").focus();
   const button=$("#run-eval"), consent=$("#eval-consent");
   if(model){
     button.disabled=true;
@@ -320,10 +412,11 @@ async function evaluationPage(id,my,selectedRun){
   }
   on(button,async()=>{
     if(button.disabled||model&&!consent.checked)return;
+    if(skip&&!confirm(plan.binding.warning+" Launch this repeat?"))return;
     button.disabled=true;
     if(model)consent.disabled=true;
     try{
-      const result=await api("runEvaluation",{id,nonce:plan.request_id,approval:plan.approval,consent:model?plan.approval:null});
+      const result=await api("runEvaluation",{id,slot,skip,nonce:plan.request_id,approval:plan.approval,consent:model?plan.approval:null});
       if(my===epoch)go("run/"+result.id+"/"+result.baseline);
     }catch(e){
       if(my!==epoch)return;
@@ -787,6 +880,10 @@ function variationResults(d){
   return html`<div class="row"><h2 id="variation-title" tabindex="-1">${d.title}</h2>
       <span class="tag right">${d.selected} selected · ${d.finished} finished in history</span></div>
     ${d.roles?html`<p class="sub"><b>${d.change}</b> · ${d.roles.join(" → ")}</p>`:""}
+    ${d.comparison?html`<div class="callout">
+      <h3 class="${d.comparison.complete&&d.comparison.matches?"":"warn"}">${d.comparison.lines[0]}</h3>
+      ${d.comparison.lines.slice(1).map(line=>html`<p class="note">${line}</p>`)}
+    </div>`:""}
     ${d.gate?decisionSummary(d):""}
     <p class="sub">${d.notice}</p>
     ${!d.gate&&d.selected===1?html`<p class="note">One repeat shows a difference. It cannot establish typical variation.</p>`:""}

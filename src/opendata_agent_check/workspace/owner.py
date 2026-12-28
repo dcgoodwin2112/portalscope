@@ -17,7 +17,7 @@ from . import terminal
 ALLOWED = frozenset(("suitability", "regression", "impact", "find-source", "capabilities", "list", "show", "compare", "export", "plan", "run", "scan", "questions",
                      "trials", "discover", "procurement", "report", "stop", "watch", "repeat", "build", "import", "grade",
                      "review", "claims", "guidance", "grant-case", "optimize", "payments", "compare-three", "configure",
-                     "edit", "saved-report", "save-evaluation", "evaluations", "evaluate", "retire-evaluation",
+                     "edit", "saved-report", "save-evaluation", "plan-comparison", "planned-decision", "evaluations", "evaluate", "retire-evaluation",
                      "profiles", "save-profile", "delete-profile", "intervention", "decision", "variation", "performance"))
 
 

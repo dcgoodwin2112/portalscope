@@ -46,7 +46,7 @@ against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,
 control variation and gaps in the evidence.
 
-**0.12.0 in development** · [Published 0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
+**[0.12.0 GitHub pre-release](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0)** · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
 
 Verify findings against your own portal before making changes.
 
@@ -60,6 +60,11 @@ Repeat unchanged, make one change in your CMS, then repeat again. Use
 **Evaluations → Review → Create decision report** to see what changed
 and how much evidence you have. The synthetic starter stays separate.
 
+In the development build, [plan a comparison](src/opendata_agent_check/workspace/guide.md#plan-a-comparison)
+before repeating an evaluation. Save an order and limits, review each step
+and see missed steps alongside the decision. The published 0.12.0 starter
+below runs independently of this feature.
+
 ### Upgrading an existing workspace
 
 Finish a series before upgrading. A named repeat requires the same
@@ -71,11 +76,19 @@ future changes.
 
 ## Try the Observatory
 
-The synthetic starter ships in the **0.12.0 development build**. The
-published 0.11.0 wheel predates it. From a checkout of this revision,
-install in a fresh Python 3.11+ environment with `python3 -m venv .venv`,
-`source .venv/bin/activate` and `python -m pip install .`. With an already
-installed development wheel, skip the checkout and installation.
+Download the [0.12.0 wheel](https://github.com/dcgoodwin2112/portalscope/releases/download/v0.12.0/portalscope-0.12.0-py3-none-any.whl)
+and [SHA256SUMS](https://github.com/dcgoodwin2112/portalscope/releases/download/v0.12.0/SHA256SUMS) into an empty directory.
+From that directory on macOS or Linux, use Python 3.11 or later.
+On Linux substitute `sha256sum -c SHA256SUMS` for the first command.
+Back up an existing workspace before upgrading.
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+python3 -m venv .venv &&
+. .venv/bin/activate &&
+python -m pip install --no-index ./portalscope-0.12.0-py3-none-any.whl &&
+portalscope --version
+```
 
 Run `portalscope serve`. Open the loopback address and enter the private
 one-time code from the terminal. Select **Try the example**. In a workspace

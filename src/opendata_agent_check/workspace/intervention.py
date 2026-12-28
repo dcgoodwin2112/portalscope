@@ -103,6 +103,8 @@ def lines(result):
            "Declared change · " + result["change"], "Run order · " + " → ".join(result["roles"]),
            f"Controls · {result['controls']} total · {result['restored']} declared restored",
            f"Selected {result['selected']} of {result['finished']} finished repeats in history."]
+    if result.get("comparison"):
+        out[1:1] = ["## Comparison plan", *result["comparison"]["lines"]]
     if result["identical"]:
         out.append("Some selected results are identical files.")
     if result["manual"]:

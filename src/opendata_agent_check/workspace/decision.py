@@ -76,6 +76,8 @@ def lines(result):
            f"Manual questions excluded · {result['manual']}"]
     if result["caution"]:
         out.insert(4, result["caution"])
+    if result.get("comparison"):
+        out[2:2] = ["## Comparison plan", *result["comparison"]["lines"]]
     for method in result["methods"]:
         name = method["method"]
         out += [f"## {name} · Baseline vs edited", *method["pair_lines"],

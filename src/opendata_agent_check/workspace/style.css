@@ -842,3 +842,15 @@ tr:hover td{background:#1b324b}
   .publisher-path>*:nth-child(odd){border-left:0}
   .pick>.question-line{margin-left:0}
 }
+.schedule{border-top:2px solid var(--a);margin-bottom:18px}
+.schedule summary{font-size:16px;font-weight:600}
+.plan-steps,.plan-fields{display:grid;gap:12px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));padding:0}
+.plan-fields{grid-template-columns:1.1fr 1.6fr .85fr .75fr}
+.plan-fields label,.plan-fields select,.plan-fields input{min-width:0;width:100%}
+.plan-steps li{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;background:var(--base);border:1px solid var(--e);border-radius:10px}
+.plan-steps li.next{background:#112f39;border-color:var(--a)}
+.plan-steps li p{flex:1}
+.plan-steps .row{justify-content:space-between;width:100%}
+#planned-result:not(:empty){margin-top:22px;padding-top:16px;border-top:1px solid var(--e)}
+@media(max-width:880px){.plan-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.plan-fields{grid-template-columns:minmax(0,1fr)}}

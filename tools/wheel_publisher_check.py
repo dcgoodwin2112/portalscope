@@ -59,11 +59,11 @@ def client(binary, folder, store, portal):
     return call
 
 
-def repeat(call, named, url):
+def repeat(call, named, url, *options):
     time.sleep(1.05)  # The workspace records whole seconds.
-    preview = call("evaluate", named, "--local", url, "--dry-run")
+    preview = call("evaluate", named, *options, "--local", url, "--dry-run")
     assert not preview["recipients"]
-    row = call("evaluate", named, "--local", url, "--request-id", preview["request_id"],
+    row = call("evaluate", named, *options, "--local", url, "--request-id", preview["request_id"],
                "--approve", preview["approval"], "--compact")
     assert row["state"] == "finished" and row["run"]["evaluationRun"] == named
     return row["id"]
@@ -150,11 +150,14 @@ def exercise(current, previous, folder, portal, platform):
                         *LIMITS, "--save", code=2)
         assert "same evaluation" in rejected["error"]
 
+    plan = call("plan-comparison", named, "--change", "api-link", "--before", "0",
+                "--restored", "1", *LIMITS)
+    assert plan["prior"] == 1 and not plan["complete"]
     # Reuse the actual selection, server and data at every step.
     def check_and_repeat(state):
         scan = call("scan", url, "--local", url, "--baseline", first, "--reuse", "--interval", "0")
         check_link(call, scan["id"], state)
-        return repeat(call, named, url)
+        return repeat(call, named, url, "--slot", "1" if state == "pass" else "2")
 
     link = b'<link rel="service-desc" href="/description.json">'
     portal.routes["/"] = (*home[:2], home[2].replace(b"</head>", link + b"</head>"))
@@ -166,6 +169,9 @@ def exercise(current, previous, folder, portal, platform):
     change = (edited, "--change", "api-link")
     gate = call("regression", edited, *LIMITS, "--gate")
     assert gate.pop("gate") and gate["decision"] == "within-limits"
+    planned = call("planned-decision", named)
+    assert planned["comparison"]["complete"] and planned["comparison"]["matches"]
+    assert planned["repeats"] == [edited, restored] and planned["gate"] == gate
     variation = call("variation", control, restored, "--save")
     comparison = call("intervention", *change, *roles, "--save")
     for extra, state in (((), "unassessed"), (roles[:2], "single")):
@@ -173,7 +179,7 @@ def exercise(current, previous, folder, portal, platform):
         assert partial["gate"] == gate
         assert [m["evidence"] for m in partial["methods"]] == [state, state]
     result = call("decision", *change, *roles, *LIMITS, "--save")
-    assert result["gate"] == gate
+    assert result["gate"] == gate and not result["comparison"]["matches"]
     assert result["roles"] == comparison["roles"] == ["Baseline", "Control 1", "Edited", "Restored 1"]
     assert result["platform"] == platform.upper() and result["runner"] == "Scripted check"
     assert [m["method"] for m in result["methods"]] == ["Direct", "Guided"]

@@ -31,12 +31,22 @@ def entries(w):
 
 
 def listing(w):
+    from .planning import status
     history = {}
     for run in w.records.values():
         if key := run.get("evaluationRun"):
             history.setdefault(key, []).append(run["id"])
-    return [dict(id=e["id"], name=e["name"], baseline=row["id"], source=e["source"],
-                 runs=history.get(e["id"], [])) for row, e in entries(w)]
+    result = []
+    for row, e in entries(w):
+        entry = dict(id=e["id"], name=e["name"], baseline=row["id"], source=e["source"],
+                     runs=history.get(e["id"], []))
+        try:
+            if info := status(w, e):
+                entry["comparison"] = info
+        except Problem:
+            entry["comparisonUnavailable"] = True
+        result.append(entry)
+    return result
 
 
 def find(w, key):
@@ -98,7 +108,8 @@ def retire(w, id, confirm):
         return dict(id=id)
 
 
-def preview(w, id, nonce):
+def preview(w, id, nonce, slot=None, skip=False):
+    from .planning import binding
     with w.lock:
         if not isinstance(nonce, str) or not re.fullmatch("[a-f0-9]{32}", nonce):
             raise Problem("Use a 32-character lowercase hex request ID.")
@@ -117,18 +128,27 @@ def preview(w, id, nonce):
         if set(data["changes"][0]["fields"]) - {"trace"}:
             raise Problem("The saved trial settings no longer match the baseline.")
         data["approval"] = studies.digest(["evaluation/1", id, nonce, pin, data["approval"]])
+        bound = binding(w, item, slot, skip, nonce)
+        if "comparison" in item:
+            data["approval"] = studies.digest(["comparison/1", data["approval"], item["comparisonDigest"], bound])
+            data["binding"] = bound
+            if not bound:
+                data["warning"] = "Extra repeat. This run will be excluded from the planned decision."
         return dict(data, evaluation=id, request_id=nonce)
 
 
-def launch(w, id, nonce, approval, consent=None):
+def launch(w, id, nonce, approval, consent=None, slot=None, skip=False):
     with w.lock:
-        data = preview(w, id, nonce)
+        data = preview(w, id, nonce, slot, skip)
         if approval != data["approval"]:
             raise Problem("Review the current evaluation preview and approve it with the same request ID.")
         if data["recipients"] and consent != approval:
             raise Problem("Confirm model disclosure with the current evaluation approval.")
+        if slot is not None:
+            from .planning import check_start
+            check_start(w, id, nonce)
         step = data["steps"][0]
         args = {k: v for k, v in step.items() if k not in ("op", "digest")}
-        result = experiments._start(w, id, nonce, **args, consent=bool(data["recipients"]),
+        result = experiments._start(w, id, data.get("binding"), nonce, **args, consent=bool(data["recipients"]),
                                     mcp_review=data["bounds"][0].get("mcp"))
         return dict(result, baseline=step["baseline"], evaluation=id)

@@ -6,7 +6,7 @@ import time
 
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
-from . import evaluations, profiles, regression, selection, source_tools
+from . import evaluations, planning, profiles, regression, selection, source_tools
 from .starter import starter
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
@@ -96,6 +96,7 @@ class Actions:
                             saveProfile=partial(profiles.create, workspace),
                             deleteProfile=partial(profiles.delete, workspace),
                             saveEvaluation=partial(evaluations.save, workspace),
+                            saveComparison=partial(planning.create, workspace), plannedDecision=self._web_planned,
                             retireEvaluation=partial(evaluations.retire, workspace),
                             evaluationPlan=partial(evaluations.preview, workspace),
                             runEvaluation=partial(evaluations.launch, workspace),
@@ -294,6 +295,9 @@ class Actions:
             record = self.w.lookup(id)
             if any(id in (r["id"], e["source"]) for r, e in evaluations.entries(self.w)):
                 raise Problem("Retire the named evaluation before removing its baseline or questions.")
+            if any(record.get("evaluationRun") == e["id"] and "comparison" in e
+                   for _, e in evaluations.entries(self.w)):
+                raise Problem("Retire the evaluation before removing its comparison history.")
             if record["imported"] or id == self.w.active:
                 raise Problem("Only inactive workspace runs can be removed.")
             if self.w.draft and self.w.draft.source == id and self.w.active == self.w.draft.id:
@@ -392,6 +396,14 @@ class Actions:
                 result["report_id"] = self._snapshot(performance.lines(result), sources)
             return result
 
+    def _web_planned(self, id, persist=False, expected=None):
+        with self.w.lock:
+            return self._web_decision(*planning.planned(self.w, id), persist=persist, expected=expected)
+
+    def planned(self, id, persist=False):
+        with self.w.lock:
+            return self.decision(*planning.planned(self.w, id), persist=persist)
+
     def _web_decision(self, edited, controls, restored, change, min_coverage, max_losses, persist=False, expected=None):
         if expected is None and persist:
             raise Problem("Preview the decision report before saving.")
@@ -403,12 +415,22 @@ class Actions:
             raise Problem("Choose whether to save the decision report.")
         with self.w.lock:
             result = decision.assess(self.w, edited, controls, restored, change, min_coverage, max_losses)
+            self._comparison_note(result, edited, controls, restored, change, (min_coverage, max_losses))
             if expected is not None and result["fingerprint"] != expected:
                 raise Problem("Limits, history or evidence changed. Preview the report again.")
             if persist:
                 sources = [result["baseline"], *result["repeats"]]
                 result["report_id"] = self._snapshot(decision.lines(result), sources)
             return result
+
+    def _comparison_note(self, result, edited, controls, restored, change, limits=None):
+        from . import studies
+        note = planning.describe(self.w, edited, controls, restored, change, limits)
+        if note:
+            result["comparison"] = note
+            if note["matches"] and not note["complete"]:
+                planning.withhold_range(result)
+            result["fingerprint"] = studies.digest(["planned/1", result["fingerprint"], note])
 
     def _web_intervention(self, edited, controls, restored, change, persist=False, expected=None):
         if persist and expected is None:
@@ -421,6 +443,7 @@ class Actions:
             raise Problem("Choose whether to save the comparison.")
         with self.w.lock:
             result = intervention.assess(self.w, edited, controls, restored, change)
+            self._comparison_note(result, edited, controls, restored, change)
             if expected is not None and result["fingerprint"] != expected:
                 raise Problem("Repeat history or evidence changed. Compare the saved runs again.")
             if persist:
