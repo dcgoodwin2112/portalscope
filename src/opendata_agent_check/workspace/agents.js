@@ -939,7 +939,7 @@ async function agentDetail(row,baseline,my,copy,models=false){
       if($("#save-config"))on($("#save-config"),()=>saveSetup(r));
       const saved=index.evaluations?.find(e=>e.baseline===id);
       const origin=index.evaluations?.find(e=>e.id===r.evaluationRun);
-      put($("#publisher-context"),publisherPath(s.source,origin||(!r.evaluationRun&&saved),r));
+      put($("#publisher-context"),html`${publisherPath(s.source,origin||(!r.evaluationRun&&saved),r)}${seriesHistory(r)}`);
       if(saved||origin||r.manualCount||$("#save-config")){
         const panel=document.createElement("div");
         $("#paired").before(panel);
@@ -950,7 +950,7 @@ async function agentDetail(row,baseline,my,copy,models=false){
           ${saved?html`<a href="#evaluations/${saved.id}">Baseline for ${saved.name} →</a>`:
             byId(id)?.needsNewBaseline?html`<p>This test uses a different or unknown PortalScope version.</p>
             ${byId(r.settings.source)?.state==="finished"?html`<a href="#run/${r.settings.source}">Review questions for a new baseline →</a>`:html`<a href="#agent">Prepare new questions →</a>`}`:
-            $("#save-config")?html`<p>Keep this test as a fixed baseline for future comparisons.</p>
+            $("#save-config")?html`<p>${r.baselineOrigin?"Review coverage and answers, then save a new evaluation.":"Keep this test as a fixed baseline for future comparisons."}</p>
             <button class="right" id="save-evaluation">Save evaluation</button>`:""}
         </div>`);
         if($("#save-evaluation"))on($("#save-evaluation"),()=>nameEvaluation(r));

@@ -19,6 +19,7 @@ class Decision(unittest.TestCase):
         pair = dict(planned=3, matched=0, covered=False, exceeded=True, reasons=[], unmatched_correct=2)
         lines = decision._pair_lines(pair)
         self.assertIn("Previously correct without a match · 2", lines)
+        self.assertEqual(decision._pair_lines(dict(pair, planned=1))[0], "0 of 1 attempt matched · 1 unmatched")
         self.assertIn("Below required coverage.", lines)
         self.assertIn("Loss limit exceeded.", lines)
         self.assertFalse(any("gained" in s for s in lines))
@@ -47,6 +48,11 @@ class Decision(unittest.TestCase):
             text = "\n".join(decision.lines(report))
             for label in ("1 of 2 methods", variation.MCP_IDENTITY, "Insufficient coverage", "Method excluded"):
                 self.assertIn(label, text)
+            self.assertIn("1 of 1 planned attempt shared", text)
+            with patch.dict(data, methods=[direct], finished=1, selected=1), patch.dict(gate, methods=[base]):
+                single = decision.lines(decision.assess(*args))
+                self.assertIn("Observed control range available for 1 of 1 method.", single)
+                self.assertIn("Selected 1 of 1 finished repeat in history.", single)
             for secret in ("source-sentinel", "repeat-sentinel", "digest-sentinel", report["fingerprint"][:16]):
                 self.assertNotIn(secret, text)
             with patch.dict(data, identical=True):

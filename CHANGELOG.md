@@ -1,6 +1,17 @@
 # Changelog
 
-## In development · 0.12.0
+## 0.13.0 · Pre-release preview
+
+* Planned comparisons now lead with progress and explain missing steps.
+  Decision reports label the regression result as baseline versus edited
+  only. The readiness comparison now uses the singular for one API link.
+
+* After upgrading, review the original question selection and run one
+  new test in either client. Keep old reports separate and save a fresh
+  baseline explicitly. Preview warnings explain missing MCP identity.
+* Record a comparison plan before starting named repeats. Check planned roles, missing runs and extras in the Observatory and CLI.
+
+## [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0) · GitHub pre-release · 27 December 2026
 
 * Read generated questions with real table and field names, inspect the
   original prompt, and follow links between checks, evaluations and reports.

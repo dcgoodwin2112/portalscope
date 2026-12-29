@@ -1,34 +1,35 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · 26 December 2026 · [Product roadmap](ROADMAP.md)
+**AI Agent Observatory** · 29 December 2026 · [Roadmap](ROADMAP.md)
 
-The published baseline is [0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0).
-The next proposed release is 0.12.0. Phase IDs below track development
-independently of package versions.
+The first-use exercise uses [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0).
+Phase numbers track work independently of release numbers.
 
-## Current priority · 0.12.0 pre-release review
+## Current priority · 0.29 · A trustworthy publisher workflow
 
-[Phases 0.27 and 0.28](phases/publisher-integration.md) are together in
-the local 0.12.0 development build. The installed CLI and Observatory
-exercise covers first use, a changed and restored homepage, repeat
-variation, decision reports and an upgrade from 0.11.0. The exercise
-uses temporary DKAN and CKAN fixtures with scripted answers.
+The [phase record](phases/comparison-planning.md) covers the development
+build and automated checks. The [published starter](docs/first-use.md)
+is ready for independent observations. The [0.13.0 exercise](docs/publisher-development.md)
+covers planning and upgrades separately.
 
-The [guided walkthrough follow-up](phases/publisher-usability.md) covers
-readable questions, related work links and explicit run roles. The
-workspace and CLI keep the same evidence and comparison rules.
+| Increment | Acceptance |
+|---|---|
+| 0.29a · First use, prepared | Run five independent publisher sessions. Record setup, explanation and offline access separately. Fix observed blockers. |
+| 0.29b · Planning, implemented | Bind roles at launch, preserve gaps and distinguish manual selections from planned ones in both clients and exported decisions. |
+| [0.29c · Continuity, implemented](phases/publisher-continuity.md) | Start a fresh test with the prior selection after upgrading. Keep histories separate and warn about missing MCP identity. Human observation remains open. |
+| [0.29d · Publisher polish](phases/publisher-polish.md) | Distinguish comparison status from the baseline check and test [development tasks](docs/publisher-development.md) separately. |
 
-The proposed pre-release includes both phases for testing together.
-The final guided walkthrough surfaced one more issue. A selected subset
-can change a question's position. The Observatory now shows the source
-number when it differs, matched by ID within the saved question set.
+Next, observe the released starter with five new operators. Rehearse the
+upgrade separately using a disposable copy. Check whether publishers can
+identify the correct series, explain a missing MCP pair and save a new
+evaluation without treating history as a control.
 
-Review the full branch and run manual CI before release. Separately,
-observe a [new publisher using the installed package](docs/first-use.md).
-Record any assistance and the independent offline time. Keep staging
-pilots separate.
+Follow with a controlled local intervention. See [installed integration evidence](phases/publisher-integration.md)
+and [walkthrough fixes](phases/publisher-usability.md) for the release baseline.
 
-## Phase 0.28 · Evaluation reliability
+## Shipped in 0.12.0
+
+### Phase 0.28 · Evaluation reliability
 
 | Increment | Publisher question | Scope |
 |---|---|---|
@@ -36,7 +37,7 @@ pilots separate.
 | [0.28b · Controlled comparison](phases/controlled-comparison.md) | Did the edited run move more than the unchanged runs? | Compare a declared intervention with unchanged controls on the same eligible attempts. Keep restoration and order visible. |
 | [0.28c · Decision reports](phases/decision-reports.md) | What can I defend in a report? | Distinguish uncertainty, insufficient evidence and method exclusions without changing the regression gate. |
 
-## Phase 0.27 · Onboarding
+### Phase 0.27 · Onboarding
 
 Can a new publisher finish one meaningful retest without a checkout,
 model configuration or external site? [Implementation and acceptance](phases/publisher-onboarding.md)
@@ -47,8 +48,7 @@ model configuration or external site? [Implementation and acceptance](phases/pub
 | 0.27b · Publisher improvement | Inspect the homepage, simulate one API link change and repeat with the same grant table. | The real discovery finding changes. The scripted count stays fixed. Both clients produce the same downloadable report with clear limits. |
 | 0.27c · Acceptance | Validate the wheel, browser controls, keyboard and narrow screens. Prepare an offline handoff. | Check automated parity separately from a new human operator completing the exercise unaided within eight minutes and opening the fallback within twenty seconds. |
 
-The first two increments and automated acceptance are implemented in
-the 0.12.0 development build. The [unaided publisher and fallback timing](docs/first-use.md)
+The first two increments and automated acceptance shipped in 0.12.0. The [unaided publisher and fallback timing](docs/first-use.md)
 remain open before claiming human acceptance.
 
 Keep an authorized real check a separate action. No trials, portal edits,

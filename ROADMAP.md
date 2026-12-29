@@ -1,38 +1,32 @@
 # PortalScope roadmap
 
-[0.11.0 pre-release](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · [Active plan](PLAN.md) · [Release notes](CHANGELOG.md)
+[0.12.0 pre-release](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0) · [Active plan](PLAN.md) · [Release notes](CHANGELOG.md)
 
 PortalScope helps open data publishers choose a change, test it on DKAN or
 CKAN and explain the result. The CLI can operate independently. The
 Observatory uses the same evidence, permissions and grading rules.
 
-## Shipped in 0.11.0
+## Shipped in 0.12.0
 
-Publishers can inspect readiness, author and verify questions, track what
-reached an agent, repeat a named evaluation and export results. Suitability
-profiles connect requirements to measured performance. Local MCP support
-and direct and guided access offer different ways to test a dataset.
+The [published preview](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0)
+includes the offline starter, named repeat comparisons, controlled comparisons
+and portable decision reports. The CLI and Observatory use the same evidence.
+The [installed checks](phases/publisher-integration.md) used scripted answers.
+They do not establish unaided first use or better live model performance.
 
-## Proposed releases
+## Next decisions
 
-These are priorities, not dates. Internal phase numbers identify workstreams
-and do not imply that a package with that version exists.
+These are priorities, not dates. See the [active plan](PLAN.md) for phase IDs.
 
-| Target | Publisher outcome | Evidence for shipping |
+| Target | Publisher outcome | Evidence for moving on |
 |---|---|---|
-| **0.12 · Onboarding** | Install a wheel, try one fix, repeat the check and explain a report. | A new operator succeeds unaided with the installed example. CLI and Observatory agree. The example works without a real site or model. |
-| **0.13 · Evaluation reliability** | Judge an observed change against variation on unchanged runs. | Display common attempts, losses, exclusions and insufficient evidence beside existing per-method limits. Explain why some portable CKAN MCP comparisons lack a verified runtime identity. |
-| **0.14 · Publisher interventions** | Decide when a verified operation could help answer a question. | Compare paged access, guidance, calculations over pages and one-row results on fresh local data. Verify discovery, delivery and accuracy independently. Distinguish tool assistance from published changes. |
-| **0.15 · Distribution** | Try and operate PortalScope from public documentation. | Test installation, example reports, platform guides and agent instructions with new users. Review package publishing separately. |
-| **0.16 · Staging pilot** | A publisher evaluates one reversible change on their own staging environment. | Obtain separate approval, agree request limits, document restoration and measure usefulness and repeat variation. |
+| **0.13 · A trustworthy workflow** | Try the installed example, plan one change and [start a fresh series after upgrading](phases/publisher-continuity.md). | [First-use observations](docs/first-use.md), [separate development exercise](docs/publisher-development.md), recorded roles, failed and extra runs visible, gate unchanged, historical reports readable. |
+| **0.14 · One intervention** | Decide when a verified operation helps. | Compare paged access, guidance, calculations across pages and one-row results on fresh local DKAN and CKAN data. Separate discovery, delivery and accuracy. Keep negative and inconclusive outcomes. |
+| **0.15 · Distribution** | Start from public docs with sample reports, platform guides and agent instructions. | Test instructions with new users. Prepare docs alongside earlier work. Review package publishing separately. |
+| **0.16 · Staging pilot** | Evaluate one reversible change in a publisher's staging environment. | Separate approval, request limits, restoration and a recorded keep, revert or inconclusive decision. |
 
-## Publisher acceptance
-
-The 0.12.0 pre-release candidate includes onboarding and a preview of
-the repeat comparisons and decision reports from the reliability target.
-[Installed fixture checks](phases/publisher-integration.md) cover both.
-The [independent first-use exercise](docs/first-use.md) and the remaining
-questions about runtime identity are still open.
+Later candidates include scheduled regression checks, CI integration and
+prioritizing fixes by observed evidence. Keep private model research independent.
 
 ## Boundaries
 

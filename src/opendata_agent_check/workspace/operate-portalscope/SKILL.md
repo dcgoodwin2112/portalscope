@@ -58,8 +58,13 @@ baseline, repeat and limits. Open the matching report ID with
 specialist commands under `data.specialists`.
 
 Use `workspace evaluations` to find named tests. If `needsNewBaseline`
-is true, inspect existing evidence or plan a fresh baseline with the
-saved questions. An upgrade does not authorize new runs. For an authorized
+is true, inspect history and preview `workspace rebaseline ID --purpose
+future --dry-run` when available. Use `restored` only with confirmed
+restoration. Review the declaration, selection, recipient, permission
+and limits. Follow the installed guide for approval and consent. Inspect
+the new standalone test before saving a new evaluation. Prior controls
+stay separate. Check `identityNotice` for MCP limitations. An upgrade
+does not authorize new runs. For an authorized
 repeat, preview `workspace evaluate ID --dry-run` and use the returned
 request ID and approval together. Follow the installed guide for model
 consent. Inspect the matched comparison against the original baseline.
@@ -68,6 +73,13 @@ For a finished named repeat with owner-defined limits, use the offline
 Read `data.decision` and inspect losses and unmatched attempts per method.
 Add `--save` for a standalone regression report. Use `--gate` only for an
 explicit automation gate.
+
+Before a change, use `workspace plan-comparison` when available to fix
+the agreed controls and limits. Check `workspace evaluations --compact`.
+For a planned step, include the same `--slot N` at preview and launch.
+Check the binding and any skip warning. A repeat without a slot is extra.
+Use `workspace planned-decision ID --save` and read `data.comparison`
+separately from the gate. Never substitute an extra run for a missing step.
 
 For a declared portal change, use `workspace decision EDITED --change KIND
 --min-coverage PERCENT --max-losses COUNT --save` when available. Select

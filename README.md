@@ -46,7 +46,7 @@ against unchanged data in the CLI or open **Review title tests** from
 Tools or Reports. Save a standalone report with the matched results,
 control variation and gaps in the evidence.
 
-**0.12.0 in development** · [Published 0.11.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.11.0) · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
+**0.13.0 preview** · [GitHub releases](https://github.com/dcgoodwin2112/portalscope/releases) · [Changelog](CHANGELOG.md) · [Tested installations](docs/evidence.md)
 
 Verify findings against your own portal before making changes.
 
@@ -60,22 +60,46 @@ Repeat unchanged, make one change in your CMS, then repeat again. Use
 **Evaluations → Review → Create decision report** to see what changed
 and how much evidence you have. The synthetic starter stays separate.
 
+In 0.13.0, [plan a comparison](src/opendata_agent_check/workspace/guide.md#plan-a-comparison)
+before repeating an evaluation. Save an order and limits, review each step
+and see missed steps alongside the decision. The built-in example runs
+independently of this feature.
+
 ### Upgrading an existing workspace
 
-Finish a series before upgrading. A named repeat requires the same
+Finish a series before upgrading. Stop the server and back up the whole
+workspace directory, including hidden files. Keep the original backup
+private and use a copy to rehearse an upgrade. Do not open an upgraded
+workspace with an older version.
+
+A named repeat requires the same
 PortalScope version as its baseline. Historical pairs and saved reports
-remain readable. To continue, [review your saved questions](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade)
-and create a fresh baseline. If the change was already made, restore
+remain readable. In 0.13.0, [start a new series](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade)
+from the prior evaluation in **Evaluations → Review** or preview
+`portalscope workspace rebaseline ID --purpose future --dry-run`.
+Review the new test before saving a fresh baseline. If the change was already made, restore
 and verify the original state first or limit the new evaluation to
 future changes.
 
 ## Try the Observatory
 
-The synthetic starter ships in the **0.12.0 development build**. The
-published 0.11.0 wheel predates it. From a checkout of this revision,
-install in a fresh Python 3.11+ environment with `python3 -m venv .venv`,
-`source .venv/bin/activate` and `python -m pip install .`. With an already
-installed development wheel, skip the checkout and installation.
+For the 0.13.0 preview, put `portalscope-0.13.0-py3-none-any.whl`
+and its matching `SHA256SUMS` from [GitHub releases](https://github.com/dcgoodwin2112/portalscope/releases)
+in an empty directory. If you are testing from source before the preview
+is published, install the checkout with `python -m pip install .` in
+a fresh Python 3.11+ virtual environment and skip the wheel commands.
+
+From the wheel directory on macOS or Linux, use Python 3.11 or later.
+On Linux substitute `sha256sum -c SHA256SUMS` for the first command.
+Back up an existing workspace before upgrading.
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+python3 -m venv .venv &&
+. .venv/bin/activate &&
+python -m pip install --no-index ./portalscope-0.13.0-py3-none-any.whl &&
+portalscope --version
+```
 
 Run `portalscope serve`. Open the loopback address and enter the private
 one-time code from the terminal. Select **Try the example**. In a workspace

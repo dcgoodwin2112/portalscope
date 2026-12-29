@@ -47320,7 +47320,7 @@
   {
     "id": "evaluation-compact",
     "file": "src/opendata_agent_check/workspace/compact.py",
-    "old": "pick(e, \"id\", \"baseline\", \"source\", \"runs\", \"needsNewBaseline\")",
+    "old": "pick(e, \"id\", \"baseline\", \"source\", \"runs\", \"needsNewBaseline\", \"comparison\", \"comparisonUnavailable\")",
     "new": "e",
     "tests": [
       "tests.test_terminal.Terminal.test_evaluations"
@@ -47329,8 +47329,8 @@
   {
     "id": "evaluation-association",
     "file": "src/opendata_agent_check/workspace/experiments.py",
-    "old": "**({\"evaluationRun\": evaluation} if evaluation else {}))",
-    "new": "**{})",
+    "old": "**({\"evaluationRun\": evaluation} if evaluation else {})",
+    "new": "**{}",
     "tests": [
       "tests.test_terminal.Terminal.test_evaluations"
     ]
@@ -51343,8 +51343,8 @@
   {
     "id": "publisher-upgrade-preview",
     "file": "src/opendata_agent_check/workspace/evaluations.py",
-    "old": "_require_current(w, row)\n        url",
-    "new": "pass\n        url",
+    "old": "_require_current(w, row)\n    url",
+    "new": "pass\n    url",
     "tests": [
       "tests.test_publisher_upgrade"
     ]
@@ -51392,6 +51392,276 @@
     "new": "request_queue_size = 5",
     "tests": [
       "tests.test_workspace.ColdStart"
+    ]
+  },
+  {
+    "id": "plan-comparison-clock",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "check_start(w, id, nonce)",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-count",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "before + restored > 3",
+    "new": "before + restored > 4",
+    "tests": [
+      "tests.test_planning"
+    ]
+  },
+  {
+    "id": "plan-comparison-finished",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if slot[\"state\"] == \"finished\":",
+    "new": "if True:",
+    "tests": [
+      "tests.test_planning"
+    ]
+  },
+  {
+    "id": "plan-comparison-spent",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if slot[\"state\"] != \"pending\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-explicit-omit",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if bool(skipped) != skip:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-history",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "and \"comparison\" in e",
+    "new": "and False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-disclosure",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "if result.get(\"comparison\"):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-partial",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "planning.withhold_range(result)",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-approval",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "data[\"approval\"] = studies.digest([\"comparison/1\", data[\"approval\"], item[\"comparisonDigest\"], bound])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-binding",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "**({\"comparisonSlot\": binding} if binding else {})",
+    "new": "**{}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "plan-comparison-fingerprint",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "result[\"fingerprint\"] = studies.digest([\"planned/1\", result[\"fingerprint\"], note])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "rebaseline-version",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "if not needs_new_baseline(w, row[\"id\"]):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-fresh",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "baseline=\"\", trace=False",
+    "new": "baseline=row[\"id\"], trace=False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-origin",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "**({\"baselineOrigin\": origin} if origin else {})",
+    "new": "**{}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-approval",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "if approval != data[\"approval\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-declaration",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "origin, evaluations.record.__version__",
+    "new": "None, evaluations.record.__version__",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-workspace",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "info.st_dev, info.st_ino, nonce",
+    "new": "0, 0, nonce",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-consent",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "if data[\"recipients\"] and consent != approval:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "rebaseline-runtime",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "or compare._mcp_difference(doc, doc)",
+    "new": "or False",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "rebaseline-attached",
+    "file": "src/opendata_agent_check/workspace/owner.py",
+    "old": "(*terminal.LAUNCH, \"rebaseline\", \"repeat\",",
+    "new": "(*terminal.LAUNCH, \"repeat\",",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "publisher-summary-spent",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if spent:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-separate",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if not matches:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-progress",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "sum(s[\"state\"] == \"finished\" for s in info[\"slots\"])",
+    "new": "0",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-scope",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "Baseline vs edited only",
+    "new": "All planned runs",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-verdict",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "result[\"verdict\"] + \" \u00b7 \" + gate[\"reason\"]",
+    "new": "\"Within limits \u00b7 \" + gate[\"reason\"]",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-control-scope",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"## Control evidence \u00b7 All selected runs\", ",
+    "new": "",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-method-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"method\" if total == 1 else \"methods\"",
+    "new": "\"methods\"",
+    "tests": [
+      "tests.test_decision.Decision.test_mixed_methods"
+    ]
+  },
+  {
+    "id": "publisher-summary-attempt-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"attempt\" if planned == 1 else \"attempts\"",
+    "new": "\"attempts\"",
+    "tests": [
+      "tests.test_decision.Decision.test_pair"
+    ]
+  },
+  {
+    "id": "publisher-summary-repeat-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "'repeat' if result['finished'] == 1 else 'repeats'",
+    "new": "'repeats'",
+    "tests": [
+      "tests.test_decision.Decision.test_mixed_methods"
+    ]
+  },
+  {
+    "id": "publisher-summary-shared-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"attempt\" if method[\"planned\"] == 1 else \"attempts\"",
+    "new": "\"attempts\"",
+    "tests": [
+      "tests.test_decision.Decision.test_mixed_methods"
     ]
   }
 ]

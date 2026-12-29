@@ -25,7 +25,8 @@ def _pair_lines(pair):
     matched, planned = pair["matched"], pair["planned"]
     if not planned:
         return ["No automatically graded attempts. Coverage unavailable."]
-    lines = [f"{matched} of {planned} attempts matched · {planned-matched} unmatched"]
+    unit = "attempt" if planned == 1 else "attempts"
+    lines = [f"{matched} of {planned} {unit} matched · {planned-matched} unmatched"]
     if matched:
         lines += [f"Correct on matched attempts · Baseline {pair['before']} · Edited {pair['after']}",
                   f"{pair['gained']} gained · {pair['lost']} lost"]
@@ -51,7 +52,9 @@ def assess(w, edited, controls, restored, change, min_coverage, max_losses):
         state, advice = _evidence(method, data["controls"], data["identical"])
         method.update(evidence=state, advice=advice, pair_lines=_pair_lines(pair))
     available = sum(m["evidence"] == "observed" for m in data["methods"])
-    evidence = (f"Observed control range available for {available} of {len(data['methods'])} methods."
+    total = len(data["methods"])
+    unit = "method" if total == 1 else "methods"
+    evidence = (f"Observed control range available for {available} of {total} {unit}."
                 if available else "Insufficient evidence for a control range.")
     if not data["controls"]:
         evidence = "Variation unassessed. No unchanged or restored controls were selected."
@@ -68,19 +71,26 @@ def assess(w, edited, controls, restored, change, min_coverage, max_losses):
 def lines(result):
     # Never copy regression.lines(), which includes private run IDs and a digest.
     gate = result["gate"]
-    out = ["# Decision report", f"{result['platform']} · {result['runner']} · {result['change']}",
-           "## Regression check · " + result["verdict"], gate["reason"], result["limits"],
-           result["evidence"], result["notice"],
-           "Run order · " + " → ".join(result["roles"]),
-           f"Selected {result['selected']} of {result['finished']} finished repeats in history.",
-           f"Manual questions excluded · {result['manual']}"]
+    out = ["# Decision report", f"{result['platform']} · {result['runner']} · {result['change']}"]
+    if result.get("comparison"):
+        headline, *details = result["comparison"]["lines"]
+        out += ["## Comparison plan · " + headline, *details,
+                "## Regression check · Baseline vs edited only",
+                result["verdict"] + " · " + gate["reason"]]
+    else:
+        out += ["## Regression check · " + result["verdict"], gate["reason"]]
     if result["caution"]:
-        out.insert(4, result["caution"])
+        out.append(result["caution"])
+    out += [result["limits"], "## Control evidence · All selected runs", result["evidence"], result["notice"],
+            "Run order · " + " → ".join(result["roles"]),
+            f"Selected {result['selected']} of {result['finished']} finished {'repeat' if result['finished'] == 1 else 'repeats'} in history.",
+            f"Manual questions excluded · {result['manual']}"]
     for method in result["methods"]:
         name = method["method"]
+        unit = "attempt" if method["planned"] == 1 else "attempts"
         out += [f"## {name} · Baseline vs edited", *method["pair_lines"],
                 f"## {name} · All selected runs", method["advice"],
-                f"{method['common']} of {method['planned']} planned attempts shared · {method['excluded']} excluded"]
+                f"{method['common']} of {method['planned']} planned {unit} shared · {method['excluded']} excluded"]
         if method["reason"]:
             out.append(method["reason"])
         if method["switched"] is not None:

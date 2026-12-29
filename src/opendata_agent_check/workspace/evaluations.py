@@ -31,12 +31,22 @@ def entries(w):
 
 
 def listing(w):
+    from .planning import status
     history = {}
     for run in w.records.values():
         if key := run.get("evaluationRun"):
             history.setdefault(key, []).append(run["id"])
-    return [dict(id=e["id"], name=e["name"], baseline=row["id"], source=e["source"],
-                 runs=history.get(e["id"], [])) for row, e in entries(w)]
+    result = []
+    for row, e in entries(w):
+        entry = dict(id=e["id"], name=e["name"], baseline=row["id"], source=e["source"],
+                     runs=history.get(e["id"], []))
+        try:
+            if info := status(w, e):
+                entry["comparison"] = info
+        except Problem:
+            entry["comparisonUnavailable"] = True
+        result.append(entry)
+    return result
 
 
 def find(w, key):
@@ -98,37 +108,72 @@ def retire(w, id, confirm):
         return dict(id=id)
 
 
-def preview(w, id, nonce):
-    with w.lock:
-        if not isinstance(nonce, str) or not re.fullmatch("[a-f0-9]{32}", nonce):
-            raise Problem("Use a 32-character lowercase hex request ID.")
-        row, item = find(w, id)
-        plan, pin = definition(w, row)
-        if pin != item["pin"]:
-            raise Problem("Evaluation settings or question revision changed. Create a fresh baseline.")
+def identity_notice(w, row):
+    """An owner binding cannot replace missing portable MCP identity."""
+    if "mcp" not in row["settings"]["conditions"]:
+        return {}
+    doc = w.docs[row["id"]]
+    profile = (doc.get("tasks") or {}).get("profile")
+    if (not doc.get("mcp") or compare._mcp_difference(doc, doc)
+            or (profile and not profile.get("sha256"))):
+        return dict(identityNotice="The saved results cannot confirm the same MCP server or profile. "
+                    "Private launch details stay local. Review MCP coverage separately before relying on a comparison.")
+    return {}
+
+
+def review(w, id, nonce, *, new_series=False):
+    """Under the owner lock, recheck the pin, grants and current trial options."""
+    if not isinstance(nonce, str) or not re.fullmatch("[a-f0-9]{32}", nonce):
+        raise Problem("Use a 32-character lowercase hex request ID.")
+    row, item = find(w, id)
+    plan, pin = definition(w, row)
+    if pin != item["pin"]:
+        raise Problem("Evaluation settings or question revision changed. Set up a separate test with No baseline.")
+    if new_series:
+        if not needs_new_baseline(w, row["id"]):
+            raise Problem("This baseline is current. Use a named repeat or set up a separate test.")
+    else:
         _require_current(w, row)
-        url = row["settings"]["url"]
-        local = netpolicy.portal_url(url)[0] in w.sites
-        if local != w.docs[row["id"]]["run"]["allow_private"]:
-            raise Problem("Restore the original local or public access mode before running.")
-        data = studies.validate(w, plan, url)
-        if data["bounds"][0].get("mcp") != row["settings"].get("mcp"):
-            raise Problem("The registered MCP configuration changed. Create a fresh baseline.")
-        if set(data["changes"][0]["fields"]) - {"trace"}:
-            raise Problem("The saved trial settings no longer match the baseline.")
+    url = row["settings"]["url"]
+    local = netpolicy.portal_url(url)[0] in w.sites
+    if local != w.docs[row["id"]]["run"]["allow_private"]:
+        raise Problem("Restore the original local or public access mode before running.")
+    data = studies.validate(w, plan, url)
+    if data["bounds"][0].get("mcp") != row["settings"].get("mcp"):
+        raise Problem("The registered MCP configuration changed. Review the tools and set up a separate test with No baseline.")
+    if set(data["changes"][0]["fields"]) - {"trace"}:
+        raise Problem("The saved trial settings no longer match the baseline.")
+    return row, item, data
+
+
+def preview(w, id, nonce, slot=None, skip=False):
+    from .planning import binding
+    with w.lock:
+        row, item, data = review(w, id, nonce)
+        data.update(identity_notice(w, row))
+        pin = item["pin"]
         data["approval"] = studies.digest(["evaluation/1", id, nonce, pin, data["approval"]])
+        bound = binding(w, item, slot, skip, nonce)
+        if "comparison" in item:
+            data["approval"] = studies.digest(["comparison/1", data["approval"], item["comparisonDigest"], bound])
+            data["binding"] = bound
+            if not bound:
+                data["warning"] = "Extra repeat. This run will be excluded from the planned decision."
         return dict(data, evaluation=id, request_id=nonce)
 
 
-def launch(w, id, nonce, approval, consent=None):
+def launch(w, id, nonce, approval, consent=None, slot=None, skip=False):
     with w.lock:
-        data = preview(w, id, nonce)
+        data = preview(w, id, nonce, slot, skip)
         if approval != data["approval"]:
             raise Problem("Review the current evaluation preview and approve it with the same request ID.")
         if data["recipients"] and consent != approval:
             raise Problem("Confirm model disclosure with the current evaluation approval.")
+        if slot is not None:
+            from .planning import check_start
+            check_start(w, id, nonce)
         step = data["steps"][0]
         args = {k: v for k, v in step.items() if k not in ("op", "digest")}
-        result = experiments._start(w, id, nonce, **args, consent=bool(data["recipients"]),
+        result = experiments._start(w, id, data.get("binding"), None, nonce, **args, consent=bool(data["recipients"]),
                                     mcp_review=data["bounds"][0].get("mcp"))
         return dict(result, baseline=step["baseline"], evaluation=id)
