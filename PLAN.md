@@ -2,15 +2,15 @@
 
 **AI Agent Observatory** · 29 December 2026 · [Roadmap](ROADMAP.md)
 
-The published baseline is [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0).
+The first-use exercise uses [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0).
 Phase numbers track work independently of release numbers.
 
 ## Current priority · 0.29 · A trustworthy publisher workflow
 
 The [phase record](phases/comparison-planning.md) covers the development
 build and automated checks. The [published starter](docs/first-use.md)
-is ready for independent observations. The new planning feature remains
-local to the 0.13.0 development build.
+is ready for independent observations. The [0.13.0 exercise](docs/publisher-development.md)
+covers planning and upgrades separately.
 
 | Increment | Acceptance |
 |---|---|

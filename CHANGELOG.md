@@ -1,6 +1,6 @@
 # Changelog
 
-## In development
+## 0.13.0 · Pre-release preview
 
 * Planned comparisons now lead with progress and explain missing steps.
   Decision reports label the regression result as baseline versus edited
