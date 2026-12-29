@@ -51573,5 +51573,95 @@
     "tests": [
       "tests.test_terminal.Terminal.test_rebaseline"
     ]
+  },
+  {
+    "id": "publisher-summary-spent",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if spent:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-separate",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "if not matches:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-progress",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "sum(s[\"state\"] == \"finished\" for s in info[\"slots\"])",
+    "new": "0",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-scope",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "Baseline vs edited only",
+    "new": "All planned runs",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-verdict",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "result[\"verdict\"] + \" \u00b7 \" + gate[\"reason\"]",
+    "new": "\"Within limits \u00b7 \" + gate[\"reason\"]",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-control-scope",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"## Control evidence \u00b7 All selected runs\", ",
+    "new": "",
+    "tests": [
+      "tests.test_planning.Planning.test_plan_headline"
+    ]
+  },
+  {
+    "id": "publisher-summary-method-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"method\" if total == 1 else \"methods\"",
+    "new": "\"methods\"",
+    "tests": [
+      "tests.test_decision.Decision.test_mixed_methods"
+    ]
+  },
+  {
+    "id": "publisher-summary-attempt-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"attempt\" if planned == 1 else \"attempts\"",
+    "new": "\"attempts\"",
+    "tests": [
+      "tests.test_decision.Decision.test_pair"
+    ]
+  },
+  {
+    "id": "publisher-summary-repeat-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "'repeat' if result['finished'] == 1 else 'repeats'",
+    "new": "'repeats'",
+    "tests": [
+      "tests.test_decision.Decision.test_mixed_methods"
+    ]
+  },
+  {
+    "id": "publisher-summary-shared-unit",
+    "file": "src/opendata_agent_check/workspace/decision.py",
+    "old": "\"attempt\" if method[\"planned\"] == 1 else \"attempts\"",
+    "new": "\"attempts\"",
+    "tests": [
+      "tests.test_decision.Decision.test_mixed_methods"
+    ]
   }
 ]

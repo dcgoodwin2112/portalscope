@@ -2,6 +2,10 @@
 
 ## In development
 
+* Planned comparisons now lead with progress and explain missing steps.
+  Decision reports label the regression result as baseline versus edited
+  only. The readiness comparison now uses the singular for one API link.
+
 * After upgrading, review the original question selection and run one
   new test in either client. Keep old reports separate and save a fresh
   baseline explicitly. Preview warnings explain missing MCP identity.

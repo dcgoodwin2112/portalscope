@@ -947,7 +947,7 @@ function inspector(x,r,before){
     const f=x.f, prev=x.prev, links=f.requests||[], items=f.items||[];
     const evidence=Object.entries(f.evidence||{}).filter(([,v])=>v!==null);
     const linkCheck=x.key==="access.api-link" && typeof f.evidence?.links==="number";
-    const linkCount=record=>typeof record?.evidence?.links==="number"?record.evidence.links+" links":status(record?.status||"absent");
+    const linkCount=record=>typeof record?.evidence?.links==="number"?countLabel(record.evidence.links,"link"):status(record?.status||"absent");
     const matched=x.diff?.kind==="changed"?x.diff.items:[];
     const seen=new Map((prev?.items||[]).filter(i=>matched.includes(i.key)).map(i=>[i.key,i]));
     const fix=r.publisher?.actions?.find(action=>action.check===f.id);
@@ -1020,7 +1020,8 @@ function edit(r){
   });
 }
 const decisionTitles={"within-limits":"Within limits",regression:"Regression",insufficient:"Insufficient coverage",incompatible:"Incompatible results"};
-const limitsText=c=>"Min. "+c.min_coverage+"% coverage · "+c.max_losses+" "+(c.max_losses===1?"loss":"losses")+" allowed";
+function countLabel(n,one,many=one+"s"){return n+" "+(n===1?one:many)}
+const limitsText=c=>"Min. "+c.min_coverage+"% coverage · "+countLabel(c.max_losses,"loss","losses")+" allowed";
 const savedDecisions=id=>index.reports.filter(r=>r.check?.repeat===id);
 function evaluationLabel(r){
   const named=index.evaluations?.find(e=>e.id===r.evaluationRun);

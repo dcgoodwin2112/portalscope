@@ -1231,8 +1231,12 @@ ps_work planned-decision "$EVAL" --save
 Choose **Review planned decision** and **Save decision report** for
 the same report in the Observatory. Only finished assigned runs count.
 A missing planned edit blocks this report. Check `data.comparison.complete`
-separately from `data.gate.decision`. An incomplete plan with a finished
-edit still shows the pairwise check and withholds a planned control range.
+separately from `data.gate.decision`. Read the status and next step in
+`data.comparison.lines` first. “Within limits” covers only the baseline
+and edited run. A pending restoration still leaves the plan incomplete
+and withholds the planned control range. Check the portal state before
+running a pending step. An omitted, stopped, failed or interrupted step
+cannot be filled later. Start a new evaluation for a full comparison.
 A manual decision with other runs, roles, category or limits is labelled
 separately (`data.comparison.matches` is false). It cannot fill a gap.
 Counts cover this retained evaluation only. Retiring ends the plan and

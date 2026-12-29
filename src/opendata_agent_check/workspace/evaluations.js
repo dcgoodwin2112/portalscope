@@ -38,7 +38,7 @@ function relatedWork(row){
     ${evaluations.map(e=>html`<a href="#evaluations/${e.id}">${e.name} →</a>`)}
     ${scan?html`<details><summary>Question sets (${sets.length})</summary>
       ${sets.map(s=>html`<p><a href="#run/${s.id}">${s.label||"Review questions"} · ${short(s.id)}</a>
-        · ${s.questionCount} questions · ${date(s.started)}</p>`)}
+        · ${countLabel(s.questionCount,"question")} · ${date(s.started)}</p>`)}
     </details>`:""}
   </div>`;
 }
@@ -119,7 +119,7 @@ function evaluationLibrary(){
           ${base.state!=="finished"||byId(e.source)?.state!=="finished"?html`<p class="warn">Baseline or questions unavailable</p>`:""}</div>
           <a class="btn" href="#evaluations/${e.id}" aria-label="Review ${e.name}">Review →</a></div>`;
       }):html`<div class="empty"><h3>Start a repeatable evaluation</h3>
-        <ol class="eval-steps"><li>${tests.length?"Choose one of "+tests.length+" eligible tests.":"Prepare questions and finish an agent test."}</li>
+        <ol class="eval-steps"><li>${tests.length===1?"Choose the eligible test.":tests.length?"Choose one of "+tests.length+" eligible tests.":"Prepare questions and finish an agent test."}</li>
         <li>Name the evaluation to protect its baseline and question set.</li>
         <li>Review settings before each repeat, then inspect changes in the results.</li></ol></div>`}
       </section>
@@ -195,7 +195,7 @@ function comparisonPanel(item,base){
     const sequence=([a,b])=>[...Array(a).fill("Control"),"Edit",...Array(b).fill("Restored")].join(" → ");
     return html`<details class="panel pad schedule space" id="add-plan">
       <summary>Plan a comparison <span class="mut">· Optional</span></summary>
-      <p class="sub">Choose the change, repeat order and limits before running. Uses the fixed baseline below, all ${base.settings.selected.length} selected questions and ${base.settings.conditions.map(methodName).join(" + ")}.</p>
+      <p class="sub">Choose the change, repeat order and limits before running. Uses the fixed baseline below, ${countLabel(base.settings.selected.length,"selected question")} and ${base.settings.conditions.map(methodName).join(" + ")}.</p>
       <form id="plan-form">
         <div class="plan-fields">
           <label>Portal change<select id="plan-change" required><option value="">Choose a change…</option>
@@ -217,7 +217,7 @@ function comparisonPanel(item,base){
   return html`<section class="panel pad schedule space" id="saved-plan" aria-label="Comparison plan">
     <div class="row"><div><div class="k">Comparison plan · ${done} of ${p.slots.length} finished</div>
       <h2>${p.label}</h2></div>
-      <p class="right">Per method · ≥${p.min_coverage}% coverage · ≤${p.max_losses} losses</p></div>
+      <p class="right">Per method · ≥${p.min_coverage}% coverage · ≤${countLabel(p.max_losses,"loss","losses")}</p></div>
     <ol class="plan-steps">${p.slots.map(s=>html`<li class="${s===next?"next":""}">
       <div class="row"><b>${s.number}. ${s.label}</b><span class="tag ${s.state==="finished"?"on":s.state==="pending"?"":"warn"}">${label(s.state)}</span></div>
       <p>${s.instruction}</p>
@@ -698,7 +698,7 @@ function performanceResults(d,questions){
     <div class="fit-pair">
       <div><span class="cap">Profile matches · Resources with questions</span>
         <h2>${d.tested_fit.before} / ${d.tested} → ${d.tested_fit.after} / ${d.tested}</h2>
-        <small>Across all resources · ${prior.counts.supported} / ${f.checked} → ${f.counts.supported} / ${f.checked} · ${d.questions} questions</small>
+        <small>Across all resources · ${prior.counts.supported} / ${f.checked} → ${f.counts.supported} / ${f.checked} · ${countLabel(d.questions,"question")}</small>
         ${d.metadata?html`<p>Scanned metadata changed for ${d.metadata.changed} of ${d.metadata.datasets} datasets.</p>`:"Metadata comparison unavailable."}
         ${prior.settingsChanged?html`<p class="warn">Scan budgets or pacing changed.</p>`:""}
         ${d.unverified?html`<p class="warn">Questions without matching verified revisions · ${d.unverified}</p>`:""}</div>
@@ -898,12 +898,14 @@ function variationPage(id,my,action,target){
 
 function decisionSummary(d){
   return html`<div class="decision-panels">
-    <section><span class="cap">Regression check · Baseline vs edited</span>
-      <h3 class="${d.gate.decision==="within-limits"?"":"warn"}">${d.verdict}</h3>
-      <p>${d.gate.reason}</p>${d.caution?html`<p class="warn">${d.caution}</p>`:""}
+    <section>${d.comparison?html`<h3 class="cap">Regression check · Baseline vs edited only</h3>
+      <p><strong class="${d.gate.decision==="within-limits"?"":"warn"}">${d.verdict}</strong> · ${d.gate.reason}</p>`:
+      html`<span class="cap">Regression check · Baseline vs edited</span>
+      <h3 class="${d.gate.decision==="within-limits"?"":"warn"}">${d.verdict}</h3><p>${d.gate.reason}</p>`}
+      ${d.caution?html`<p class="warn">${d.caution}</p>`:""}
       <p class="note">${d.limits}</p></section>
-    <section><span class="cap">Control evidence · All selected runs</span>
-      <h3>${d.evidence}</h3>
+    <section><h3 class="cap">Control evidence · All selected runs</h3>
+      <p><strong>${d.evidence}</strong></p>
       <p>An observed range cannot establish a cause or justify rollout by itself.</p></section>
   </div>`;
 }
@@ -928,10 +930,11 @@ function variationResults(d){
   return html`<div class="row"><h2 id="variation-title" tabindex="-1">${d.title}</h2>
       <span class="tag right">${d.selected} selected · ${d.finished} finished in history</span></div>
     ${d.roles?html`<p class="sub"><b>${d.change}</b> · ${d.roles.join(" → ")}</p>`:""}
-    ${d.comparison?html`<div class="callout">
-      <h3 class="${d.comparison.complete&&d.comparison.matches?"":"warn"}">${d.comparison.lines[0]}</h3>
-      ${d.comparison.lines.slice(1).map(line=>html`<p class="note">${line}</p>`)}
-    </div>`:""}
+    ${d.comparison?html`<section class="plan-summary ${d.comparison.complete&&d.comparison.matches?"":"attention"}">
+      <h3>${d.comparison.lines[0]}</h3>
+      <p>${d.comparison.lines[1]}</p>
+      ${d.comparison.lines.slice(2).map(line=>html`<p class="note">${line}</p>`)}
+    </section>`:""}
     ${d.gate?decisionSummary(d):""}
     <p class="sub">${d.notice}</p>
     ${!d.gate&&d.selected===1?html`<p class="note">One repeat shows a difference. It cannot establish typical variation.</p>`:""}
@@ -943,7 +946,7 @@ function variationResults(d){
         html`<span class="${m.coverage==="complete"?"good":"warn"}">${m.coverage==="complete"?"Full coverage":"Inconclusive"}</span>`}
       </div>
       ${d.gate?decisionMethod(m):""}
-      ${m.planned?html`<p class="sub"><b>${m.common} of ${m.planned}</b> planned attempts shared · ${m.excluded} excluded</p>`:""}
+      ${m.planned?html`<p class="sub"><b>${m.common} of ${countLabel(m.planned,"planned attempt")}</b> shared · ${m.excluded} excluded</p>`:""}
       ${!d.gate&&m.reason?html`<p class="warn">${m.reason}</p>`:""}
       ${!d.gate&&m.contrast?html`<p class="variation-focus"><b>${m.contrast.summary}</b></p>`:""}
       ${m.switched!=null?html`<p class="${m.contrast?"sub":"variation-focus"}"><b>${m.switched} of ${m.common}</b> shared attempts changed correctness at least once.</p>`:""}

@@ -804,10 +804,17 @@ tr:hover td{background:#1b324b}
   #variation-result tr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 }
 
+.plan-summary{margin:16px 0;padding:16px 18px;border-left:4px solid var(--b);border-radius:8px;background:#14283e;overflow-wrap:anywhere}
+.plan-summary.attention{background:#2b2121;border-color:var(--o)}
+.plan-summary.attention h3{color:var(--o)}
+.plan-summary h3{font-size:20px;margin:0}
+.plan-summary p{margin:6px 0 0}
+.plan-summary p:first-of-type{margin-bottom:12px}
 .decision-panels,.decision-limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
 .decision-panels section{background:#14283e;border-radius:8px;border-top:3px solid var(--b);padding:16px;overflow-wrap:anywhere}
 .decision-panels section+section{background:#13272f;border-top-color:var(--a)}
-.decision-panels h3,.decision-panels p{margin-top:8px}
+.decision-panels h3.cap{margin:0;font-size:12px;line-height:1.5}
+.decision-panels p{margin-top:8px}
 .decision-panels h4{margin:0;font-size:15px}
 #variation-form .decision-limits{align-items:end;font-size:13px}
 .decision-limits input{min-width:0;width:100%}

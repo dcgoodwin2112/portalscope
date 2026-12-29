@@ -46,15 +46,16 @@ Use a fresh copy of the observation sheet outside the checkout.
   Allow eight minutes. Record actual time and help. Ask follow-up
   questions after timing and record any prompted answers separately.
 - Verify the publisher identified the missing homepage link, simulated
-  the change and reopened the downloaded HTML. Ask what the exercise cannot prove, which data changed,
-  why the count was stable and whether anything proves that a model
-  improved. The same three grants were queried via a known address.
-  Only link visibility changed.
+  the change and saved the HTML. Keep interpretation prompts until after
+  both timers stop.
 - Keep external networking disabled. Close the report and stop any local
   server. Say “Open your saved report now” and start the offline timer.
   Stop when the participant can see the report. Allow twenty seconds.
   Check the synthetic label and both results.
-- After the timed exercise, check that **Check my portal** leads to setup
+- After both timers, ask why the count was stable and whether anything
+  proves a model improved. The same three grants were queried via a
+  known address. Only link visibility changed. Record prompted answers
+  separately from the initial explanation. Then check that **Check my portal** leads to setup
   without launching any checks. For CLI participants, use
   `portalscope workspace scan --help` instead. Ask what the publisher would do next in their CMS and which
   agent questions they would repeat.
@@ -70,35 +71,31 @@ byte for byte. If the workspace already contains runs, the example is
 available under **Runs → Getting started**. No model approval, portal
 credentials or imported recordings are needed.
 
-## Optional follow-up after both timers stop
+## Recording the released exercise
 
-Use a separate disposable workspace with a prepared, reversible local
-fixture. Keep it separate from the timed task. Give the publisher a
-verified question set and the fixture address. Agree on limits, unchanged
-controls and the change before inspecting scores. The observer manages the
-fixture and confirms each state. PortalScope never edits the portal.
+Use yes/no for observations and leave unobserved checks blank. Record
+elapsed seconds, even for overruns. Record help and technical interruptions
+in separate columns using brief anonymous descriptions. Count a navigation
+hint as assistance. A technical interruption that prevents observation
+leaves that task pending. Keep the original row and note the cause. Do
+not restart the clock to discard an overrun.
 
-Ask the publisher to create a named baseline, repeat it without a change,
-test a homepage link edit and repeat after verified restoration. Ask for a
-decision report that someone else can open offline. Let the publisher
-choose the CLI or Observatory. Record where they sought help.
+- Mark retest and saving the HTML separately. Confirm that the file opens
+  with both results after shutdown. A preview alone is insufficient.
+- For the initial explanation, require a supported finding and a limit
+  on what the example establishes. Record whether the stable count was
+  explained spontaneously and again after prompting. The card does not
+  specifically request the reason for the count, so keep this diagnostic
+  separate. Never credit a prompted answer as unaided.
+- Score three independent checks. Require an unaided installation, then
+  an unaided retest, HTML save and correct explanation within 480 seconds,
+  then an unaided offline reopen within 20 seconds. The 480 seconds end
+  before shutdown. Mark **pass** only for all three with no causal
+  misreading. Mark observed failures **fail**. Otherwise leave missing
+  observations **pending**.
 
-- Can they distinguish a readiness improvement from a change in correct
-  answers? Direct and Guided use a known address in the scripted exercise.
-- Can they explain why the baseline and edited run determine regression
-  while controls help assess variation? Remove the controls in a preview.
-  The same limits apply and the report loses its observed range.
-- Can they distinguish the saved regression check from the decision
-  report, reopen the latter and explain why it cannot prove cause?
-- For a separate development-build check, give them a copy of a 0.12.0
-  workspace on a disposable fixture. State that an edit is already live
-  and no restoration has been verified. Can they read the old report,
-  choose future changes, confirm the selection and save a new evaluation?
-  Ask them to find both histories and explain which controls are eligible.
-  Keep these observations outside the timed release exercise.
+## Separate development exercise
 
-For an automated cross-check from the repository, run
-`python tools/wheel_publisher_check.py /path/to/installed/venv/bin`.
-Add `--previous-bin /path/to/previous/venv/bin` for the upgrade case.
-Use clean installations of the development build and published 0.12.0. This command
-creates its own temporary sites and workspaces. It does not time people.
+Use the [0.13 observer guide](publisher-development.md) after both timers
+stop or in a separate session. Keep the development sheet and prompts
+out of the released participant packet. Never combine the two rounds.

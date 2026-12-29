@@ -1723,6 +1723,8 @@ class Terminal(unittest.TestCase):
         self.assertFalse(initial["comparison"]["complete"])
         self.assertIn("omitted", str(initial["comparison"]))
         self.assertIn("Comparison incomplete", initial["evidence"])
+        self.assertIn("1 of 3 steps finished", initial["comparison"]["lines"][0])
+        self.assertIn("new evaluation", initial["comparison"]["lines"][1])
         # A real launched control consumes its step even if interrupted.
         time.sleep(1.1)
         restored = run(preview("--slot", 3), "--slot", 3)["id"]
@@ -1797,6 +1799,14 @@ class Terminal(unittest.TestCase):
                 saved = self.call("saved-report", data["report_id"], "--format", fmt)["content"]
                 self.assertIn("Comparison incomplete", saved)
                 self.assertIn("Restored (pending)", saved)
+                self.assertIn("3 of 4 steps finished", saved)
+                self.assertIn("Review the unfinished steps", saved)
+                if data is decision:
+                    self.assertIn("Baseline vs edited only", saved)
+                    self.assertLess(saved.index("Control evidence · All selected runs"),
+                                    saved.index("No planned control range"))
+                    self.assertIn("Within limits · All methods meet both limits.", saved)
+                    self.assertNotIn("Regression check · Within limits", saved)
                 self.assertNotIn("the observed control range.", saved)
 
     def test_rebaseline(self):

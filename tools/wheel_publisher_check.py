@@ -175,6 +175,10 @@ def exercise(current, previous, folder, portal, platform):
     link = b'<link rel="service-desc" href="/description.json">'
     portal.routes["/"] = (*home[:2], home[2].replace(b"</head>", link + b"</head>"))
     edited = check_and_repeat("pass")
+    pending = call("planned-decision", named)
+    assert pending["comparison"]["lines"][0] == "Comparison incomplete · 1 of 2 steps finished"
+    assert "Review the unfinished steps" in pending["comparison"]["lines"][1]
+    assert "No planned control range" in pending["evidence"]
     portal.routes["/"] = home
     restored = check_and_repeat("fail")
     hits = len(portal.hits)
@@ -184,6 +188,8 @@ def exercise(current, previous, folder, portal, platform):
     assert gate.pop("gate") and gate["decision"] == "within-limits"
     planned = call("planned-decision", named)
     assert planned["comparison"]["complete"] and planned["comparison"]["matches"]
+    assert planned["comparison"]["lines"][0] == "All planned runs finished"
+    assert pending["gate"] == gate
     assert planned["repeats"] == [edited, restored] and planned["gate"] == gate
     variation = call("variation", control, restored, "--save")
     comparison = call("intervention", *change, *roles, "--save")
@@ -212,6 +218,9 @@ def exercise(current, previous, folder, portal, platform):
             key = record["report_id"], fmt
             text = call("saved-report", key[0], "--format", fmt)["content"]
             assert record["title"] in text
+            if record is result:
+                assert "Separate selection" in text and "Baseline vs edited only" in text
+                assert "Regression check · Within limits" not in text
             for private in (PRIVATE, url, named, first, questions, baseline, control, edited, restored,
                             record["fingerprint"][:16], gate["fingerprint"][:16], str(folder)):
                 assert private not in text

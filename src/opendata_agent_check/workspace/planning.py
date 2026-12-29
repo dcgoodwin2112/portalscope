@@ -168,9 +168,23 @@ def describe(w, edited, controls, restored, change, limits=None):
     matches = (chosen["edited"] == [edited] and set(chosen["control"]) == set(controls)
                and set(chosen["restored"]) == set(restored) and info["change"] == change
                and (limits is None or limits == (info["min_coverage"], info["max_losses"])))
-    headline = ("Separate selection · differs from the plan" if not matches else
-                "All planned runs finished" if info["complete"] else "Comparison incomplete")
-    lines = [headline, "Plan saved before its scheduled runs · " + info["label"],
+    finished = sum(s["state"] == "finished" for s in info["slots"])
+    total = len(info["slots"])
+    progress = f"{finished} of {total} {'step' if total == 1 else 'steps'} finished"
+    spent = any(s["state"] in ("omitted", "interrupted", "stopped", "failed") for s in info["slots"])
+    if not matches:
+        headline = "Separate selection · differs from the plan"
+        guidance = f"Plan progress · {progress}. These results describe only the selected runs and settings."
+    elif info["complete"]:
+        headline = "All planned runs finished"
+        guidance = "Check coverage and losses for each method before interpreting the results."
+    else:
+        headline = "Comparison incomplete · " + progress
+        guidance = "Review the unfinished steps. Verify the portal state before starting a pending step."
+    if spent:
+        guidance = (guidance + " " if not matches else "") + (
+            "A planned step can no longer be completed. Start a new evaluation for a full comparison.")
+    lines = [headline, guidance, "Plan saved before its scheduled runs · " + info["label"],
              f"Planned limits per method · Minimum coverage {info['min_coverage']}% · Maximum losses {info['max_losses']}",
              " · ".join(f"{s['number']} {s['label']} ({s['state']})" for s in info["slots"]),
              f"Earlier repeats {info['prior']} · Extra repeats {info['extras']}. Extras cannot replace a planned run.",

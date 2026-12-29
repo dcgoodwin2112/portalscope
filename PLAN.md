@@ -1,6 +1,6 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · 28 December 2026 · [Roadmap](ROADMAP.md)
+**AI Agent Observatory** · 29 December 2026 · [Roadmap](ROADMAP.md)
 
 The published baseline is [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0).
 Phase numbers track work independently of release numbers.
@@ -17,6 +17,7 @@ local to the 0.13.0 development build.
 | 0.29a · First use, prepared | Run five independent publisher sessions. Record setup, explanation and offline access separately. Fix observed blockers. |
 | 0.29b · Planning, implemented | Bind roles at launch, preserve gaps and distinguish manual selections from planned ones in both clients and exported decisions. |
 | [0.29c · Continuity, implemented](phases/publisher-continuity.md) | Start a fresh test with the prior selection after upgrading. Keep histories separate and warn about missing MCP identity. Human observation remains open. |
+| [0.29d · Publisher polish](phases/publisher-polish.md) | Distinguish comparison status from the baseline check and test [development tasks](docs/publisher-development.md) separately. |
 
 Next, observe the released starter with five new operators. Rehearse the
 upgrade separately using a disposable copy. Check whether publishers can

@@ -1630,3 +1630,5 @@ readers for historical comparisons. No portal changes are required.
   new run only. No data migration. Keep MCP identity exclusions and
   explain them before launch. For rollback, use the prior build with a
   pre-upgrade copy and retain the newer workspace separately.
+
+- **2026-12-29. Show comparison status before the pairwise check.** A passing pair can appear beside an unfinished plan. Keep the gate unchanged and test planning separately from the released starter. Reverse by reverting the presentation and observer materials together. Saved reports remain snapshots.
