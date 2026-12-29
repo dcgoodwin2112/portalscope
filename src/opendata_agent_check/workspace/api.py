@@ -6,7 +6,7 @@ import time
 
 from ..observatory import clean
 from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
-from . import evaluations, planning, profiles, regression, selection, source_tools
+from . import continuity, evaluations, planning, profiles, regression, selection, source_tools
 from .starter import starter
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
@@ -34,6 +34,7 @@ def header(record):
         "hasSuitability": bool((record.get("selection") or {}).get("suitability")),
         "configuration": record.get("configuration", ""),
         **({"evaluationRun": record["evaluationRun"]} if record.get("evaluationRun") else {}),
+        **({"baselineOrigin": record["baselineOrigin"]} if record.get("baselineOrigin") else {}),
         "manualPrompt": (view.get("tasks") or {}).get("manual_prompt"),
         "nativeNote": next((j["metadata"].get("enhanced") for j in view.get("journeys", [])
                             if j.get("metadata")), None),
@@ -100,6 +101,8 @@ class Actions:
                             retireEvaluation=partial(evaluations.retire, workspace),
                             evaluationPlan=partial(evaluations.preview, workspace),
                             runEvaluation=partial(evaluations.launch, workspace),
+                            baselinePlan=partial(continuity.preview, workspace),
+                            runBaseline=partial(continuity.launch, workspace),
                             start=workspace.start, stop=workspace.stop, index=self.index, read=self.read,
                             edit=self.edit, remove=self.remove, preview=self.preview, report=self.report,
                             deleteReport=self.delete_report, generate=partial(experiments.generate, workspace),

@@ -90,9 +90,12 @@ choose the CLI or Observatory. Record where they sought help.
   The same limits apply and the report loses its observed range.
 - Can they distinguish the saved regression check from the decision
   report, reopen the latter and explain why it cannot prove cause?
-- If given an older workspace, can they read a saved report, identify
-  the need for a fresh baseline and avoid calling an already edited
-  state the original?
+- For a separate development-build check, give them a copy of a 0.12.0
+  workspace on a disposable fixture. State that an edit is already live
+  and no restoration has been verified. Can they read the old report,
+  choose future changes, confirm the selection and save a new evaluation?
+  Ask them to find both histories and explain which controls are eligible.
+  Keep these observations outside the timed release exercise.
 
 For an automated cross-check from the repository, run
 `python tools/wheel_publisher_check.py /path/to/installed/venv/bin`.

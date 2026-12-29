@@ -58,8 +58,13 @@ baseline, repeat and limits. Open the matching report ID with
 specialist commands under `data.specialists`.
 
 Use `workspace evaluations` to find named tests. If `needsNewBaseline`
-is true, inspect existing evidence or plan a fresh baseline with the
-saved questions. An upgrade does not authorize new runs. For an authorized
+is true, inspect history and preview `workspace rebaseline ID --purpose
+future --dry-run` when available. Use `restored` only with confirmed
+restoration. Review the declaration, selection, recipient, permission
+and limits. Follow the installed guide for approval and consent. Inspect
+the new standalone test before saving a new evaluation. Prior controls
+stay separate. Check `identityNotice` for MCP limitations. An upgrade
+does not authorize new runs. For an authorized
 repeat, preview `workspace evaluate ID --dry-run` and use the returned
 request ID and approval together. Follow the installed guide for model
 consent. Inspect the matched comparison against the original baseline.

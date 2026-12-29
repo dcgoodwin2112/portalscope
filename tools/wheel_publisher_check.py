@@ -143,7 +143,20 @@ def exercise(current, previous, folder, portal, platform):
             error = call(*args, code=2)
             assert not error["started"] and "new baseline" in error["error"]
         assert call("list", "--compact")["runs"] == before and len(portal.hits) == hits
-        baseline = call("trials", questions, "--local", url, "--first", "2", "--interval", "0")["id"]
+        cmd = ("rebaseline", named, "--purpose", "future", "--local", url)
+        fresh = call(*cmd, "--dry-run")
+        assert not fresh["recipients"] and len(portal.hits) == hits
+        assert fresh["steps"][0]["selected"] == outstanding["steps"][0]["selected"]
+        assert not fresh["steps"][0]["baseline"] and not fresh["steps"][0]["trace"]
+        identity = ("--request-id", fresh["request_id"], "--approve", fresh["approval"])
+        candidate = call(*cmd, *identity)
+        assert "delta" not in candidate and "evaluationRun" not in candidate["run"]
+        baseline = candidate["id"]
+        assert candidate["run"]["baselineOrigin"] == dict(evaluation=old_named, purpose="future")
+        hits = len(portal.hits)
+        assert call(*cmd, *identity, "--compact")["id"] == baseline and len(portal.hits) == hits
+        assert all(files(store).get(k) == v for k, v in untouched.items())
+        assert old_named not in call("report", baseline, "--format", "html")["content"]
         named = call("save-evaluation", baseline, PRIVATE + " current")["id"]
         control = repeat(call, named, url)
         rejected = call("decision", control, "--change", "api-link", "--control", entry["runs"][0],

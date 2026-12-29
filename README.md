@@ -69,8 +69,10 @@ below runs independently of this feature.
 
 Finish a series before upgrading. A named repeat requires the same
 PortalScope version as its baseline. Historical pairs and saved reports
-remain readable. To continue, [review your saved questions](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade)
-and create a fresh baseline. If the change was already made, restore
+remain readable. In the development build, [start a new series](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade)
+from the prior evaluation in **Evaluations → Review** or preview
+`portalscope workspace rebaseline ID --purpose future --dry-run`.
+Review the new test before saving a fresh baseline. If the change was already made, restore
 and verify the original state first or limit the new evaluation to
 future changes.
 

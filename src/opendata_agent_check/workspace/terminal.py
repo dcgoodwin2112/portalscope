@@ -18,7 +18,7 @@ from ..tasks import questions, shown
 
 PROTOCOL = "portalscope/workspace/1"
 LAUNCH = {"find-source": "findSource", "scan": "start", "questions": "generate", "trials": "trials", "discover": "discover", "procurement": "procurement"}
-COMPACT = (*LAUNCH, "evaluations", "evaluate", "list", "repeat", "run", "watch", "show", "compare")
+COMPACT = (*LAUNCH, "evaluations", "evaluate", "rebaseline", "list", "repeat", "run", "watch", "show", "compare")
 
 
 class Parser(argparse.ArgumentParser):
@@ -62,6 +62,11 @@ def options(argv):
                                                 "procurement", "report"), help="Show one type of work.")
     add("evaluations")
     add("save-evaluation", "baseline", "name")
+    cmd = add("rebaseline", "id")
+    cmd.description = ("After an upgrade, preview one new trial with --dry-run. Launch with the same purpose, "
+                       "--request-id and --approve. Models require --consent. Save a new evaluation separately.")
+    cmd.add_argument("--purpose", choices=("future", "restored"), required=True,
+                     help="Use current state for future changes, or declare the original state restored and verified.")
     cmd = add("evaluate", "id")
     cmd.add_argument("--slot", type=int, help="Bind to a numbered comparison step. Omit for an extra repeat outside the plan.")
     cmd.add_argument("--skip-earlier", action="store_true", help="Permanently omit earlier pending steps.")
@@ -224,7 +229,7 @@ def options(argv):
         parsed.operations = sorted(commands.choices)
     if shared.compact and (shared.dry_run or parsed.op not in COMPACT):
         raise Problem("Use --compact with list, show, compare, watch or a launch without --dry-run.")
-    if shared.detach and (not shared.attach or parsed.op not in (*LAUNCH, "repeat", "run", "evaluate")):
+    if shared.detach and (not shared.attach or parsed.op not in (*LAUNCH, "repeat", "run", "evaluate", "rebaseline")):
         raise Problem("Detach requires one attached job.")
     vars(parsed).update(vars(shared))
     if not parsed.request_id:
@@ -367,15 +372,20 @@ def execute(api, a, emit):
 def evaluate(api, a, emit):
     if a.target or a.dry_run and a.detach:
         raise Problem("Use the saved target and preview before detaching.")
-    binding = dict(slot=a.slot, skip=a.skip_earlier)
+    fresh = a.op == "rebaseline"
+    binding = dict(purpose=a.purpose) if fresh else dict(slot=a.slot, skip=a.skip_earlier)
     if a.dry_run:
-        return api.actions["evaluationPlan"](id=a.id, nonce=a.request_id, **binding)
-    result = api.actions["runEvaluation"](id=a.id, nonce=a.request_id, approval=a.approve, consent=a.consent, **binding)
+        action = "baselinePlan" if fresh else "evaluationPlan"
+        return api.actions[action](id=a.id, nonce=a.request_id, **binding)
+    action = "runBaseline" if fresh else "runEvaluation"
+    result = api.actions[action](id=a.id, nonce=a.request_id, approval=a.approve, consent=a.consent, **binding)
     key = result["id"]
     emit(dict(id=key, state="submitted", step=1))
     if a.detach:
         return dict(result, state=api.w.lookup(key)["state"])
     row = wait_for(api, key, emit)
+    if fresh:
+        return dict(result, state=row["state"], run=row)
     data = api.read(key, result["baseline"])
     return dict(result, state=row["state"], run=row, delta=data["delta"])
 
@@ -411,7 +421,7 @@ def dispatch(api, a, emit):
         return api.variation(a.repeats, a.save)
     if a.op == "regression":
         return dict(api.regression(a.id, a.min_coverage, a.max_losses, a.save), gate=a.gate)
-    if a.op == "evaluate":
+    if a.op in ("evaluate", "rebaseline"):
         return evaluate(api, a, emit)
     if a.op == "stop":
         with api.w.lock:
@@ -550,7 +560,7 @@ def main(argv):
     try:
         a = options(argv)
         base.update(operation=a.op, request_id=a.request_id)
-        if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan", "evaluate"):
+        if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan", "evaluate", "rebaseline"):
             raise Problem("Use --dry-run with a launch command, run, repeat or plan.")
         if a.op in ("plan", "run", "grade", "import", "impact"):
             a.data = read_input(a.file)

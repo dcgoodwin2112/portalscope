@@ -1,4 +1,5 @@
 """Process grants, model tools and cancellation on disposable local portals."""
+from contextlib import contextmanager
 from pathlib import Path
 import json
 import os
@@ -115,8 +116,9 @@ class LocalMCP(unittest.TestCase):
                          {"search", "get_dataset", "get_schema", "sample_rows", "query_rows"})
         self.assertEqual(len(self.fake.calls()), 1)
 
-    def test_stdio_stop(self):
-        """Launch the package's stdio double, cancel after spawn and verify the child is reaped."""
+    @contextmanager
+    def stdio_site(self):
+        """Expose the disposable CKAN command and its process controls."""
         from opendata_agent_check import mcpstdio
         self.portal = Portal(tls=False)
         self.addCleanup(self.portal.close)
@@ -160,6 +162,11 @@ class LocalMCP(unittest.TestCase):
             release.wait(5)
             return child
         with patch.object(mcpstdio.subprocess, "Popen", start):
+            yield args, entered, release, processes
+
+    def test_stdio_stop(self):
+        """Cancel after spawn and verify the child is reaped."""
+        with self.stdio_site() as (args, entered, release, processes):
             trial = self.launch("trials", **args)
             try:
                 self.assertTrue(entered.wait(5))
@@ -172,6 +179,41 @@ class LocalMCP(unittest.TestCase):
             self.assertEqual(row["view"]["tasks"]["used"]["mcp_calls"], 1)
             self.assertEqual(row["view"]["tasks"]["counts"]["mcp"]["correct"], 1)
             self.assertIsNotNone(processes[1].poll())
+
+    def check_identity(self, options, eligible):
+        from opendata_agent_check.workspace import variation
+        actions = self.api.actions
+        base = self.finish(self.launch("trials", **options))
+        self.assertEqual(base["view"]["tasks"]["counts"]["mcp"]["correct"], 1)
+        eid = actions["saveEvaluation"](baseline=base["id"], name="Identity check")["id"]
+        nonce = secrets.token_hex(16)
+        plan = actions["evaluationPlan"](id=eid, nonce=nonce)
+        self.assertEqual("identityNotice" in plan, not eligible)
+        with patch.dict(self.w.docs[base["id"]]["tasks"], tool_version=None):
+            setup = actions["baselinePlan"](id=eid, nonce=nonce, purpose="future")
+            self.assertEqual(setup.get("identityNotice"), plan.get("identityNotice"))
+            self.assertEqual(setup["bounds"], plan["bounds"])
+        key = actions["runEvaluation"](id=eid, nonce=nonce, approval=plan["approval"])["id"]
+        repeated = self.finish(key)
+        self.assertEqual(repeated["view"]["tasks"]["counts"]["mcp"]["correct"], 1)
+        gate = self.api.regression(key, 100, 0)
+        self.assertEqual(gate["decision"], "within-limits" if eligible else "insufficient")
+        self.assertEqual(gate["methods"][0]["matched"], int(eligible))
+        self.assertEqual(gate["methods"][0]["lost"], 0)
+        method, = self.api.variation([key])["methods"]
+        self.assertEqual(method["common"], int(eligible))
+        if not eligible:
+            self.assertEqual(method["reason"], variation.MCP_IDENTITY)
+
+    def test_portable_http(self):
+        self.setup_site()
+        self.check_identity(self.options, True)
+
+    def test_portable_stdio(self):
+        with self.stdio_site() as (args, _, release, processes):
+            release.set()
+            self.check_identity(args, False)
+            self.assertEqual(len(processes), 2)
 
     def test_stop(self):
         self.setup_site()

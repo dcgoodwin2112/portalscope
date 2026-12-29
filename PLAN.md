@@ -16,7 +16,12 @@ local to the 0.13.0 development build.
 |---|---|
 | 0.29a · First use, prepared | Run five independent publisher sessions. Record setup, explanation and offline access separately. Fix observed blockers. |
 | 0.29b · Planning, implemented | Bind roles at launch, preserve gaps and distinguish manual selections from planned ones in both clients and exported decisions. |
-| 0.29c · Continuity, next | Build on the automated 0.12 upgrade rehearsal. Review the human handoff and investigate exclusions where missing runtime identity blocks useful comparisons. |
+| [0.29c · Continuity, implemented](phases/publisher-continuity.md) | Start a fresh test with the prior selection after upgrading. Keep histories separate and warn about missing MCP identity. Human observation remains open. |
+
+Next, observe the released starter with five new operators. Rehearse the
+upgrade separately using a disposable copy. Check whether publishers can
+identify the correct series, explain a missing MCP pair and save a new
+evaluation without treating history as a control.
 
 Follow with a controlled local intervention. See [installed integration evidence](phases/publisher-integration.md)
 and [walkthrough fixes](phases/publisher-usability.md) for the release baseline.

@@ -17,7 +17,7 @@ from . import terminal
 ALLOWED = frozenset(("suitability", "regression", "impact", "find-source", "capabilities", "list", "show", "compare", "export", "plan", "run", "scan", "questions",
                      "trials", "discover", "procurement", "report", "stop", "watch", "repeat", "build", "import", "grade",
                      "review", "claims", "guidance", "grant-case", "optimize", "payments", "compare-three", "configure",
-                     "edit", "saved-report", "save-evaluation", "plan-comparison", "planned-decision", "evaluations", "evaluate", "retire-evaluation",
+                     "edit", "saved-report", "save-evaluation", "plan-comparison", "planned-decision", "evaluations", "evaluate", "rebaseline", "retire-evaluation",
                      "profiles", "save-profile", "delete-profile", "intervention", "decision", "variation", "performance"))
 
 
@@ -72,7 +72,7 @@ class Handler(socketserver.StreamRequestHandler):
             a = terminal.options(argv)
             if (a.op not in ALLOWED or not a.attach or a.local or a.agent_model or a.ca_file or
                     a.dkan_mcp is not None or a.ckan_mcp is not None or a.ckan_mcp_entry is not None or
-                    a.import_check or a.import_discovery or a.dry_run and a.op not in (*terminal.LAUNCH, "repeat", "run", "plan", "evaluate")):
+                    a.import_check or a.import_discovery or a.dry_run and a.op not in (*terminal.LAUNCH, "rebaseline", "repeat", "run", "plan", "evaluate")):
                 raise Problem("Set grants and imports on the owner. This operation may require exclusive access.")
             a.request_id = packet["request_id"]
             if not re.fullmatch("[0-9a-f]{32}", a.request_id):

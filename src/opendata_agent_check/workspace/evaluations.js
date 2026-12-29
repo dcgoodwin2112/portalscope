@@ -299,15 +299,56 @@ function refreshRepeats(my){
     bindRegression(my);
   }
 }
+function seriesHistory(row){
+  const origin=row?.baselineOrigin;
+  if(!origin)return "";
+  const prior=index.evaluations?.find(e=>e.id===origin.evaluation);
+  return html`<div class="callout space series-history">
+    <div class="k">New series · History only</div>
+    <p>${origin.purpose==="restored"?"The operator declared restoration. PortalScope did not verify it.":"The operator chose a starting point for future changes."}
+      Previous results are separate.</p>
+    ${prior?html`<a href="#evaluations/${prior.id}">Previous evaluation · ${prior.name} ↗</a>`:"Previous evaluation retired or unavailable."}
+  </div>`;
+}
+
+function upgradeOptions(item,base){
+  const later=sorted().filter(r=>r.baselineOrigin?.evaluation===item.id);
+  return html`<div class="k">After an upgrade</div><h2>Start a new series</h2>
+    <p class="sub">This evaluation used a different or unknown PortalScope version. Keep its reports and repeats here.
+      Reuse the selected questions (${base.settings.selected.length}) and trial settings with tracing off.</p>
+    ${later.length?html`<div class="callout sub"><b>Tests started from these settings</b>
+      ${later.map(run=>{
+        const e=index.evaluations.find(x=>x.baseline===run.id);
+        return html`<p><a href="#${e?"evaluations/"+e.id:"run/"+run.id}">${e?e.name:short(run.id)} · ${label(run.state)} ↗</a></p>`;
+      })}</div>`:""}
+    <p class="note">Verify the questions and portal state first. Earlier runs cannot serve as controls.
+      Save a finished test under a new name to make it a baseline.</p>
+    ${byId(item.source)?.state==="finished"?html`
+      <form id="baseline-form">
+        <fieldset class="series-choices"><legend>What are you measuring?</legend>
+          <label><input type="radio" name="purpose" value="future" required>
+            <span>Future changes from the portal as it is today</span></label>
+          <label><input type="radio" name="purpose" value="restored">
+            <span>Retest an edit after verifying restoration. Earlier results stay separate.</span></label>
+        </fieldset>
+        <button class="primary">Review new test →</button>
+      </form>
+      <a class="btn space" id="eval-restart" href="#run/${item.source}">Review saved questions →</a>`:
+      html`<a class="btn space" href="#agent">Prepare new questions →</a>`}
+    <p class="note">Reviewing makes no portal or model requests.</p>`;
+}
+
 async function evaluationPage(id,my,selectedRun){
   if(!id){evaluationLibrary();return}
   const item=index.evaluations.find(e=>e.id===id);
   if(!item){evaluationLibrary();say("This evaluation is unavailable.");return}
+  const purpose=["new-future","new-restored"].includes(selectedRun)?selectedRun.slice(4):null;
   const base=byId(item.baseline), runs=sorted().filter(r=>r.evaluationRun===id);
   put(page,html`<a href="#evaluations">← Evaluations</a>
     <div class="row"><h1 class="wrap">${item.name}</h1><button class="link right" id="retire-eval">Retire evaluation</button></div>
-    <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">Review repeat ↓</button></div>
+    <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">${item.needsNewBaseline?"New series":"Review repeat"} ↓</button></div>
     ${publisherPath(item.source,item)}
+    ${seriesHistory(base)}
     <div id="evaluation-reports">${evaluationReports(item)}</div>
     <div class="row sub"><a class="btn" href="#variation/${id}">Measure repeat variation →</a>
       <a class="btn" href="#intervention/${id}">Compare a portal change →</a>
@@ -328,7 +369,7 @@ async function evaluationPage(id,my,selectedRun){
       <section class="panel pad preview" id="eval-preview" tabindex="-1" aria-live="polite">Checking saved settings…</section>
     </div>`);
   bindComparison(item,my);
-  bindRegression(my,selectedRun==="extra"||/^step-/.test(selectedRun||"")?null:selectedRun);
+  bindRegression(my,purpose||selectedRun==="extra"||/^step-/.test(selectedRun||"")?null:selectedRun);
   on($("#to-eval-preview"),()=>{$("#eval-preview").focus();$("#eval-preview").scrollIntoView({block:"start"})});
   on($("#retire-eval"),async()=>{
     if(!confirm("Retire this evaluation? Existing runs, questions and reports will remain."))return;
@@ -350,33 +391,38 @@ async function evaluationPage(id,my,selectedRun){
       ${qs.map((q,i)=>html`<details><summary>Q${i+1}${sourceSuffix(positions,q,i)} · ${gradingName(q)} · ${topic(q)}</summary>
         ${provenance(q)}${questionText(q)}</details>`)}</div>
       <p class="note">Portal answers are rechecked. Supplied keys stay fixed. Manual reviews stay outside paired scores.</p>`);
-    if(item.needsNewBaseline){
-      put($("#eval-preview"),html`<h2>Start a new baseline after upgrading</h2>
-        <p class="sub">This baseline uses a different or unknown PortalScope version. You can still inspect past repeats and use their reports.</p>
-        <p class="sub">Already made the edit? Restore and verify the original state before testing that change again. Otherwise use the current state only for future changes.</p>
-        <p class="sub">Review the questions and settings, choose <b>No baseline</b> and run a new test. Save the finished test under a new evaluation name.</p>
-        ${byId(item.source)?.state==="finished"?html`<a class="btn space" id="eval-restart" href="#run/${item.source}">Review saved questions →</a>`:
-          html`<a class="btn space" href="#agent">Prepare new questions →</a>`}`);
+    if(item.needsNewBaseline&&!purpose){
+      put($("#eval-preview"),upgradeOptions(item,base));
+      const setup=$("#baseline-form");
+      if(setup)form(setup,()=>{
+        const purpose=new FormData(setup).get("purpose");
+        go("evaluations/"+id+"/new-"+purpose);
+      });
       return;
     }
-    if(item.comparison&&!slot&&selectedRun!=="extra"){
+    if(!purpose&&item.comparison&&!slot&&selectedRun!=="extra"){
       put($("#eval-preview"),html`<h2>Choose a repeat</h2><p class="sub">Review a step in the comparison plan above, or run an extra repeat outside the plan.</p>`);
       return;
     }
-    plan=await api("evaluationPlan",{id,nonce:nonce(),slot,skip});
+    plan=purpose?await api("baselinePlan",{id,nonce:nonce(),purpose}):
+      await api("evaluationPlan",{id,nonce:nonce(),slot,skip});
     const selected=plan.steps[0].selected;
     if(qs.length!==selected.length||!selected.every(key=>qs.some(q=>q.id===key))){
       throw Error("The saved questions do not match this evaluation.");
     }
   }catch(e){
     if(my===epoch)put($("#eval-preview"),html`<h2>Cannot run evaluation</h2><p class="warn sub">${e.message}</p>
-      <p class="note">Check the original questions, local site registration and enabled model. No substitute was selected.</p><button class="space" id="eval-refresh">Check again</button>`);
+      <p class="note">Check the original questions, local site registration and enabled model. No substitute was selected.</p>
+      ${purpose?html`<a class="btn" href="#evaluations/${id}">Return to history</a>`:""}<button class="space" id="eval-refresh">Check again</button>`);
     if(my===epoch)on($("#eval-refresh"),route);
     return;
   }
   if(my!==epoch)return;
   const [s]=plan.steps, [limit]=plan.bounds, model=plan.recipients.length>0;
-  put($("#eval-preview"),html`<div class="row"><h2>Review repeat</h2><span class="tag right">${model?"Local model":"Scripted"}</span></div>
+  put($("#eval-preview"),html`<div class="row"><h2>${purpose?"Review new test":"Review repeat"}</h2><span class="tag right">${model?"Local model":"Scripted"}</span></div>
+    ${purpose?html`<div class="callout"><b>${plan.declaration}</b><p>${plan.notice}</p>
+      <a href="#evaluations/${id}">Check previous starts or change purpose</a></div>`:""}
+    ${plan.identityNotice?html`<p class="warn">${plan.identityNotice}</p>`:""}
     ${plan.binding?html`<div class="callout"><b>Step ${slot} · ${plan.binding.change}</b>
       <p>${plan.binding.instruction}</p>${skip?html`<p class="warn">${plan.binding.warning}</p>`:""}</div>`:
       plan.warning?html`<p class="warn">${plan.warning}</p>`:""}
@@ -396,15 +442,15 @@ async function evaluationPage(id,my,selectedRun){
     ${kv("Time limit",s.seconds+" s")}${kv("Token allowance",s.tokens.toLocaleString())}
     ${kv("Model requests",model?"Up to "+limit.max_model_requests:"None")}
     ${plan.ca_digest?html`<details><summary>Local CA fingerprint</summary><p class="mono">${plan.ca_digest}</p></details>`:""}
-    <div class="callout"><b>${plan.changes[0].fields.trace?"Changed · Private trace turned off":"No changes to trial settings"}</b>
-      <p class="note">The same settings can produce different answers. Only matched attempts count.</p></div>
+    <div class="callout"><b>${purpose?"New test · Private trace off":plan.changes[0].fields.trace?"Changed · Private trace turned off":"No changes to trial settings"}</b>
+      <p class="note">${purpose?"Check Runs before retrying. A new request can spend another test budget.":"The same settings can produce different answers. Only matched attempts count."}</p></div>
     ${model?html`<p class="note wrap">${plan.endpoint}</p>
       ${manual?html`<p class="note">Manual replies are saved privately for review.</p>`:""}<label class="space"><input type="checkbox" id="eval-consent">
       Allow this run to send the target, questions, guidance and portal data to ${s.model}.</label>`:
       html`<p class="note">A script checks the route and grader. No AI model is used.</p>`}
-    <button class="primary space" id="run-eval">Start ${model?"model":"scripted"} evaluation →</button>
+    <button class="primary space" id="run-eval">Start ${model?"model":"scripted"} ${purpose?"test":"evaluation"} →</button>
     <p class="warn sub" role="alert" id="eval-warning"></p>`);
-  if(item.comparison)$("#eval-preview").focus();
+  if(purpose||item.comparison)$("#eval-preview").focus();
   const button=$("#run-eval"), consent=$("#eval-consent");
   if(model){
     button.disabled=true;
@@ -412,12 +458,14 @@ async function evaluationPage(id,my,selectedRun){
   }
   on(button,async()=>{
     if(button.disabled||model&&!consent.checked)return;
+    if(purpose==="restored"&&!confirm("Confirm that you restored and verified the original state before this test."))return;
     if(skip&&!confirm(plan.binding.warning+" Launch this repeat?"))return;
     button.disabled=true;
     if(model)consent.disabled=true;
     try{
-      const result=await api("runEvaluation",{id,slot,skip,nonce:plan.request_id,approval:plan.approval,consent:model?plan.approval:null});
-      if(my===epoch)go("run/"+result.id+"/"+result.baseline);
+      const args={id,nonce:plan.request_id,approval:plan.approval,consent:model?plan.approval:null};
+      const result=purpose?await api("runBaseline",{...args,purpose}):await api("runEvaluation",{...args,slot,skip});
+      if(my===epoch)go("run/"+result.id+(purpose?"":"/"+result.baseline));
     }catch(e){
       if(my!==epoch)return;
       if(model){consent.checked=false;consent.disabled=false}

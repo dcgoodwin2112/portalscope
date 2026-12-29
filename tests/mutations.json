@@ -51343,8 +51343,8 @@
   {
     "id": "publisher-upgrade-preview",
     "file": "src/opendata_agent_check/workspace/evaluations.py",
-    "old": "_require_current(w, row)\n        url",
-    "new": "pass\n        url",
+    "old": "_require_current(w, row)\n    url",
+    "new": "pass\n    url",
     "tests": [
       "tests.test_publisher_upgrade"
     ]
@@ -51491,6 +51491,87 @@
     "new": "pass",
     "tests": [
       "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "rebaseline-version",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "if not needs_new_baseline(w, row[\"id\"]):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-fresh",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "baseline=\"\", trace=False",
+    "new": "baseline=row[\"id\"], trace=False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-origin",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "**({\"baselineOrigin\": origin} if origin else {})",
+    "new": "**{}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-approval",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "if approval != data[\"approval\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-declaration",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "origin, evaluations.record.__version__",
+    "new": "None, evaluations.record.__version__",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-workspace",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "info.st_dev, info.st_ino, nonce",
+    "new": "0, 0, nonce",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
+    ]
+  },
+  {
+    "id": "rebaseline-consent",
+    "file": "src/opendata_agent_check/workspace/continuity.py",
+    "old": "if data[\"recipients\"] and consent != approval:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "rebaseline-runtime",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "or compare._mcp_difference(doc, doc)",
+    "new": "or False",
+    "tests": [
+      "tests.test_publisher_upgrade"
+    ]
+  },
+  {
+    "id": "rebaseline-attached",
+    "file": "src/opendata_agent_check/workspace/owner.py",
+    "old": "(*terminal.LAUNCH, \"rebaseline\", \"repeat\",",
+    "new": "(*terminal.LAUNCH, \"repeat\",",
+    "tests": [
+      "tests.test_terminal.Terminal.test_rebaseline"
     ]
   }
 ]

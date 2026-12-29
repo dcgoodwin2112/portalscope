@@ -2,6 +2,9 @@
 
 ## In development
 
+* After upgrading, review the original question selection and run one
+  new test in either client. Keep old reports separate and save a fresh
+  baseline explicitly. Preview warnings explain missing MCP identity.
 * Record a comparison plan before starting named repeats. Check planned roles, missing runs and extras in the Observatory and CLI.
 
 ## [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0) · GitHub pre-release · 27 December 2026

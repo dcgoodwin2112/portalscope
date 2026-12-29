@@ -206,10 +206,10 @@ def validate_options(w, selected, model="scripted", conditions=None, attempts=1,
 
 
 def start(w, *args, **kwargs):
-    return _start(w, None, None, *args, **kwargs)
+    return _start(w, None, None, None, *args, **kwargs)
 
 
-def _start(w, evaluation, binding, /, nonce, source, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
+def _start(w, evaluation, binding, origin, /, nonce, source, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
           budget=120, interval=1, tokens=100000, seconds=600, trace=False, baseline="", consent=False, aggregates=False,
           evidence="off", scope_guide=False, mcp_review=None, page_guidance=False, count_guidance=False):
     conditions = validate_options(w, selected, model, conditions, attempts, guidance, budget, interval, tokens,
@@ -238,6 +238,8 @@ def _start(w, evaluation, binding, /, nonce, source, selected, model="scripted",
         if existing:
             if w.lookup(existing["id"]).get("evaluationRun") != evaluation:
                 raise Problem("This launch ID belongs to another evaluation.")
+            if w.lookup(existing["id"]).get("baselineOrigin") != origin:
+                raise Problem("This launch ID belongs to another baseline setup.")
             if w.lookup(existing["id"]).get("comparisonSlot") != binding:
                 raise Problem("This launch ID belongs to another comparison step.")
             return existing
@@ -256,6 +258,7 @@ def _start(w, evaluation, binding, /, nonce, source, selected, model="scripted",
             portal = dict(portal, sample_seed=str(row["settings"]["sample_seed"]))
         return w._enqueue(nonce, deepcopy(settings), Job(w).work, (chosen, portal), kind="agent",
                           **({"evaluationRun": evaluation} if evaluation else {}),
+                          **({"baselineOrigin": origin} if origin else {}),
                           **({"comparisonSlot": binding} if binding else {}))
 
 

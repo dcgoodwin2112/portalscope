@@ -1253,15 +1253,55 @@ Keep the old evaluation to inspect past results. Matching historical
 runs and saved reports remain readable. Check history before retrying
 an interrupted launch across an upgrade.
 
-In **Evaluations → Review**, choose **Review saved questions**. Verify
-the selection, answers, model and permissions. Choose **No baseline**,
-run a new test and save it under a new name. In the CLI use the
-evaluation's `source` question-set ID with `workspace trials`, review
-the dry run, obtain any required consent, then use `workspace
-save-evaluation` on the finished test. This is a new run with its own
-request budget. Do not count older repeats as controls for it.
-An explicit comparison with an older test in general trial setup can
-still spend that budget. It cannot create a matched named repeat.
+In **Evaluations → Review**, open **Start a new series** on the older
+evaluation. Review the selected questions and target. Choose **Future
+changes** to use the portal as it is today. Only choose the restoration
+option if you personally verified that the original state is back.
+This declaration is recorded privately. PortalScope cannot verify it.
+Select **Review new test** and inspect the costs and recipients. The preview
+does not contact the portal or model. Launch only after authorization.
+
+In the CLI, set EVAL to the older evaluation ID. Use the same purpose on
+both commands. Replace `future` with `restored` only after confirming the
+restoration. A current evaluation uses the ordinary repeat workflow.
+
+```sh
+ps_work rebaseline "$EVAL" --purpose future --dry-run
+# Check data.steps, data.bounds, data.targets, data.recipients, data.declaration and any data.identityNotice.
+# Use data.request_id as REQUEST and data.approval as APPROVAL.
+ps_work rebaseline "$EVAL" --purpose future --request-id "$REQUEST" --approve "$APPROVAL"
+```
+
+For a model, enable the exact model on the owner or both commands and add
+`--consent "$APPROVAL"` on launch after confirming disclosure. A changed
+target, question revision, grant or settings can block the handoff.
+Review a new preview before proceeding. If the settings can no longer be
+reused, choose **Review saved questions** and set up a standalone test
+with **No baseline** or use `workspace trials` with the question set ID.
+Never downgrade a working store.
+
+This starts one separately budgeted test. Selection and supported trial
+settings carry over. Private tracing is off. Supplied answer keys stay
+fixed and portal references are checked again. Check Runs before retrying.
+Workspace responses, including compact output, show `baselineOrigin` with
+the prior evaluation ID and purpose. Keep these local. Portable reports
+omit them. An identical request returns its retained run only while the
+original evaluation, version and grants still pass the preview checks. A failed or stopped test cannot be saved as a baseline. For an
+incomplete finished test, review coverage and missing grades before
+deciding whether to rerun. A new request ID starts a separate test.
+
+Inspect the finished test. Choose **Save evaluation** or use
+`ps_work save-evaluation "$NEW_RUN" "New series"` with its `data.id`.
+The original controls, approval and comparison plan stay with the old
+series. History links are private and never provide paired evidence.
+Review new limits, controls and roles before testing a change.
+
+An `identityNotice` means the saved results cannot establish MCP identity.
+A local registration can constrain a launch even when the portable record
+omits program arguments, environment values or an endpoint identity.
+Check method exclusions and coverage separately. Do not attribute a
+missing comparison to an incorrect answer or paste launch secrets into
+a report.
 
 ### Measure variation without a portal edit
 

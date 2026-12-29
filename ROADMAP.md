@@ -20,7 +20,7 @@ These are priorities, not dates. See the [active plan](PLAN.md) for phase IDs.
 
 | Target | Publisher outcome | Evidence for moving on |
 |---|---|---|
-| **0.13 · A trustworthy workflow** | Try the installed example and plan one change before repeating an evaluation. | [First-use observations](docs/first-use.md), recorded roles, failed and extra runs visible, gate unchanged, historical reports readable. |
+| **0.13 · A trustworthy workflow** | Try the installed example, plan one change and [start a fresh series after upgrading](phases/publisher-continuity.md). | [First-use observations](docs/first-use.md), recorded roles, failed and extra runs visible, gate unchanged, historical reports readable. |
 | **0.14 · One intervention** | Decide when a verified operation helps. | Compare paged access, guidance, calculations across pages and one-row results on fresh local DKAN and CKAN data. Separate discovery, delivery and accuracy. Keep negative and inconclusive outcomes. |
 | **0.15 · Distribution** | Start from public docs with sample reports, platform guides and agent instructions. | Test instructions with new users. Prepare docs alongside earlier work. Review package publishing separately. |
 | **0.16 · Staging pilot** | Evaluate one reversible change in a publisher's staging environment. | Separate approval, request limits, restoration and a recorded keep, revert or inconclusive decision. |

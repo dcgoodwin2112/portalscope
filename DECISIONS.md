@@ -1623,3 +1623,10 @@ readers for historical comparisons. No portal changes are required.
   interpretation and offline reopening separately. The proposed four
   of five target is a usability decision rule. Revise the card between
   rounds and restart the round if the instructions change.
+
+- **2026-12-28. Upgrade continuity.** Reuse a pinned selection through
+  a separate test with fresh approval. Carry forward no comparison
+  evidence or permissions. Store history and declared purpose on the
+  new run only. No data migration. Keep MCP identity exclusions and
+  explain them before launch. For rollback, use the prior build with a
+  pre-upgrade copy and retain the newer workspace separately.

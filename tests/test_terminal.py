@@ -1799,6 +1799,77 @@ class Terminal(unittest.TestCase):
                 self.assertIn("Restored (pending)", saved)
                 self.assertNotIn("the observed control range.", saved)
 
+    def test_rebaseline(self):
+        import shutil
+        from unittest.mock import patch
+        from opendata_agent_check.workspace import evaluations
+        source = self.call("questions", self.url, "--interval", 0)["id"]
+        with patch.object(evaluations.record, "__version__", "0.12.0"):
+            old = self.call("trials", source, "--first", 2, "--interval", 0, "--trace", "--attempts", 2)["id"]
+            eid = self.call("save-evaluation", old, "Private prior series")["id"]
+            self.call("plan-comparison", eid, "--change", "title", "--before", 1, "--restored", 0,
+                      "--min-coverage", 90, "--max-losses", 1)
+            repeat = self.call("evaluate", eid, "--dry-run", "--slot", 1)
+            self.call("rebaseline", eid, "--purpose", "future", "--dry-run", code=2)
+
+        args = ["rebaseline", eid, "--purpose", "future"]
+        saved = (self.root / (old + ".json")).read_bytes()
+        hits = len(self.portal.hits)
+        self.call("evaluate", eid, "--dry-run", code=2)
+        self.call("rebaseline", eid, "--dry-run", code=2)
+        preview = self.call(*args, "--dry-run", "--request-id", repeat["request_id"])
+        step, = preview["steps"]
+        self.assertEqual(step["source"], source)
+        self.assertEqual(step["baseline"], "")
+        self.assertFalse(step["trace"])
+        self.assertEqual(len(step["selected"]), 2)
+        self.assertEqual(step["attempts"], 2)
+        self.assertEqual(preview["baselineOrigin"], {"evaluation": eid, "purpose": "future"})
+        auth = ["--request-id", preview["request_id"], "--approve", preview["approval"]]
+        self.call(*args, *auth[:2], "--approve", repeat["approval"], code=2)
+        self.call(*args[:-1], "restored", *auth, code=2)
+        self.call(*args, "--request-id", secrets.token_hex(16), *auth[2:], code=2)
+        copied = self.folder / "copy"
+        shutil.copytree(self.root, copied)
+        with patch.object(self, "flags", ["--workspace", str(copied), "--local", self.url]):
+            self.call(*args, *auth, code=2)
+        self.assertEqual(len(self.portal.hits), hits)
+        from opendata_agent_check.workspace.owner import listen
+        sites = allowed_sites([self.url], 0)
+        with contextlib.closing(Workspace(self.root, sites)) as w, listen(Actions(w)), \
+                patch.object(self, "flags", ["--workspace", str(self.root), "--attach"]):
+            attached = self.call(*args, "--dry-run", *auth[:2])
+            self.assertEqual(attached["approval"], preview["approval"])
+            launched = self.call(*args, *auth, "--detach")
+            self.assertEqual(self.call("watch", launched["id"])["state"], "finished")
+        fresh = self.call(*args, *auth)
+        self.assertEqual(fresh["state"], "finished")
+        changed = self.call(*args[:-1], "restored", "--dry-run", *auth[:2])
+        self.call(*args[:-1], "restored", *auth[:-1], changed["approval"], code=2)
+        self.call("trials", source, "--first", 2, "--attempts", 2, "--interval", 0, *auth[:2], code=2)
+        self.assertEqual(fresh["run"]["baselineOrigin"], preview["baselineOrigin"])
+        self.assertNotIn("delta", fresh)
+        self.assertNotIn("evaluationRun", fresh["run"])
+        self.assertFalse(fresh["run"]["settings"]["baseline"])
+        self.assertFalse(fresh["run"]["settings"]["trace"])
+        key = fresh["id"]
+        hits = len(self.portal.hits)
+        self.assertEqual(self.call(*args, *auth, "--compact")["id"], key)
+        self.assertEqual(len(self.portal.hits), hits)
+        self.assertEqual((self.root / (old + ".json")).read_bytes(), saved)
+        self.assertNotIn(eid, str(self.call("export", key)))
+        self.assertNotIn(eid, self.call("report", key, "--format", "html")["content"])
+        self.call("regression", key, "--min-coverage", 100, "--max-losses", 0, code=2)
+        new = self.call("save-evaluation", key, "New series")["id"]
+        entries = {e["id"]: e for e in self.call("evaluations")["evaluations"]}
+        self.assertNotIn("comparison", entries[new])
+        self.assertEqual(entries[eid]["comparison"]["slots"][0]["state"], "pending")
+        self.assertEqual(entries[eid]["runs"], [])
+        self.assertEqual(self.call("evaluate", new, "--dry-run")["steps"][0]["baseline"], key)
+        self.call("retire-evaluation", eid, "--confirm", eid)
+        self.call(*args, *auth, code=2)
+        self.call("evaluate", new, "--dry-run")
+
     def test_evaluations(self):
         name = "Quarterly private check"
         source = self.call("questions", self.url, "--interval", 0)["id"]
@@ -2281,6 +2352,7 @@ class Terminal(unittest.TestCase):
         self.assertFalse(self.portal.hits)
 
     scenarios = {
+        "rebaseline": {"baselinePlan": "rebaseline", "runBaseline": "rebaseline"},
         "comparison_plan": {"saveComparison": "plan-comparison", "plannedDecision": "planned-decision"},
         "decision": {"decision": "decision"},
         "intervention": {"intervention": "intervention"},

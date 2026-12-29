@@ -108,25 +108,50 @@ def retire(w, id, confirm):
         return dict(id=id)
 
 
+def identity_notice(w, row):
+    """An owner binding cannot replace missing portable MCP identity."""
+    if "mcp" not in row["settings"]["conditions"]:
+        return {}
+    doc = w.docs[row["id"]]
+    profile = (doc.get("tasks") or {}).get("profile")
+    if (not doc.get("mcp") or compare._mcp_difference(doc, doc)
+            or (profile and not profile.get("sha256"))):
+        return dict(identityNotice="The saved results cannot confirm the same MCP server or profile. "
+                    "Private launch details stay local. Review MCP coverage separately before relying on a comparison.")
+    return {}
+
+
+def review(w, id, nonce, *, new_series=False):
+    """Under the owner lock, recheck the pin, grants and current trial options."""
+    if not isinstance(nonce, str) or not re.fullmatch("[a-f0-9]{32}", nonce):
+        raise Problem("Use a 32-character lowercase hex request ID.")
+    row, item = find(w, id)
+    plan, pin = definition(w, row)
+    if pin != item["pin"]:
+        raise Problem("Evaluation settings or question revision changed. Set up a separate test with No baseline.")
+    if new_series:
+        if not needs_new_baseline(w, row["id"]):
+            raise Problem("This baseline is current. Use a named repeat or set up a separate test.")
+    else:
+        _require_current(w, row)
+    url = row["settings"]["url"]
+    local = netpolicy.portal_url(url)[0] in w.sites
+    if local != w.docs[row["id"]]["run"]["allow_private"]:
+        raise Problem("Restore the original local or public access mode before running.")
+    data = studies.validate(w, plan, url)
+    if data["bounds"][0].get("mcp") != row["settings"].get("mcp"):
+        raise Problem("The registered MCP configuration changed. Review the tools and set up a separate test with No baseline.")
+    if set(data["changes"][0]["fields"]) - {"trace"}:
+        raise Problem("The saved trial settings no longer match the baseline.")
+    return row, item, data
+
+
 def preview(w, id, nonce, slot=None, skip=False):
     from .planning import binding
     with w.lock:
-        if not isinstance(nonce, str) or not re.fullmatch("[a-f0-9]{32}", nonce):
-            raise Problem("Use a 32-character lowercase hex request ID.")
-        row, item = find(w, id)
-        plan, pin = definition(w, row)
-        if pin != item["pin"]:
-            raise Problem("Evaluation settings or question revision changed. Create a fresh baseline.")
-        _require_current(w, row)
-        url = row["settings"]["url"]
-        local = netpolicy.portal_url(url)[0] in w.sites
-        if local != w.docs[row["id"]]["run"]["allow_private"]:
-            raise Problem("Restore the original local or public access mode before running.")
-        data = studies.validate(w, plan, url)
-        if data["bounds"][0].get("mcp") != row["settings"].get("mcp"):
-            raise Problem("The registered MCP configuration changed. Create a fresh baseline.")
-        if set(data["changes"][0]["fields"]) - {"trace"}:
-            raise Problem("The saved trial settings no longer match the baseline.")
+        row, item, data = review(w, id, nonce)
+        data.update(identity_notice(w, row))
+        pin = item["pin"]
         data["approval"] = studies.digest(["evaluation/1", id, nonce, pin, data["approval"]])
         bound = binding(w, item, slot, skip, nonce)
         if "comparison" in item:
@@ -149,6 +174,6 @@ def launch(w, id, nonce, approval, consent=None, slot=None, skip=False):
             check_start(w, id, nonce)
         step = data["steps"][0]
         args = {k: v for k, v in step.items() if k not in ("op", "digest")}
-        result = experiments._start(w, id, data.get("binding"), nonce, **args, consent=bool(data["recipients"]),
+        result = experiments._start(w, id, data.get("binding"), None, nonce, **args, consent=bool(data["recipients"]),
                                     mcp_review=data["bounds"][0].get("mcp"))
         return dict(result, baseline=step["baseline"], evaluation=id)

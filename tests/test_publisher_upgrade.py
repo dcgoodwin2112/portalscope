@@ -55,3 +55,57 @@ class PublisherUpgrade(unittest.TestCase):
         self.assertFalse(evaluations.needs_new_baseline(a.w, base))
         self.assertEqual(len(a.portal.hits), hits)
         self.assertEqual(list(a.w.records), before)
+
+    def test_renewal(self):
+        from .provider_fake import openai_reply
+        a = test_workspace_agents.LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        fake.script[:] = [openai_reply("ANSWER: 7"), openai_reply("ANSWER: 7")]
+        base = a.trial(trace=True)["id"]
+        eid = evaluations.save(a.w, base, "Original")["id"]
+        actions = a.api.actions
+        args = dict(id=eid, nonce="b"*32, purpose="restored")
+        count = len(a.portal.hits)
+        with patch.dict(a.w.docs[base]["tasks"], tool_version=None):
+            with patch("socket.socket.connect", side_effect=AssertionError), patch("subprocess.Popen", side_effect=AssertionError):
+                preview = actions["baselinePlan"](**args)
+            self.assertEqual(preview["recipients"], ["local-test"])
+            self.assertFalse(preview["steps"][0]["trace"])
+            self.assertIn("restored", preview["declaration"])
+            token = preview["approval"]
+            for consent in (None, "stale"):
+                with self.assertRaises(Problem):
+                    actions["runBaseline"](**args, approval=token, consent=consent)
+            for target, change in [(a.w.lookup(base)["settings"], dict(attempts=2)),
+                                   (a.w.lookup(a.settings["source"]), dict(digest="changed")),
+                                   (a.w.sites, {next(iter(a.w.sites)): "127.0.0.2"})]:
+                with patch.dict(target, change), self.assertRaises(Problem):
+                    actions["runBaseline"](**args, approval=token, consent=token)
+            self.assertEqual(len(fake.requests), 1)
+            self.assertEqual(len(a.portal.hits), count)
+            key = actions["runBaseline"](**args, approval=token, consent=token)["id"]
+            a.finish(key)
+            self.assertEqual(len(fake.requests), 2)
+            self.assertNotIn(token, (a.root/(key+".json")).read_text())
+            self.assertNotIn("evaluationRun", a.w.lookup(key))
+            self.assertEqual(a.w.lookup(key)["baselineOrigin"]["purpose"], "restored")
+
+    def test_runtime_notice(self):
+        from types import SimpleNamespace
+        row = dict(id="base", settings=dict(conditions=["mcp"]))
+        command = dict(id="private-id", passed=["PRIVATE"], args=1)
+        doc = dict(mcp=dict(command=command), tasks=dict(profile=None))
+        w = SimpleNamespace(docs={"base": doc})
+        note = evaluations.identity_notice(w, row)["identityNotice"]
+        self.assertIn("cannot confirm", note)
+        self.assertNotIn("private-id", note)
+        self.assertNotIn("PRIVATE", note)
+        command.update(passed=[], args=0)
+        self.assertEqual(evaluations.identity_notice(w, row), {})
+        doc["tasks"]["profile"] = dict(sha256="")
+        self.assertTrue(evaluations.identity_notice(w, row))
+        row["settings"]["conditions"] = ["fetch"]
+        self.assertFalse(evaluations.identity_notice(w, row))
