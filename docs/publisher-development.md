@@ -1,4 +1,4 @@
-# Publisher acceptance · 0.13 development build
+# Publisher acceptance · 0.13.0 pre-release
 
 **Observer only · human observations pending.** This exercise checks
 planning, interpretation and returning after an upgrade. It has no time
@@ -66,7 +66,7 @@ cannot be filled later. A full retest needs a new evaluation.
 
 ## 3 · Return after upgrading
 
-Open the older workspace copy with the development build.
+Open the older workspace copy with the published 0.13.0 build.
 
 > This edit is already live. Nobody has verified a rollback. Find the
 > previous report and set up these questions to measure our next change.

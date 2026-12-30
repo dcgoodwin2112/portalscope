@@ -26948,7 +26948,7 @@
   {
     "id": "bulk-endpoint",
     "file": "src/opendata_agent_check/workspace/server.py",
-    "old": "if importing != (operation in (\"previewImport\", \"checkImport\", \"stageGrading\", \"studyPlan\", \"sourceImpact\")):",
+    "old": "if importing != (operation in (\"previewImport\", \"checkImport\", \"stageGrading\", \"studyPlan\", \"sourceImpact\", \"metadataPlan\")):",
     "new": "if False:",
     "tests": [
       "tests.test_workspace_imports.Bulk.test_transport"
@@ -51662,6 +51662,312 @@
     "new": "\"attempts\"",
     "tests": [
       "tests.test_decision.Decision.test_mixed_methods"
+    ]
+  },
+  {
+    "id": "description-plan-miss",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if outcome != \"miss\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-valid",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if not confirmed:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-match",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if digest(body) != item[\"fields\"][\"description\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-receipt",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if item.get(\"descriptionComplete\") is not True:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-phrase",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if present:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-query",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if not asked:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-depth",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "type(depth) is not int",
+    "new": "not isinstance(depth, int)",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-signature",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "or record.get(\"selectionDigest\") != signature(record)",
+    "new": "or False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "description-plan-clip",
+    "file": "src/opendata_agent_check/jsonio.py",
+    "old": "text(value, 2000) == \" \".join(value.split())",
+    "new": "True",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-same-day",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "pair[\"observed\"]!=alternate[\"observed\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-verify",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "if not pair[\"equivalent\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-found",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "pair[\"outcome\"]!=\"found\"",
+    "new": "False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-scope",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "left==right",
+    "new": "True",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-unique",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "len(left)==1",
+    "new": "True",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-exposure",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "pair[\"depth\"]>alternate[\"depth\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-empty",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "(\"empty\",\"invalid\") and depth",
+    "new": "(\"invalid\",) and depth",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-modes",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "LABELS if paired",
+    "new": "LABELS if True",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-alias",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "target = phrase(raw_pair",
+    "new": "target = str(raw_pair",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-match",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "not match:",
+    "new": "False:",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-public",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "type(raw_pair[\"equivalent\"]) is not bool",
+    "new": "False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-domain",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "\\w[.][^\\W\\d_]{2,}(?!\\w)",
+    "new": "NEVERMATCH",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-digits",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "(?<!\\d)\\d{3}[ ),.-]+\\d{3}[ ,.-]+\\d{4}(?!\\d)",
+    "new": "NEVERMATCH",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-presence",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "comparison[\"measureInDescription\"] = contains(body,measure)",
+    "new": "comparison[\"measureInDescription\"] = True",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "terms-steps",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "PAIRED_STEPS if paired",
+    "new": "PAIRED_STEPS if False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-hold",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "        result[\"proposal\"] = proposal(result, record[\"selectionDigest\"])",
+    "new": "    result[\"proposal\"] = dict()",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-field",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "field=\"notes\" if platform == \"ckan\"",
+    "new": "field=\"notes\" if False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-scan",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "scan=review[\"scan\"]",
+    "new": "scan=\"0\"*16",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-snapshot",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "[DRAFT, selection_digest, target]",
+    "new": "[DRAFT, target]",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-owner",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "deployment=\"publisher_only\"",
+    "new": "deployment=\"auto\"",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-freshness",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "freshness=\"unverified\"",
+    "new": "freshness=\"current\"",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-alias",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "priority = \"test_alias\" if pair",
+    "new": "priority = \"test_alias\" if False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-unverified",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "elif not review[\"confirmed\"]",
+    "new": "elif False",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-rejected",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "outcome in (\"unknown\", \"invalid\")",
+    "new": "outcome in (\"unknown\",)",
+    "tests": [
+      "tests.test_metadata_plan"
+    ]
+  },
+  {
+    "id": "proposal-effect",
+    "file": "src/opendata_agent_check/workspace/metadata.py",
+    "old": "agentEffect=\"unmeasured\"",
+    "new": "agentEffect=\"improved\"",
+    "tests": [
+      "tests.test_metadata_plan"
     ]
   }
 ]

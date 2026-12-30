@@ -1,2 +1,2 @@
 session,version,build,fixture,client,viewport,plan_recorded,control_before_edit,partial_explained,pair_scope_explained,restoration_verified,completed_report_saved,offline_reopened,evidence_explained,mismatch_recognized,gap_recognized,old_report_opened,future_changes_chosen,selection_checked,new_baseline_saved,histories_separate,help,technical_interruption,blocker,overall
-1,0.13.0-dev,,,,,,,,,,,,,,,,,,,,,,,pending
+1,0.13.0,,,,,,,,,,,,,,,,,,,,,,,pending

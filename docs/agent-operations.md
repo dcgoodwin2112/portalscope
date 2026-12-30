@@ -22,6 +22,12 @@ Use `workspace compare A B --models --compact` for matched local trials
 and `workspace report B --baseline A --models --format html --out models.html`
 for a shareable comparison. Leave off `--models` for portal changes.
 
+For [a description test](../src/opendata_agent_check/workspace/guide.md#plan-a-description-test)
+use `portalscope workspace metadata-plan SCAN evidence.json --out review.json`
+if listed by capabilities. This checks a public phrase offline against a
+targeted scan. Keep the file private. Only use actual publisher observations
+and preserve any hold. A candidate is a proposal for a controlled test.
+
 For publisher requirements, run `portalscope workspace suitability RUN --format csv --access api`
 on a completed workspace scan. The [suitability guide](../src/opendata_agent_check/workspace/guide.md#check-dataset-suitability)
 covers scope, interpretation and aggregate reports. To verify a change

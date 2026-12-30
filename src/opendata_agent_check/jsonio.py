@@ -42,6 +42,13 @@ def text(value, bound: int = 200) -> str:
     return clip_at_token(" ".join(value.translate(_CONTROL).split()), bound)
 
 
+def intact_description(value):
+    """Prove a description survived bounded adapter reading except for whitespace."""
+    return (isinstance(value, str) and len(value) <= 2000
+            and not any(0xD800 <= ord(c) <= 0xDFFF for c in value)
+            and text(value, 2000) == " ".join(value.split()))
+
+
 def url_text(value, bound: int = 8000) -> str:
     """A portal-supplied URL, whole. A URL is never shortened, because a shorter
     one is another address: over the bound, or holding white space, it is dropped."""

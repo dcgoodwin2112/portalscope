@@ -8,7 +8,7 @@ from urllib.parse import unquote
 from dataclasses import replace
 
 from .. import jsonio, netpolicy
-from ..jsonio import INVALID, as_dict, as_int, as_list, field_names, text, url_text
+from ..jsonio import intact_description, INVALID, as_dict, as_int, as_list, field_names, text, url_text
 from ..publication import publication
 from ..model import Dataset, DatasetRef, Distribution, Enumeration, Got, ResourceRef, Rows, valid_key
 from .base import ENUMERATION_LIMIT, JSON, MAX_DISTRIBUTIONS, Adapter
@@ -183,6 +183,7 @@ class DkanAdapter(Adapter):
         return self.got("ok", answer, value=Dataset(
             identity_verified=document.get("identifier") == handle,
             ref=DatasetRef(handle, "dkan"), title=text(document.get("title")),
+            description_complete=intact_description(document.get("description")),
             description=text(document.get("description"), 2000), licence=text(licence, 300),
             modified=text(document.get("modified"), 40), distributions=tuple(distributions),
             skipped_distributions=max(0, len(entries) - MAX_DISTRIBUTIONS) + unusable))

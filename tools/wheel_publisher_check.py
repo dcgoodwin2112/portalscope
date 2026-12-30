@@ -234,6 +234,39 @@ def exercise(current, previous, folder, portal, platform):
         call("retire-evaluation", old_named, "--confirm", old_named)
         assert call("saved-report", saved, "--format", "html")["content"] == old_html
         assert files(seed) == untouched
+    # The frozen 0.13 observer exercise predates the metadata action.
+    if "metadata-plan" in call("capabilities")["operations"]:
+        item = fixtures.DATASETS[0]
+        handle = item["id" if platform == "dkan" else "name"]
+        targeted = call("scan", url, "--local", url, "--dataset", handle, "--interval", "0")
+        hits = len(portal.hits)
+        observed = call("show", targeted["id"])["run"]["started"][:10]
+        evidence = dict(dataset=handle, description=item["description"], measure="Ozone",
+                        query="Hourly ozone", observed=observed, outcome="miss", depth=4, confirmed=True)
+        (folder/"evidence.json").write_text(json.dumps(evidence))
+        review = call("metadata-plan", targeted["id"], "evidence.json")
+        assert review["status"] == "candidate" and len(review["worksheet"]["steps"]) == 4
+        assert item["description"] not in json.dumps(review) and len(portal.hits) == hits
+        if "vocabulary-test/1" in call("capabilities").get("metadataReviews",[]):
+            evidence.update(query="Hourly trioxygen",depth=0,outcome="empty",
+                            vocabulary=dict(query="Hourly ozone",alias="Trioxygen",equivalent=True,
+                                            outcome="found",depth=4,observed=observed))
+            (folder/"evidence.json").write_text(json.dumps(evidence))
+            review = call("metadata-plan",targeted["id"],"evidence.json")
+            assert review["finding"]=="possible_wording_gap" and len(portal.hits)==hits
+            if call("capabilities").get("publisherDraft") == "publisher-draft/1":
+                draft = review["proposal"]
+                assert draft["deployment"] == "publisher_only" and draft["freshness"] == "unverified"
+                assert draft["target"]["field"] == ("notes" if platform == "ckan" else "description")
+                assert draft["addition"] == review["worksheet"]["change"]
+                evidence.update(outcome="miss", depth=1)
+                (folder/"evidence.json").write_text(json.dumps(evidence))
+                held = call("metadata-plan",targeted["id"],"evidence.json")
+                assert held["advice"]["priority"] == "match_depth"
+                assert "worksheet" not in held and "proposal" not in held and len(portal.hits) == hits
+                print(platform,"publisher draft and shallow search verified offline")
+            print(platform,"paired terminology verified offline")
+        print(platform, "metadata worksheet verified offline")
     print(platform, "upgrade copy" if previous else "fresh", "link fail/pass/fail, stable answers, reports retained")
 
 

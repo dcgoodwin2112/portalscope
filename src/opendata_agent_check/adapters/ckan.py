@@ -8,7 +8,7 @@ import re
 from urllib.parse import parse_qsl
 from dataclasses import replace
 
-from ..jsonio import as_dict, as_int, as_list, field_names, text, url_text
+from ..jsonio import intact_description, as_dict, as_int, as_list, field_names, text, url_text
 from ..publication import publication
 from ..model import Dataset, DatasetRef, Distribution, Enumeration, Got, ResourceRef, Rows, valid_key
 from .base import ENUMERATION_LIMIT, MAX_DISTRIBUTIONS, Adapter
@@ -160,6 +160,7 @@ class CkanAdapter(Adapter):
         licence = text(result.get("license_id"), 100) or text(result.get("license_title"), 300)
         return self.got("ok", answer, value=Dataset(
             ref=DatasetRef(key, "ckan", name), title=text(result.get("title")),
+            description_complete=intact_description(result.get("notes")),
             description=text(result.get("notes"), 2000), licence=licence,
             modified=text(result.get("metadata_modified"), 40), distributions=tuple(distributions),
             skipped_distributions=max(0, len(entries) - MAX_DISTRIBUTIONS) + unusable))

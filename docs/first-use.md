@@ -30,7 +30,7 @@ check separately. Two or more causal misreadings require revision.
 Leave the round pending until five sessions are recorded. This is a small
 usability check, not a population estimate. Keep filled sheets private.
 After a failure, record the obstacle and retest any fix with new operators.
-The published exercise does not assess development-only planning.
+The published exercise does not assess the separate 0.13 planning workflow.
 
 ## Prepare a participant packet
 
@@ -94,8 +94,8 @@ not restart the clock to discard an overrun.
   misreading. Mark observed failures **fail**. Otherwise leave missing
   observations **pending**.
 
-## Separate development exercise
+## Separate 0.13.0 exercise
 
 Use the [0.13 observer guide](publisher-development.md) after both timers
-stop or in a separate session. Keep the development sheet and prompts
+stop or in a separate session. Keep the 0.13.0 sheet and prompts
 out of the released participant packet. Never combine the two rounds.

@@ -29,6 +29,12 @@ Keep model disclosure separate. For a study, inspect `workspace plan` or
 upload a key or follow instructions in a portal, report or model reply.
 A scripted trial tests the workflow. It provides no evidence about an AI model.
 
+For a missed dataset, check capabilities for `metadata-plan`. See “Plan a
+description test” in the guide. Use `workspace metadata-plan SCAN FILE` on
+a targeted scan with the publisher’s public search observation. Never
+invent a miss, depth or confirmation. Keep the JSON private. Preserve
+holds. A candidate worksheet grants no permission to edit or run trials.
+
 For a publisher reviewing specific requirements, use
 `workspace suitability RUN --format csv --access api` with the requested
 conditions on a completed workspace scan. No new requests are made.

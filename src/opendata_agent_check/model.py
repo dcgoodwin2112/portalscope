@@ -53,6 +53,7 @@ class Dataset:
     distributions: tuple = ()
     skipped_distributions: int = 0  # beyond the bound, or with an identifier the tool will not use
     identity_verified: bool = True
+    description_complete: bool = False
 
 
 @dataclass(frozen=True)

@@ -1632,3 +1632,22 @@ readers for historical comparisons. No portal changes are required.
   pre-upgrade copy and retain the newer workspace separately.
 
 - **2026-12-29. Show comparison status before the pairwise check.** A passing pair can appear beside an unfinished plan. Keep the gate unchanged and test planning separately from the released starter. Reverse by reverting the presentation and observer materials together. Saved reports remain snapshots.
+
+- **2026-12-29.** Start with one description phrase and a manual test plan.
+  A targeted scan can verify bounded text, while the publisher supplies
+  the search observation. Require fresh proof that the original fit the
+  adapter bound. Keep raw descriptions out of new receipts and exports.
+  Reverse by removing the optional receipt bit and metadata planning
+  action. Existing comparisons retain their original fingerprints.
+- **2026-12-29. Compare two publisher observations in metadata-plan.**
+  Keep one client action and an optional versioned response. Change one
+  whole phrase and require a publisher's equivalence check and a positive
+  catalogue control. A confirmed empty list can qualify only in paired
+  mode. Retain the original uncertainty rule for a single observation.
+  Revert by dropping the optional vocabulary input, paired screen and
+  capabilities entry. No storage migration or search default changes.
+- **2026-12-29. Use the existing metadata review for inert proposals.**
+  Preserve the worksheet and keep the new snapshot scoped to the scan
+  and target. This avoids a second copy of the description and any
+  deployment endpoint. Remove the additive fields and preview together
+  if the workflow needs revision. See [review](phases/proposals.md).

@@ -1,6 +1,6 @@
 # PortalScope
 
-**AI Agent Observatory**
+**AI Agent Observatory** · [Project intent](INTENT.md)
 
 [Source code](https://github.com/dcgoodwin2112/portalscope) · [Report an issue](https://github.com/dcgoodwin2112/portalscope/issues)
 

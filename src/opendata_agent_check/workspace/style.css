@@ -868,3 +868,22 @@ tr:hover td{background:#1b324b}
 .series-choices label:has(input:checked){background:#112f39;border-color:var(--a)}
 .series-choices input[type=radio]{accent-color:var(--a);margin:3px 0 0;flex:0 0 16px;width:16px;height:16px}
 .series-history{overflow-wrap:anywhere}
+
+/* Description review */
+.metadata-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.metadata-grid>*{min-width:0}
+#wording label{margin-top:14px}
+#wording textarea{display:block;width:100%;margin-top:7px;resize:vertical;font:inherit;font-weight:400;border-radius:7px;padding:11px 12px;color:var(--text);background:#091c2b;border:1px solid #39596e}
+.md-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.md-flow{padding:0;list-style:none;counter-reset:stage}
+.md-flow li{position:relative;padding:9px 0 9px 40px;counter-increment:stage}
+.md-flow li:before{content:counter(stage,decimal-leading-zero);position:absolute;left:0;color:var(--a);font:13px/1.6 ui-monospace,monospace}
+#md-result{border-top:3px solid var(--a)}
+@media(max-width:850px){.metadata-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){.md-pair{grid-template-columns:minmax(0,1fr)}}
+.md-check{min-width:0;margin:20px 0 0;padding:12px 16px 16px;border:1px solid var(--e);border-radius:10px}
+.md-check legend,.md-check h3{font-size:16px;font-weight:650;color:var(--a)}
+.md-sample{min-width:0;padding:15px;border-radius:9px;background:var(--base);overflow-wrap:anywhere}
+.md-sample h3{margin:7px 0 0;font-size:19px}
+.md-sample .cap{color:var(--a);margin-bottom:6px}
+@media(min-width:851px) and (min-height:760px){#md-result:not(:has(button)){position:sticky;top:24px}}

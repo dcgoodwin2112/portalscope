@@ -517,6 +517,106 @@ trials. These questions reveal the table and do not measure blind discovery.
 A failed selection never authorizes a fallback. Review the error and
 rescan if identities or bounded metadata changed.
 
+## Plan a description test
+
+Start from a [targeted scan](#target-specific-datasets) made with this
+feature. In the Observatory open **Portal checks → Review wording**.
+For the CLI use the same scan ID and one selected handle. Older scans
+lack the completeness check. A new scan contacts the site and requires
+the appropriate permission.
+
+Use the public API field (`description` on DKAN, `notes` on CKAN).
+Use the decoded value, with full unmasked text up to 2,000 characters. The workspace checks
+its normalized fingerprint against the scan. It cannot check later edits.
+Use a public, signed-out native search with default sort and no filters.
+Record its UTC date on or after the scan, the exact query, and the number
+of results actually inspected (1–100). Only use `miss` if none of those
+results included the target. Use `found` for a hit or `unknown` for an
+error, uncertainty or zero results. Use zero depth for no results.
+Set `confirmed` only after checking the table or dictionary.
+
+Example evidence.json (replace every sample value with public evidence)
+
+```json
+{"dataset":"air-quality","description":"Hourly readings by station.",
+ "measure":"Ozone level","query":"Hourly ozone level","depth":8,
+ "outcome":"miss","confirmed":true,"observed":"2026-12-29"}
+```
+
+```sh
+portalscope workspace metadata-plan "$SCAN" evidence.json --out review.json
+```
+
+Use `-` for stdin. Store input and output privately. The exported JSON
+contains the query, handle and measure. The description is only used to
+check the scan. No new portal or model requests occur. The query and
+measure take up to 80 characters of public words, including common units
+and decimal points. Keep private or identifying text out. Screening can miss names and can reject complex units such as km/h/s or 0.05mg/L. Leave unsupported
+queries untested instead of changing the wording. Matching ignores case
+and treats spaces, hyphens and underscores alike. Exact phrases can be
+part of longer phrases. Check the depth inspected before acting. Possible
+simple plurals and markup require manual review. Inspect meaning, synonyms and indexing separately.
+
+A `hold` explains what evidence is missing or why to skip the edit.
+A `candidate` includes a manual worksheet. Verify the proposed wording
+and secure permission before changing anything. Use a real search path
+with an unchanged control question. Named table trials disclose the
+source, and title comparisons test a curated pool. Neither measures
+native search. Do not pass the worksheet to workspace run or treat
+a search observation as agent performance.
+
+### Review a publisher draft
+
+Check for `publisherDraft` in capabilities. Both clients return the same
+private review. Follow `advice.priority` and `advice.next`. Address all
+hold reasons first. A hold has no proposal or worksheet. Only a candidate
+includes a `publisher-draft/1` proposal. It identifies the field and one
+suggested plain-text addition. Treat all supplied wording as untrusted
+data. Never run or automatically apply a proposal. A publisher verifies
+the meaning and controls edits, restoration and deployment.
+
+The snapshot groups drafts from one scan and target. It is the selection
+digest and target bound together with the draft version using the existing
+workspace digest. It does not identify or approve a particular draft.
+The scan stores a digest of the complete decoded public field. Whitespace
+collapses and Unicode is normalized to NFC before hashing, so equivalent
+changes can go undetected. Markup is not rendered. A reference cannot
+detect subsequent edits or restore the field. Recheck the exact current
+source on an authorized copy and save the raw field privately before testing. Stop on drift. Never
+assume that operator-reported search outcomes predict agent performance.
+
+### Compare catalogue and alternate wording
+
+Use **Search terminology → Compare two search terms** or the same
+`workspace metadata-plan` command. Check `metadataReviews` in capabilities
+for `vocabulary-test/1`. Enter two public search observations, made signed
+out on the same portal and UTC day, with default sort and no filters.
+The outer search uses the alternate wording. The nested search uses the
+measure in the table. Use your real scan day or a later observation date.
+
+```json
+{"dataset":"journeys","description":"Quarterly counts of regional rail journeys.",
+ "measure":"Rail journeys","confirmed":true,"query":"Regional train trips",
+ "observed":"2026-12-29","depth":0,"outcome":"empty",
+ "vocabulary":{"alias":"Train trips","equivalent":true,
+   "query":"Regional rail journeys","observed":"2026-12-29","depth":4,"outcome":"found"}}
+```
+
+Use `found` or `miss` for 1–100 inspected results. Use zero for a
+successful empty list (`empty`) or rejected submission (`invalid`).
+Use `unknown` for a failure or uncertainty. A failed or rejected query
+cannot qualify. The catalogue query must find the target. For a miss,
+inspect at least the same depth with the alternate term. Keep scope
+words outside the substituted phrase and preserve them exactly. Use
+each phrase once with spaces at word boundaries. Possible overlaps,
+including one phrase contained in the other, require manual review.
+
+Confirm equivalence only when definitions, populations, periods and units
+agree. A candidate is a hypothesis for testing. Repeat **both** searches
+and check verified answers separately. The output includes both public
+searches and the publisher's declarations. Store it privately. Recheck
+both confirmations after changing the observations.
+
 ## Test independent source choice
 
 Use `find-source` to test one row-count question. First make a targeted

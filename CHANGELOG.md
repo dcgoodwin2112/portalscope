@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* Review a search phrase against a targeted scan in the Observatory
+  or with `workspace metadata-plan`. Export a private worksheet to test
+  one description edit manually. Search observations are publisher supplied.
+
 ## 0.13.0 · Pre-release preview
 
 * Planned comparisons now lead with progress and explain missing steps.

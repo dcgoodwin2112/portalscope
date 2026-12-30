@@ -169,6 +169,11 @@ class CatalogueRun(Run):
                         skipped=dataset.skipped_distributions, **fingerprint(dataset))
             if self.questions and item["metadata"] != prior["metadata"]:
                 raise Problem("Bounded metadata changed since selection. Review a new scan before generating questions.")
+            if targeted:
+                item["descriptionComplete"] = (dataset.description_complete
+                                               and MARK not in dataset.description
+                                               and "[masked" not in dataset.description
+                                               and clean(dataset.description, 2000) == dataset.description)
             items.append(item)
         if listing.ok:
             self.receipt = dict(version=VERSION, platform=self.adapter.platform, base=self.adapter.written_path,

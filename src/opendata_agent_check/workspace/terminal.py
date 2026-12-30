@@ -73,6 +73,9 @@ def options(argv):
     cmd.description = "Review with --dry-run, then pass --request-id and --approve. Models also require --consent."
     add("retire-evaluation", "id").add_argument("--confirm", required=True)
     from ..publication import FORMATS
+    cmd = add("metadata-plan", "id", "file")
+    cmd.description = ("Review a targeted scan offline. Supply public evidence JSON or - for stdin. "
+                       "Compare two terms with optional vocabulary evidence. See workspace guide for fields. Use --out for a private manual worksheet.")
     cmd = add("suitability", "id")
     cmd.description = "Check selected resources in a finished scan offline. Choose one or more requirements."
     cmd.add_argument("--baseline", help="Earlier scan of the same portal and resource selection.")
@@ -409,6 +412,9 @@ def dispatch(api, a, emit):
         return api.actions["deleteProfile"](id=a.id, confirm=a.confirm)
     if a.op == "save-profile":
         return api.actions["saveProfile"](name=a.name, requirements=a.requirements)
+    if a.op == "metadata-plan":
+        evidence = load(a.data)
+        return api.metadata_plan(a.id, evidence)
     if a.op == "suitability":
         return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
     if a.op == "performance":
@@ -439,9 +445,11 @@ def dispatch(api, a, emit):
     if a.op in LAUNCH or a.op in ("plan", "run", "repeat"):
         return launch(api, a, emit)
     if a.op == "capabilities":
+        from . import metadata
         data = api.index()
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
                     procurement=data["procurement"], mcp=data["mcp"],
+                    metadataReviews=["description-test/1","vocabulary-test/1"], publisherDraft=metadata.DRAFT,
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
@@ -562,7 +570,7 @@ def main(argv):
         base.update(operation=a.op, request_id=a.request_id)
         if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan", "evaluate", "rebaseline"):
             raise Problem("Use --dry-run with a launch command, run, repeat or plan.")
-        if a.op in ("plan", "run", "grade", "import", "impact"):
+        if a.op in ("plan", "run", "grade", "import", "impact", "metadata-plan"):
             a.data = read_input(a.file)
         with ExitStack() as stack:
             if a.out:

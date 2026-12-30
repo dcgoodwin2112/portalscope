@@ -92,6 +92,7 @@ class Actions:
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
                             regression=self.regression, variation=self.variation, intervention=self._web_intervention,
                             decision=self._web_decision, suitability=self.suitability,
+                            metadataPlan=self.metadata_plan,
                             performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
@@ -368,6 +369,14 @@ class Actions:
         save(self.w.root / (key + ".json"), record)
         self.w.reports[key] = record
         return key
+
+    def metadata_plan(self, id, evidence):
+        from .metadata import assess
+        with self.w.lock:
+            record = self.w.lookup(id)
+            if scan_diagnostic(record):
+                raise Problem("Choose a scan that received portal responses.")
+            return assess(record, evidence)
 
     def suitability(self, id, requirements=None, dataset=None, persist=False, baseline=None, profile=None):
         from . import suitability

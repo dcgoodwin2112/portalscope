@@ -175,6 +175,51 @@ class Terminal(unittest.TestCase):
         self.call(*args,"--profile",key,code=2)
         self.assertIn("Dataset suitability",self.call("saved-report",reports[1])["content"])
 
+    def test_metadata_plan(self):
+        for platform in ("dkan", "ckan"):
+            self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
+            item = fixtures.DATASETS[0]
+            handle = item["id" if platform == "dkan" else "name"]
+            scan = self.call("scan", self.url, "--dataset", handle, "--interval", 0, "--budget", 100)
+            rid = scan["id"]
+            count = self.portal.count()
+            with contextlib.closing(Workspace(self.root)) as w:
+                row = w.lookup(rid)
+                evidence = dict(dataset=handle, description=item["description"], measure="Ozone",
+                                query="Hourly ozone", outcome="miss", depth=8, confirmed=True,
+                                observed=row["started"][:10])
+                expected = Actions(w).actions["metadataPlan"](id=rid, evidence=evidence)
+            self.assertEqual(expected["status"], "candidate")
+            self.assertEqual(expected["platform"], platform)
+            self.assertEqual(expected["proposal"]["target"],dict(scan=rid,platform=platform,
+                             dataset=handle, field="notes" if platform=="ckan" else "description"))
+            self.assertEqual(self.call("capabilities")["publisherDraft"],"publisher-draft/1")
+            file = self.folder/"evidence.json"
+            file.write_text(json.dumps(evidence))
+            args = ("metadata-plan", rid, file)
+            self.assertEqual(self.call(*args), expected)
+            out = self.folder/(platform+".json")
+            self.call(*args, "--out", out)
+            self.call(*args, "--out", out, code=2)
+            self.assertEqual(json.loads(out.read_text()), expected)
+            self.assertNotIn("monitoring stations", out.read_text())
+            pair = dict(evidence, query="Hourly trioxygen", depth=0, outcome="empty",
+                        vocabulary=dict(alias="Trioxygen",query="Hourly ozone",observed=evidence["observed"],
+                                        equivalent=True,outcome="found",depth=4))
+            file.write_text(json.dumps(pair))
+            with contextlib.closing(Workspace(self.root)) as w:
+                expected = Actions(w).actions["metadataPlan"](id=rid,evidence=pair)
+            self.assertEqual(self.call(*args),expected)
+            self.assertEqual(expected["finding"],"possible_wording_gap")
+            self.assertNotIn(item["description"],json.dumps(expected))
+            pair["vocabulary"]["query"]="Daily ozone"
+            file.write_text(json.dumps(pair))
+            self.assertEqual(self.call(*args)["status"],"hold")
+            self.assertIn("vocabulary-test/1",self.call("capabilities")["metadataReviews"])
+            file.write_text('{"depth": 1, "depth": 2}')
+            self.call(*args, code=2)
+            self.assertEqual(self.portal.count(), count)
+
     def test_suitability(self):
         for platform in ("dkan", "ckan"):
             self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
@@ -2370,6 +2415,7 @@ class Terminal(unittest.TestCase):
         "starter": {"starter": "starter"},
         "performance": {"performance":"performance"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
+        "metadata_plan": {"metadataPlan":"metadata-plan"},
         "suitability": {"suitability":"suitability"},
         "fixed_pages": {"trials": "trials", "read": "show", "preview": "report"},
         "count_guidance": {"trials": "trials", "preview": "report"},
