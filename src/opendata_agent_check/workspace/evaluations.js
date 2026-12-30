@@ -924,6 +924,24 @@ function decisionMethod(m){
   <h4 class="space">All selected runs</h4>`;
 }
 
+function effortSummary({roles,effort}){
+  return html`<section id="decision-effort" class="space">
+    <h3>Resource use by run</h3>
+    <p class="sub">${effort.advice}</p>
+    <div class="scroll sub" tabindex="0" role="region" aria-label="Whole-run resource use">
+      <table role="table"><thead role="rowgroup"><tr role="row">
+        <th role="columnheader">Run</th>
+        ${effort.fields.map(f=>html`<th role="columnheader">${f.label}</th>`)}
+      </tr></thead><tbody role="rowgroup">
+        ${effort.rows.map((row,i)=>html`<tr role="row"><td role="cell" data-label="Run">${roles[i]}</td>
+          ${effort.fields.map(f=>html`<td role="cell" data-label="${f.label}">${row[f.key]??"Unknown"}</td>`)}
+        </tr>`)}
+      </tbody></table>
+    </div>
+    <p class="note">${effort.notice}</p>
+  </section>`;
+}
+
 function variationResults(d){
   const keys=[d.baseline,...d.repeats];
   const cell=n=>n==null?"—":n;
@@ -959,5 +977,6 @@ function variationResults(d){
           <td role="cell" data-label="Gained" class="${r.gained?"good":""}">${cell(r.gained)}</td><td role="cell" data-label="Lost" class="${r.lost?"warn":""}">${cell(r.lost)}</td>
         </tr>`)}</tbody></table></div>`)}
     <p class="note">¹ Missing or unverified grades. A completed no-answer counts as unsuccessful. Gains and losses compare each repeat with the baseline on the same shared attempts.${d.roles?" Net is gains minus losses. The control range is descriptive only.":""}${d.gate?" Gains never cancel losses in the regression check.":""}</p>
+    ${d.effort?effortSummary(d):""}
     <div class="row space"><button id="variation-save">${d.gate?"Save decision report":"Save aggregate report"}</button><span id="variation-saved"></span></div>`;
 }

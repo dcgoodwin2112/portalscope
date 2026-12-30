@@ -14,7 +14,7 @@ import threading
 from .engine import Problem
 from . import terminal
 
-ALLOWED = frozenset(("suitability", "regression", "impact", "metadata-plan", "find-source", "capabilities", "list", "show", "compare", "export", "plan", "run", "scan", "questions",
+ALLOWED = frozenset(("suitability", "regression", "impact", "metadata-plan", "summary-plan", "find-source", "capabilities", "list", "show", "compare", "export", "plan", "run", "scan", "questions",
                      "trials", "discover", "procurement", "report", "stop", "watch", "repeat", "build", "import", "grade",
                      "review", "claims", "guidance", "grant-case", "optimize", "payments", "compare-three", "configure",
                      "edit", "saved-report", "save-evaluation", "plan-comparison", "planned-decision", "evaluations", "evaluate", "rebaseline", "retire-evaluation",

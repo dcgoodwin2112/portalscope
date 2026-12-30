@@ -72,7 +72,9 @@ def scan(record):
         proof = f"{failed} of {tested} tested items failed" if items else "Check failed"
         if r.get("omitted"):
             proof += " in the retained findings only"
-        actions.append(dict(check=key,title=title,action=action,failed=failed,tested=tested,proof=proof))
+        scope = "items" if items or r.get("omitted") else "check"
+        actions.append(dict(check=key,title=title,action=action,failed=failed,tested=tested,proof=proof,
+                            status=r["status"],scope=scope))
     review = prompts(rows.get("catalogue.description",{}))
     if actions or review:
         message = "Prioritize failed checks. Review flags use the sampled, bounded text and can be legitimate. Repeat the same sample after editing. Agent performance is unmeasured."

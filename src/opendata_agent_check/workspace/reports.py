@@ -79,6 +79,9 @@ def summary(record, baseline=None, delta=None):
     if record.get("diagnostic"):
         return lines + ["## Next test", "Restore access and rerun the scan before interpreting individual checks."]
     lines += ["## Findings in this run", "Check totals · " + " · ".join(f"{statuses[s]} {s}" for s in STATUSES)]
+    if platform == "CKAN" and any(row["id"] == "api.description" and row["status"] == "fail"
+                                  and row["requests"] == [] for row in rows):
+        lines.append("No request was recorded for the CKAN API description check. A document may still exist.")
     if appendix:
         lines.append("Individual items can be refused or untested within a completed check. See the item gaps below.")
     if baseline:
@@ -102,7 +105,7 @@ def summary(record, baseline=None, delta=None):
                     if old[key] == "fail" and row["status"] == "pass":
                         if key == "access.api-link":
                             page = "home page" if record["settings"]["url"].rstrip("/").count("/")==2 else "checked page"
-                            lines.append(f"The {page} now links to an API description readable without JavaScript.")
+                            lines.append(f"The {page} now links to API information. This check detects the link without JavaScript and does not verify its destination.")
                         elif key == "api.sql":
                             lines.append("The SQL endpoint now answers a one-row query.")
                     count = len(changes[key]["items"])

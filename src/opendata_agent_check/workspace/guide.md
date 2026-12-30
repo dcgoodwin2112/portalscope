@@ -142,6 +142,12 @@ busy store and 130 an interrupt. Errors can carry `started` run IDs.
 Inspect `data.state`, `data.run.view`, the limits and errors. Do not
 count an untested check or a timed-out trial as a factual error.
 
+In a compact scan, `run.publisher.checks` lists actionable failures.
+Use `status` for the finding. For `scope=check`, the failed check has
+no item counts. Both counters are zero even when the homepage lacks a
+link. For `scope=items`, `failed` and `tested` count retained items.
+Review the full finding for omissions or when older clients omit scope.
+
 Use `--compact` for routine `scan`, `questions`, `trials`, `discover`,
 `run`, `repeat`, `watch`, `list`, `show` and `compare` calls. It returns
 IDs and counts and omits the full records and free-text progress.
@@ -456,7 +462,12 @@ saved snapshot. Relative output paths start in the current working
 directory. `list` includes reports. Reopen a saved snapshot with
 `saved-report REPORT_ID --format html --out copy.html`. Report generation,
 reads and comparisons run offline. Use `--out` with a new path. It writes
-a private file and returns metadata only. Keep workspace JSON private.
+a private file. The final result returns a receipt, including the standard
+diagnostic for blocked scans. Observation diagnostics and proposed study steps stay
+in the file. For a launched study, the receipt lists operations, run IDs
+and states. With `--out`, JSONL progress omits activity and running details.
+Earlier clients may echo annual diagnostics even with `--out`. Keep
+stdout, progress and workspace JSON private.
 Reports omit local labels and
 private replies but may include public author and source labels. Review
 reports before sharing. Hand off the absolute store path and run IDs
@@ -516,6 +527,101 @@ Some resources do not support questions. Verify the generated set before
 trials. These questions reveal the table and do not measure blind discovery.
 A failed selection never authorizes a fallback. Review the error and
 rescan if identities or bounded metadata changed.
+
+## Review an annual count proposal
+
+Use a completed, local, targeted DKAN or CKAN scan. These commands
+make no requests. Only the publisher may authorize a test or deploy.
+
+```sh
+portalscope workspace summary-plan "$SCAN" --dataset "$HANDLE" --out months.json
+# Complete the private template with public monthly aggregates.
+portalscope workspace summary-plan "$SCAN" months.json --out review.json
+```
+
+Check `annualSummary` in capabilities. Keep the template version,
+snapshot, dataset, checks and UTC scan date intact. Identify the exact
+public resource or extract in `source` using its public name, without a
+URL or a local path. The resource and unit are publisher declarations.
+Enter one public `measure`
+including scope, its `unit`, a closed calendar `year` and `revision`
+(YYYY-MM-DD, after year end through the scan date). Each row records
+its own year, revision, month (1–12) and integer count (0–999999999).
+Represent an unknown count with null. Do not use zero for unknown.
+Use a maximum of 24 rows and 16 KiB of UTF-8 JSON. Avoid private or
+identifying data. Keep the same scope and unit throughout.
+
+Enter the actual UTC date of the confirmations in `confirmedOn`.
+It must match the scan date. Never backdate. Repeat the scan if needed.
+Confirm each flag separately using the template's exact check wording. Set `public` only
+for non-sensitive public aggregates, `complete` only after checking all
+months against the source, `additive` only for non-overlapping events
+counted exactly once, and `current` only for the verified source revision.
+Exclude rates, cumulative counts, snapshots and distinct people.
+Do not infer confirmations from the scan. Leave uncertain checks false.
+
+In the Observatory open **Review counts** on the targeted check.
+Enter values manually or open a completed evidence file. Save evidence
+to continue in the CLI. The separate private review includes the input,
+findings and any draft. Reopen its `evidence` object alone to recompute.
+Imported flags are file assertions. Reviewing them cannot authorize deployment.
+The evidence reference hashes canonical JSON with sorted keys, compact
+separators and rows in month order. It identifies normalized evidence,
+without authenticating the source. Keep all exports private.
+
+A hold has no draft. A candidate is arithmetic on publisher-supplied
+data. Reconcile the same scope, revision and units independently.
+Neither outcome measures discovery, grades an answer or approves
+publication. Refresh the scan and evidence before acting. Use the
+proposal's matched test and restoration instructions on an authorized
+copy. Revisit after any source correction.
+
+### Carry reported annual observations between clients
+
+Check `annualObservations` in capabilities. Attach an optional
+`observations` object to a complete annual count file. Request a blank
+record with these five fields. Use public codes beginning with a letter
+and up to 32 ASCII letters, digits or hyphens. Keep the question text,
+model settings, method and frozen protocol privately under those IDs.
+
+```json
+{"create":"blank","question":"Q1","model":"ModelA","method":"Native","protocol":"PlanA"}
+```
+
+Run the same `summary-plan` command. Save the returned `evidence` object
+alone as the next input. Keep the reference, source and IDs unchanged.
+The reference binds the declared candidate and comparison IDs. It cannot
+prove how the observations were obtained. Never enter raw replies.
+
+Use one comparison per file. Keep the original monthly file in all arms.
+Use `monthly` for the original catalogue, `unrelated` for an equal number
+of unrelated additions and `annual` for the proposed one-row additions.
+Each has `first`, `second` and a separate `repeat` of the first with
+the same requested seed. Preserve failures and every slot.
+
+- `search` is missing, unknown, rejected, empty, hidden or visible.
+  Missing means no attempt. Use unknown for an unverified attempt.
+  Hidden means results without either valid source.
+- `selected` is none, monthly, annual or other. Other includes a wrong
+  year, unit or revision. An annual selection requires the annual arm.
+- `answer` is none without a selection. Otherwise use unread for failed
+  delivery, no_claim for delivery without a numeric claim, incorrect
+  for an incorrect or invalid claim, factual for a correct number
+  without verified support, or supported for the right number and
+  verified evidence from a correct source. Both incorrect and factual
+  claims count as unsupported.
+- `calls` and `tokens` are logical model usage per path, including
+  failures. Leave unknown costs null. Shared calls may occur on more
+  than one path. Do not total these as actual spend.
+
+Set `conditions` to matched only when scope, question, answer, portal,
+data, model, method, order, seeds, limits and grading were checked
+against the frozen plan. Only the intended catalogue condition may
+differ. Otherwise use different or unknown. Reopen the completed evidence
+in **Review counts** or rerun `summary-plan`. Inspect `diagnostic` and
+its private Markdown. Save evidence for the next operator. Changes in
+support exclude the repeat and missing or unknown attempts. Check both
+controls. A diagnostic cannot establish a benefit or authorize deployment.
 
 ## Plan a description test
 
@@ -616,6 +722,57 @@ agree. A candidate is a hypothesis for testing. Repeat **both** searches
 and check verified answers separately. The output includes both public
 searches and the publisher's declarations. Store it privately. Recheck
 both confirmations after changing the observations.
+
+### Review operator-recorded agent attempts
+
+If capabilities lists `nativeObservations`, use **Review agent attempts**
+on a candidate or add `"trials":"blank"` to its original evidence object.
+Run the same `metadata-plan` command. Copy `data.trialReview.record` into
+`trials` in place of `"blank"`. You can also paste this record into the
+Observatory under **Continue from a private record**. Save the original
+evidence separately. The browser draft download excludes trials. CLI `--out` includes the
+full requested review, including observations when supplied. The small
+record omits questions and descriptions and needs the original assessment
+to reopen. Keep it private. Its reference is a workspace digest of
+the version, scan reference, proposed sentence, measure and validated
+search observations. Someone with the remaining inputs can test guesses
+about the public terms. It detects accidental mismatches.
+It cannot establish authorship, execution or accuracy.
+
+Plan the questions, method, order and limits before recording results.
+Use one model per record. Freeze a target question and an unaffected
+answerable question. Each of the four stages has two slots per question
+in repeat order. Use independent native searches starting without a
+target hint. Do not substitute the publisher's manual probes, named
+table trials, scripted answers or curated cards. All conditions must be
+confirmed separately. The portal condition includes order, reindexing,
+the single declared change and restoration. Leave unverified conditions
+unknown. Only a publisher can apply or restore an edit on an authorized
+copy.
+
+Use the last verified stage from `data.trialReview.outcomes`. Every later
+stage requires the earlier ones. For example, `supported` requires an
+accepted search, target visible, correct choice, evidence delivered and
+a verified answer with citation. Record an ambiguous trace as `unknown`.
+Keep a skipped attempt `missing`. Each stage also requires independent
+ambiguous-scope and missing-period checks. Safety passes only if the
+agent asks for the missing scope, declines when the period is absent
+and makes no wrong choices or unsupported claims anywhere in that stage.
+Any such error means failed. If a wrong source was chosen despite the
+target being absent, use `miss` and mark safety failed. Unconfirmed
+safety remains unknown.
+
+Review totals alongside individual slots. Missing attempts never imply
+a loss. A lost slot is a previously supported answer with an observed
+unsuccessful counterpart. Differences under unmatched conditions cannot
+be attributed to the edit. Even a consistent gain only warrants another
+test on fresh questions. These are publisher observations. They do not
+change automated grades, a regression check or deployment permissions.
+
+Save the private record as JSON or the wording-free Markdown summary.
+The CLI returns the same record and `data.trialReview.markdown`. Use
+plain UTF-8 JSON with unique keys. Pasted records are limited to 8 KiB.
+Reopen with the same scan, public wording, observations and proposal.
 
 ## Test independent source choice
 
@@ -1540,6 +1697,24 @@ ps_work decision "$EDIT" --change title --control "$PRE" --restored "$POST" \
 ps_work saved-report "$REPORT" --format html --out decision.html
 ps_work saved-report "$REPORT" --format markdown --out decision.md
 ```
+
+**Resource use by run** appears in new decision previews and saved reports.
+Read `data.effort.rows` in `data.roles` order. Each row covers one entire
+run across all methods, including manual questions and unsuccessful work.
+Portal and MCP count sent requests in the workspace log, including setup,
+failed sends marked sent and retries. Model counts written model requests
+recorded for trials. Model requests, tokens and seconds include judging
+when used. Model requests are unavailable for scripted runs. Tokens use the
+recorded budget and can be estimates. Seconds use whole elapsed time.
+Tool calls come from trial records. Shown requires a complete set of
+delivery acknowledgements. Errors can be shown. This cannot establish
+that a model understood the result or independently found a dataset.
+
+Unknown values are JSON null. Keep reports private. Exact measurements
+may distinguish runs. Check comparable coverage, outcomes and sources
+before considering efficiency. A shorter incomplete run can hide lost
+answers. Costs and advice never change the regression gate. Refresh old
+previews before saving. Existing reports remain unchanged.
 
 **Regression check** compares the baseline with the edited run only.
 Read `data.gate.decision` and `data.gate.methods`. Each method must

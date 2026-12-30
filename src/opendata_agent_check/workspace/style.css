@@ -887,3 +887,33 @@ tr:hover td{background:#1b324b}
 .md-sample h3{margin:7px 0 0;font-size:19px}
 .md-sample .cap{color:var(--a);margin-bottom:6px}
 @media(min-width:851px) and (min-height:760px){#md-result:not(:has(button)){position:sticky;top:24px}}
+
+.md-observation{border-bottom:1px solid var(--e);padding:14px 0}
+.md-observation summary{cursor:pointer;font-weight:600}
+.md-observation h4{margin-top:18px}
+#md-observations .scroll{max-width:100%}
+#md-observations .row{flex-wrap:wrap}
+#md-observations select{max-width:100%}
+#md-assessment{container-type:inline-size}
+#md-assessment .md-short{display:none}
+#md-assessment :is(td,th){padding:6px 8px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#md-assessment :is(td,th):first-child{text-align:left}
+#md-assessment tbody tr:nth-child(5){background:#123637;color:var(--a)}
+#md-assessment .note+.row{margin-top:14px}
+@container (max-width:435px){
+  #md-assessment .md-long{display:none}
+  #md-assessment .md-short{display:block}
+  #md-assessment :is(td,th){padding:5px 3px;font-size:12px;height:36px}
+}
+
+.annual-months,.annual-head{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.annual-head{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.annual-months input,.annual-head input{min-width:0;width:100%}
+.annual-total{color:var(--a);font-size:clamp(24px,3vw,36px);font-variant-numeric:tabular-nums;font-weight:650}
+#annual-result[data-state="candidate"]{border-top:3px solid var(--a)}
+#annual-result{overflow-wrap:anywhere}
+@media(max-width:500px){.annual-head{grid-template-columns:minmax(0,1fr)}.annual-months{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#annual-form>label,#annual-form .annual-head,#annual-form .annual-months label{margin-top:12px}
+#annual-result p{margin:10px 0}
+#annual-result details{margin:16px 0}
+#annual-result summary{cursor:pointer}

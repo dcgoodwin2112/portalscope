@@ -24,6 +24,13 @@ class Optimization(unittest.TestCase):
         a = p.recommendation(r)
         self.assertEqual([(x["check"],x["failed"],x["tested"]) for x in a["actions"]],
                          [("access.api-link",0,0),("catalogue.description",1,2)])
+        from opendata_agent_check.workspace import compact
+        checks = compact.summary(dict(r,settings={},publisher=a))["publisher"]["checks"]
+        self.assertEqual(checks, [
+            dict(check="access.api-link", status="fail", scope="check", failed=0, tested=0),
+            dict(check="catalogue.description", status="fail", scope="items", failed=1, tested=2)])
+        v["rows"][4]["omitted"] = 1
+        self.assertEqual(p.scan(r)["actions"][0]["scope"], "items")
         self.assertIn("incomplete",a["message"])
         for word in ("private","secret"):
             self.assertNotIn(word,str(a)+str(p.lines(dict(publisher=a),None)))

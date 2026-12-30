@@ -152,6 +152,10 @@ def scan_diagnostic(row):
     if (row.get("kind") or row.get("imported") or row["state"] != "finished" or not log
             or len(log) >= MAX_LOG or any(r.get("status") is not None for r in log)):
         return None
+    return no_http_response()
+
+
+def no_http_response():
     return dict(code="no-http-response", message="No HTTP response was recorded. Check network permissions, "
                 "the target address, local mapping and certificate trust before retrying. "
                 "Portal readiness could not be assessed.")

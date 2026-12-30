@@ -73,6 +73,7 @@ def check_link(call, scan, expected):
     rows = call("show", scan)["run"]["view"]["rows"]
     finding, = [r for r in rows if r["id"] == "access.api-link"]
     assert finding["status"] == expected
+    return rows
 
 
 def exercise(current, previous, folder, portal, platform):
@@ -169,7 +170,18 @@ def exercise(current, previous, folder, portal, platform):
     # Reuse the actual selection, server and data at every step.
     def check_and_repeat(state):
         scan = call("scan", url, "--local", url, "--baseline", first, "--reuse", "--interval", "0")
-        check_link(call, scan["id"], state)
+        rows = check_link(call, scan["id"], state)
+        if platform == "ckan":
+            description, = [r for r in rows if r["id"] == "api.description"]
+            assert description["status"] == "fail" and description["requests"] == []
+            assert "did not verify" in description["summary"]
+            assert "did not request" in description["items"][0]["detail"]
+        report = call("report", scan["id"], "--baseline", first, "--format", "html")["content"]
+        assert ("CKAN API description check" in report) == (platform == "ckan")
+        assert ("does not verify its destination" in report) == (state == "pass")
+        advice = call("show", scan["id"], "--compact")["run"]["publisher"]["checks"]
+        assert [x for x in advice if x["check"]=="access.api-link"] == (
+            [dict(check="access.api-link",status="fail",scope="check",failed=0,tested=0)] if state=="fail" else [])
         return repeat(call, named, url, "--slot", "1" if state == "pass" else "2")
 
     link = b'<link rel="service-desc" href="/description.json">'
@@ -267,6 +279,35 @@ def exercise(current, previous, folder, portal, platform):
                 print(platform,"publisher draft and shallow search verified offline")
             print(platform,"paired terminology verified offline")
         print(platform, "metadata worksheet verified offline")
+        if call("capabilities").get("annualSummary") == "annual-count/1":
+            # Synthetic operator assertions only. The scan supplies identity, never counts.
+            action = ("summary-plan", targeted["id"])
+            call(*action, "--dataset", handle, "--out", "months.json")
+            path = folder/"months.json"
+            draft = json.loads(path.read_text())
+            draft.update(source="Monthly register", measure="Completed observations", unit="Events",
+                         revision=observed, confirmedOn=observed,
+                         confirmations=dict.fromkeys(draft["confirmations"], True))
+            for n, month in enumerate(draft["rows"]):
+                month.update(revision=observed, count=n)
+            path.write_text(json.dumps(draft))
+            call(*action, path, "--out", "annual-review.json")
+            checked = json.loads((folder/"annual-review.json").read_text())
+            assert checked["proposal"]["row"]["total"] == 66
+            assert checked["decision"] == "gather_evidence"
+            observations = dict(model="Demo", question="Check", method="Local", protocol="A", create="blank")
+            path.write_text(json.dumps(dict(draft, observations=observations)))
+            assert call(*action, path, "--out", "observations.json") == {"written":True}
+            assert json.loads((folder/"observations.json").read_text())["diagnostic"]["missing"] == 9
+            draft["rows"][0]["count"] = None
+            path.write_text(json.dumps(draft))
+            held = call(*action, path)
+            assert held["missing"] == [1] and "proposal" not in held
+            saved = call("report", targeted["id"], "--save", "--format", "html", "--out", "targeted.html")
+            call("saved-report", saved["report_id"], "--format", "html", "--out", "reopened.html")
+            assert (folder/"targeted.html").read_bytes() == (folder/"reopened.html").read_bytes()
+            assert len(portal.hits) == hits
+            print(platform, "annual candidate, missing month, saved copy and offline checks passed")
     print(platform, "upgrade copy" if previous else "fresh", "link fail/pass/fail, stable answers, reports retained")
 
 

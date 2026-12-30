@@ -17,6 +17,17 @@ or filter standalone regression checks by outcome. **Tools** groups specialist s
 evidence review. The [CLI equivalents](src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace)
 use the same workspace.
 
+On a targeted check, use **Review wording** for a
+[description test](src/opendata_agent_check/workspace/guide.md#plan-a-description-test)
+or **Review counts** for an [annual count proposal](src/opendata_agent_check/workspace/guide.md#review-an-annual-count-proposal).
+Both work offline with evidence you supply. The CLI equivalents are
+`workspace metadata-plan` and `workspace summary-plan`. Only publishers
+may choose to apply, deploy or restore changes.
+
+Use the [publisher decision checklist](docs/publisher-handoff.md) for a
+complete handoff, including what can be verified offline and which
+decisions still belong to the publisher.
+
 To repeat a fixed set of questions, open **Evaluations** in Observatory
 or use [named evaluations](src/opendata_agent_check/workspace/guide.md#named-evaluations)
 in the CLI. Review the question selection, portal access and limits,

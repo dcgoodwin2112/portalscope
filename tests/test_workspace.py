@@ -97,6 +97,8 @@ class Live(unittest.TestCase):
             self.assertIn("required authentication", text)
             self.assertLess(text.index("home page now links"), text.index("Evidence appendix"))
             self.assertIn("access.api-link · fail → pass", text)
+            self.assertIn("does not verify its destination", text)
+            self.assertNotIn("CKAN API description check", text)
             for secret in ("127.0.0.1", "sensitive-project", "<script", "http://", "final_url", "00000000-"):
                 self.assertNotIn(secret, text)
         key = self.api.preview(b, a, True)["id"]
@@ -121,6 +123,13 @@ class Live(unittest.TestCase):
         b = self.finish(baseline=a, reuse=True)
         delta = self.api.read(b, a)["delta"]
         self.assertEqual(delta["changes"]["api.sql"]["kind"], "changed")
+        for text in self.api.preview(b, a).values():
+            self.assertIn("No request was recorded for the CKAN API description check. A document may still exist.", text)
+        from opendata_agent_check.workspace import reports
+        recorded = self.api.read(b)["run"]
+        description, = [row for row in recorded["view"]["rows"] if row["id"] == "api.description"]
+        description["requests"] = [1]
+        self.assertNotIn("CKAN API description check", " ".join(reports.summary(recorded)))
         self.assertEqual(len(delta["changes"]["api.sql"]["items"]), 1)
         self.assertEqual(delta["unchanged"], 25)
         from opendata_agent_check.workspace.engine import comparison

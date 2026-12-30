@@ -15,6 +15,7 @@ from .engine import Problem, Workspace, allowed_sites
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/starter.js": ("starter.js", "text/javascript"),
+          "/annual.js": ("annual.js", "text/javascript"),
           "/metadata.js": ("metadata.js", "text/javascript"),
           "/suitability.js": ("suitability.js", "text/javascript"),
           "/evidence.js": ("evidence.js", "text/javascript"),
@@ -75,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError
             operation = payload.pop("action")
-            if importing != (operation in ("previewImport", "checkImport", "stageGrading", "studyPlan", "sourceImpact", "metadataPlan")):
+            if importing != (operation in ("previewImport", "checkImport", "stageGrading", "studyPlan", "sourceImpact", "metadataPlan", "summaryPlan")):
                 raise ValueError
             if operation == "unlock":
                 token = self.server.unlock(payload.get("code"))

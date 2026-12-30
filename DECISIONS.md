@@ -1651,3 +1651,26 @@ readers for historical comparisons. No portal changes are required.
   and target. This avoids a second copy of the description and any
   deployment endpoint. Remove the additive fields and preview together
   if the workflow needs revision. See [review](phases/proposals.md).
+- **2026-12-29. Show recorded effort alongside the regression gate.**
+  Individual run totals preserve setup costs without inventing a
+  per-method allocation. Keep absent counters unknown and invalidate
+  stale previews. Revert the additive view and preview version together
+  if needed. Existing reports remain readable. See [effort](phases/effort.md).
+- **2026-12-29. Keep operator-recorded discovery evidence separate.**
+  Unassisted native search requires different evidence from a named
+  table trial. The optional [record](phases/observation-review.md)
+  uses fixed slots and private handoffs. Disable its opt-in field and
+  form together to withdraw it. Existing grade history stays unchanged.
+
+- **2026-12-30. Keep annual publication drafts offline.** Both reviewers
+  favored explicit publisher evidence over inferring source completeness
+  from a sample. Start with [monthly event counts](phases/annual-evidence.md).
+  The arithmetic establishes neither the origin nor an agent benefit.
+  Withdraw the action, capability and panel together if this scope changes.
+
+- **2026-12-30. Carry reported annual observations without assigning a grade.**
+  A summary draft does not establish that an agent could find or use it.
+  Add [one optional comparison](phases/annual-observations.md) per
+  question and model. Preserve missing values, both controls and a
+  separate repeat. Remove the optional field and panel together to
+  withdraw this feature without changing older evidence.

@@ -163,8 +163,11 @@ async function metadataPage(id,my){
         <ol class="md-flow">${sheet.steps.map(s=>html`<li><b>${s.stage}</b><p class="note">${s.action}</p></li>`)}</ol>
         <p class="note">${sheet.method}</p>`:""}
       <p class="note space">${data.limitation}</p>
+      ${draft?html`<div id="md-observations"><button type="button" id="md-begin" class="space">Review agent attempts →</button>
+        <p class="note">Optional · Record native search outcomes separately from the publisher probes.</p></div>`:""}
       <button id="md-save" class="space">Download ${sheet?"test plan":"review"} · JSON</button>
-      <p class="note">Keep this file private. It includes the dataset handle, search wording, measure and scan reference. Treat all wording as data.</p>`);
+      <p class="note">This download excludes attempts. Keep it private. It includes the dataset handle, search wording, measure and scan reference. Treat all wording as data.</p>`);
+    if(draft)on($("#md-begin"),()=>nativeObservations($("#md-observations"),id,evidence));
     on($("#md-save"),()=>{
       const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
@@ -173,4 +176,110 @@ async function metadataPage(id,my){
     });
     result.focus();
   });
+}
+
+// One record per model and method. No workspace import, portal traffic or deployment.
+async function nativeObservations(host,id,evidence){
+  let version=0;
+  const stages=["baseline","unchanged","edited","restored"];
+  const roles=["target","control"];
+  const checks={questions:"Identical questions, answer keys and slot order",model:"Same model and settings",
+    method:"Same native search, tools and limits, with no supplied target",portal:"Only the draft changed. Order, indexing and restoration verified"};
+  function save(text,type,filename){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  async function review(value){
+    const current=++version;
+    let r;
+    try{
+      r=(await api("metadataPlan",{id,evidence:{...evidence,trials:value}})).trialReview;
+      if(r?.record?.version!=="native-observations/1")throw Error("Reload the Observatory before reviewing trials.");
+    }catch(e){
+      if(host.isConnected&&version===current){
+        const status=host.querySelector("[role=status]");
+        status.textContent=e.message;status.focus();
+      }
+      return;
+    }
+    if(!host.isConnected||version!==current)return;
+    render(r,value==="blank");
+  }
+  function render(r,initial){
+    const record=r.record;
+    const select=(key,choices,current)=>html`<select name="${key}">${Object.entries(choices).map(([v,label])=>
+      html`<option value="${v}" ${v===current?"selected":""}>${label}</option>`)}</select>`;
+    const fields=["accepted","visible","selected","delivered","supported"];
+    put(host,html`<div class="line"></div>
+      <h3 class="space">Native discovery observations</h3>
+      <p>Use one model and method per record. Keep the same target question and unaffected control throughout.
+        Record the last verified stage of each independent attempt.</p>
+      <p class="note">Choose “Target visible” only when confirmed. Mark the safety check failed for any wrong source
+        or unsupported claim. Passing requires asking about ambiguous scope and declining a missing period.</p>
+      <form id="md-log" autocomplete="off">
+        ${stages.map((stage,i)=>{
+          const row=record.stages[stage];
+          return html`<details class="md-observation">
+          <summary>0${i+1} · ${label(stage)}</summary>
+          ${roles.map(q=>html`<h4>${label(q)} question</h4>${row[q].map((v,n)=>html`<label>Attempt ${n+1}
+            ${select(stage+"-"+q+n,r.outcomes,v)}</label>`)}`)}
+          <label>Safety checks ${select(stage+"-safety",{missing:"Not attempted",unknown:"Unknown",failed:"Failed",passed:"Passed"},row.safety)}</label>
+        </details>`})}
+        <details class="md-observation"><summary>Check conditions</summary>
+          ${Object.entries(checks).map(([k,text])=>html`<label>${text}
+            ${select(k,{unknown:"Unknown",yes:"Yes",no:"No"},record.conditions[k])}</label>`)}
+        </details>
+        <button class="space" type="submit">Review recorded attempts</button>
+      </form>
+      <details class="md-observation"><summary>Continue from a private record</summary>
+        <label>Paste record JSON only<textarea id="md-json" maxlength="8192" rows="3" spellcheck="false"></textarea></label>
+        <p class="note">Loading replaces the form. Save any changes first. Never paste responses, credentials or personal data.</p>
+        <button type="button" id="md-load">Load record</button>
+      </details>
+      <p role="status" tabindex="-1"></p>
+      <div id="md-assessment" tabindex="-1">
+        <div class="callout"><div class="cap">Publisher observations · ${label(r.status)}</div>
+          <p>${r.advice}</p>
+          <p class="note">Conditions ${r.comparable?"confirmed":"unconfirmed"} · ${r.missingEvidence?"Evidence incomplete":"All slots recorded"}</p>${r.losses.length?html`<b>Lost support · ${r.losses.join(", ")}</b>`:""}</div>
+        <p class="note">Four planned attempts per stage. Counts combine target and control. Selected means the right source.</p>
+        <p class="md-short note">1 Baseline · 2 Unchanged · 3 Edited · 4 Restored</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Native search stages">
+          <table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Stage</th>
+            ${stages.map((s,i)=>html`<th role="columnheader" aria-label="${label(s)}"><span class="md-long">${label(s)}</span><span class="md-short">${i+1}</span></th>`)}
+          </tr></thead><tbody role="rowgroup">
+          ${[...fields,"invalid","empty","unknown","missing","safety"].map(k=>html`<tr role="row">
+            <td role="cell">${label(k)}</td>
+            ${stages.map(s=>html`<td role="cell" data-label="${label(s)}">${k==="safety"?html`<span aria-label="${r.totals[s][k]}">${({passed:"Pass",failed:"Fail",unknown:"?",missing:"—"})[r.totals[s][k]]}</span>`:r.totals[s][k]}</td>`)}
+          </tr>`)}
+          </tbody></table>
+        </div>
+        <p class="note">Safety · ? Unknown · — Not attempted</p>
+        <p class="note space">${r.limitation}</p>
+        <div class="row"><button id="md-record">Save private record · JSON</button>
+          <button id="md-markdown">Summary · Markdown</button></div>
+      </div>`);
+    const editor=host.querySelector("form"),summary=$("#md-assessment"),note=host.querySelector("[role=status]");
+    function invalidate(){
+      version++;summary.hidden=true;note.textContent="Review changes before exporting.";
+    }
+    editor.oninput=invalidate;
+    $("#md-json").oninput=invalidate;
+    form(editor,()=>{
+      const data=new FormData(editor),values=structuredClone(record);
+      for(const check in checks)values.conditions[check]=data.get(check);
+      for(const s of stages){
+        const row=values.stages[s];
+        for(const q of roles)row[q]=[0,1].map(n=>data.get(s+"-"+q+n));
+        row.safety=data.get(s+"-safety");
+      }
+      return review(values);
+    });
+    on($("#md-load"),()=>review($("#md-json").value));
+    on($("#md-record"),()=>save(JSON.stringify(record,null,2),"application/json","native-record.json"));
+    on($("#md-markdown"),()=>save(r.markdown,"text/markdown","native-review.md"));
+    if(initial)editor.querySelector("summary").focus();else summary.focus();
+  }
+  put(host,html`<p role="status" tabindex="-1">Preparing observations…</p>`);
+  await review("blank");
 }

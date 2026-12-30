@@ -35,6 +35,17 @@ a targeted scan with the publisher’s public search observation. Never
 invent a miss, depth or confirmation. Keep the JSON private. Preserve
 holds. A candidate worksheet grants no permission to edit or run trials.
 
+For a publisher considering an annual event count, check capabilities
+for `annualSummary`. Use `workspace summary-plan SCAN --dataset HANDLE`
+for a template. Review public counts with `workspace summary-plan SCAN FILE`.
+Use the guide’s annual count section. Leave unknown months null. Never
+invent a source, date or confirmation. The scan identifies a dataset.
+The calculation depends on publisher-supplied evidence. Keep the JSON
+private, preserve all holds and leave deployment to the publisher.
+If `annualObservations` is available, the same file can carry a
+reported comparison. Keep all nine slots per question and model.
+Missing and unknown attempts cannot demonstrate improvement.
+
 For a publisher reviewing specific requirements, use
 `workspace suitability RUN --format csv --access api` with the requested
 conditions on a completed workspace scan. No new requests are made.

@@ -107,7 +107,7 @@ class CkanAdapter(Adapter):
             "version": version if isinstance(version, str) and _VERSION.match(version) else None})
 
     def api_description(self) -> Got:
-        return Got("unsupported", detail="CKAN publishes no machine-readable description of its API")
+        return Got("unsupported", detail="The CKAN adapter did not request an API description document.")
 
     # -- catalogue --------------------------------------------------------
 

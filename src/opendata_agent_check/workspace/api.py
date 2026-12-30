@@ -92,7 +92,7 @@ class Actions:
                             repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
                             regression=self.regression, variation=self.variation, intervention=self._web_intervention,
                             decision=self._web_decision, suitability=self.suitability,
-                            metadataPlan=self.metadata_plan,
+                            metadataPlan=self.metadata_plan, summaryPlan=self.summary_plan,
                             performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
@@ -370,12 +370,28 @@ class Actions:
         self.w.reports[key] = record
         return key
 
-    def metadata_plan(self, id, evidence):
-        from .metadata import assess
+    def summary_plan(self, id, dataset=None, file=None):
+        from .annual import assess
         with self.w.lock:
             record = self.w.lookup(id)
             if scan_diagnostic(record):
                 raise Problem("Choose a scan that received portal responses.")
+            return assess(record, dataset=dataset, file=file)
+
+    def metadata_plan(self, id, evidence):
+        from .metadata import assess
+        from . import observations
+        with self.w.lock:
+            record = self.w.lookup(id)
+            if scan_diagnostic(record):
+                raise Problem("Choose a scan that received portal responses.")
+            if isinstance(evidence, dict) and "trials" in evidence:
+                inputs = evidence.copy()
+                trials = inputs.pop("trials")
+                result = assess(record, inputs)
+                summary = observations.assess(result, trials)
+                summary["markdown"] = observations.markdown(summary)
+                return dict(result, trialReview=summary)
             return assess(record, evidence)
 
     def suitability(self, id, requirements=None, dataset=None, persist=False, baseline=None, profile=None):

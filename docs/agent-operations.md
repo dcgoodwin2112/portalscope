@@ -28,6 +28,11 @@ if listed by capabilities. This checks a public phrase offline against a
 targeted scan. Keep the file private. Only use actual publisher observations
 and preserve any hold. A candidate is a proposal for a controlled test.
 
+For an annual count, [review a one-row proposal](../src/opendata_agent_check/workspace/guide.md#review-an-annual-count-proposal)
+using the same targeted scan. Check capabilities for `annualSummary`.
+Keep evidence private. The publisher must confirm completeness, units,
+additivity and the revision. A candidate requires independent reconciliation.
+
 For publisher requirements, run `portalscope workspace suitability RUN --format csv --access api`
 on a completed workspace scan. The [suitability guide](../src/opendata_agent_check/workspace/guide.md#check-dataset-suitability)
 covers scope, interpretation and aggregate reports. To verify a change

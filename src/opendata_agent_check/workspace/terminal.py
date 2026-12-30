@@ -12,7 +12,7 @@ import time
 from .. import __version__
 from . import compact, discovery, experiments, grading, imports, management, studies
 from .api import Actions
-from .engine import ACTIVE, Problem, Workspace, allowed_sites
+from .engine import ACTIVE, Problem, Workspace, allowed_sites, no_http_response
 from .imports import unique, reject_constant
 from ..tasks import questions, shown
 
@@ -73,9 +73,14 @@ def options(argv):
     cmd.description = "Review with --dry-run, then pass --request-id and --approve. Models also require --consent."
     add("retire-evaluation", "id").add_argument("--confirm", required=True)
     from ..publication import FORMATS
+    cmd = add("summary-plan", "id")
+    cmd.description = ("Check annual counts offline. Supply --dataset HANDLE for a blank template "
+                       "or a completed evidence file for private review. See workspace guide.")
+    cmd.add_argument("--dataset")
+    cmd.add_argument("file", nargs="?")
     cmd = add("metadata-plan", "id", "file")
     cmd.description = ("Review a targeted scan offline. Supply public evidence JSON or - for stdin. "
-                       "Compare two terms with optional vocabulary evidence. See workspace guide for fields. Use --out for a private manual worksheet.")
+                       "Compare two terms with optional vocabulary evidence. Add trials for offline observations. See workspace guide for fields. Use --out for a private manual worksheet.")
     cmd = add("suitability", "id")
     cmd.description = "Check selected resources in a finished scan offline. Choose one or more requirements."
     cmd.add_argument("--baseline", help="Earlier scan of the same portal and resource selection.")
@@ -412,6 +417,10 @@ def dispatch(api, a, emit):
         return api.actions["deleteProfile"](id=a.id, confirm=a.confirm)
     if a.op == "save-profile":
         return api.actions["saveProfile"](name=a.name, requirements=a.requirements)
+    if a.op == "summary-plan":
+        if (a.file is None) == (a.dataset is None) or (a.file is None) != (a.data is None):
+            raise Problem("Supply a dataset for a template or a completed evidence file.")
+        return api.summary_plan(a.id, dataset=a.dataset, file=a.data)
     if a.op == "metadata-plan":
         evidence = load(a.data)
         return api.metadata_plan(a.id, evidence)
@@ -445,11 +454,13 @@ def dispatch(api, a, emit):
     if a.op in LAUNCH or a.op in ("plan", "run", "repeat"):
         return launch(api, a, emit)
     if a.op == "capabilities":
-        from . import metadata
+        from . import annual, annual_observations, metadata, observations
         data = api.index()
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
                     procurement=data["procurement"], mcp=data["mcp"],
                     metadataReviews=["description-test/1","vocabulary-test/1"], publisherDraft=metadata.DRAFT,
+                    nativeObservations=observations.FORMAT, annualSummary=annual.FORMAT,
+                    annualObservations=annual_observations.VERSION,
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
@@ -548,6 +559,20 @@ def destination_file(path):
         raise
 
 
+def output_receipt(op, result):
+    """Return only public bookkeeping after the private result has been written."""
+    if op == "regression":
+        return compact.pick(result, "id", "report_id", "decision", "gate")
+    receipt = compact.pick(result, "id", "state", "report_id", "synthetic")
+    if op == "run" and "state" in result and "steps" in result:
+        receipt["steps"] = [compact.pick(step, "op", "id", "state") for step in result["steps"]]
+    # Annual observation reviews also carry a diagnostic, including private rows.
+    if (op in ("scan", "run", "repeat", "watch") and result.get("state") == "blocked"
+            and result.get("diagnostic") == no_http_response()):
+        receipt["diagnostic"] = no_http_response()
+    return receipt
+
+
 def main(argv):
     base = dict(protocol=PROTOCOL, operation="workspace")
     started = []
@@ -559,6 +584,8 @@ def main(argv):
         if data.get("state") == "submitted":
             started.append(data["id"])
         if a.jsonl:
+            if a.out:
+                data = compact.pick(data, "id", "state", "step", "seq", "elapsed", "recorded")
             write("progress", data=data)
 
     def failure(code, message, status=2):
@@ -572,6 +599,8 @@ def main(argv):
             raise Problem("Use --dry-run with a launch command, run, repeat or plan.")
         if a.op in ("plan", "run", "grade", "import", "impact", "metadata-plan"):
             a.data = read_input(a.file)
+        if a.op == "summary-plan":
+            a.data = read_input(a.file) if a.file is not None else None
         with ExitStack() as stack:
             if a.out:
                 destination = stack.enter_context(destination_file(a.out))
@@ -587,12 +616,7 @@ def main(argv):
                 if content is None:
                     content = json.dumps(result.get("plan", result), indent=2, allow_nan=False)+"\n"
                 destination.write(content)
-                if a.op == "regression":
-                    result = compact.pick(result, "id", "report_id", "decision", "gate")
-                else:
-                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic", "synthetic") and
-                              (k != "steps" or a.op == "run")}
-                result["written"] = True
+                result = dict(output_receipt(a.op, result), written=True)
         ok = result.get("state") not in ("failed", "interrupted", "stopped", "invalid", "blocked") or (
             a.op == "stop" and result.get("state") == "stopped")
         if a.op == "regression" and a.gate:

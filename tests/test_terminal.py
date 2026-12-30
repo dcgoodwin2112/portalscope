@@ -175,6 +175,63 @@ class Terminal(unittest.TestCase):
         self.call(*args,"--profile",key,code=2)
         self.assertIn("Dataset suitability",self.call("saved-report",reports[1])["content"])
 
+    def test_annual_summary(self):
+        for platform in ("dkan", "ckan"):
+            self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
+            handle = fixtures.DATASETS[0]["id" if platform == "dkan" else "name"]
+            rid = self.call("scan", self.url, "--dataset", handle, "--interval", 0, "--budget", 100)["id"]
+            count = self.portal.count()
+            command = ("summary-plan", rid)
+            self.assertEqual(self.call("capabilities")["annualSummary"], "annual-count/1")
+            template = self.call(*command, "--dataset", handle)
+            self.call(*command, code=2)
+            self.call(*command, "--dataset", "missing", code=2)
+            file = self.folder/"annual.json"
+            template.update(source="Public counts", confirmedOn=template["observed"], measure="Repairs", unit="Events", revision=template["observed"])
+            for row in template["rows"]:
+                row.update(count=row["month"]-1, revision=template["observed"])
+            file.write_text(json.dumps(template))
+            self.assertEqual(self.call(*command, file)["status"], "hold")
+            template["confirmations"] = dict.fromkeys(template["confirmations"], True)
+            file.write_text(json.dumps(template))
+            with contextlib.closing(Workspace(self.root)) as w:
+                expected = Actions(w).actions["summaryPlan"](id=rid, file=file.read_text())
+            self.assertEqual(expected["proposal"]["row"]["total"], 66)
+            self.assertEqual(expected["platform"], platform)
+            self.assertEqual(self.call(*command, file), expected)
+            out = self.folder/(platform+"-annual.json")
+            self.call(*command, file, "--out", out)
+            self.assertEqual(json.loads(out.read_text()), expected)
+            self.assertEqual(self.call("capabilities")["annualObservations"], "annual-observations/1")
+            template["observations"] = dict(question="Q1", model="ModelA", method="Search",
+                                             protocol="PlanA", create="blank")
+            file.write_text(json.dumps(template))
+            checked = self.call(*command, file)
+            self.assertEqual(checked["proposal"], expected["proposal"])
+            self.assertEqual(checked["diagnostic"]["missing"], 9)
+            from opendata_agent_check.workspace.owner import listen
+            for attached in (False, True):
+                with contextlib.ExitStack() as stack:
+                    if attached:
+                        w = stack.enter_context(contextlib.closing(Workspace(self.root)))
+                        stack.enter_context(listen(Actions(w)))
+                        stack.callback(setattr, self, "flags", self.flags)
+                        self.flags = ["--workspace", str(self.root)]
+                    private = self.folder/f"{platform}-{attached}.json"
+                    stderr = stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+                    args = ("--attach", "--jsonl") if attached else ()
+                    receipt = self.call(*command, file, "--out", private, *args)
+                    self.assertEqual(receipt, dict(written=True))
+                    self.assertEqual(self.progress, [])
+                    self.assertNotIn("ModelA", stderr.getvalue())
+                    self.assertEqual(json.loads(private.read_text()), checked)
+            file.write_text(json.dumps(checked["evidence"]))
+            with contextlib.closing(Workspace(self.root)) as w:
+                self.assertEqual(Actions(w).actions["summaryPlan"](id=rid,file=file.read_text()),checked)
+            self.assertEqual(self.call(*command,file), checked)
+            self.call(*command, out, code=2)
+            self.assertEqual(self.portal.count(), count)
+
     def test_metadata_plan(self):
         for platform in ("dkan", "ckan"):
             self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
@@ -211,6 +268,31 @@ class Terminal(unittest.TestCase):
                 expected = Actions(w).actions["metadataPlan"](id=rid,evidence=pair)
             self.assertEqual(self.call(*args),expected)
             self.assertEqual(expected["finding"],"possible_wording_gap")
+            self.assertNotIn("trialReview",expected)
+            self.assertEqual(self.call("capabilities")["nativeObservations"],"native-observations/1")
+            file.write_text(json.dumps(dict(pair,trials="blank")))
+            observed = self.call(*args)
+            blank = observed.pop("trialReview")
+            self.assertEqual(observed,expected)
+            record = blank["record"]
+            record["stages"]["edited"]["target"]=["empty","supported"]
+            with contextlib.closing(Workspace(self.root)) as w:
+                response = Actions(w).actions["metadataPlan"](id=rid, evidence=dict(pair,trials=record))
+            file.write_text(json.dumps(dict(pair,trials=json.dumps(record))))
+            self.assertEqual(self.call(*args),response)
+            private = self.folder/(platform+"-trials.json")
+            self.assertEqual(self.call(*args,"--out",private,"--jsonl"), dict(written=True))
+            self.assertFalse(self.progress)
+            self.assertEqual(json.loads(private.read_text()), response)
+            review = response["trialReview"]
+            self.assertEqual(review["totals"]["edited"]["supported"],1)
+            self.assertIn("Publisher-recorded",review["markdown"])
+            for private in (rid,handle,record["reference"],"Trioxygen"):
+                self.assertNotIn(private,review["markdown"])
+            file.write_text(json.dumps(dict(pair,trials=record,vocabulary=dict(pair["vocabulary"],depth=3))))
+            self.call(*args,code=2)
+            file.write_text(json.dumps(dict(pair,trials=None)))
+            self.call(*args,code=2)
             self.assertNotIn(item["description"],json.dumps(expected))
             pair["vocabulary"]["query"]="Daily ozone"
             file.write_text(json.dumps(pair))
@@ -988,6 +1070,15 @@ class Terminal(unittest.TestCase):
             self.assertEqual(result["gate"], solo["gate"])
             self.assertEqual(dict(result["gate"], gate=True), before)
             self.assertEqual(result["verdict"], "Regression")
+            counters = result["effort"]["rows"]
+            self.assertEqual(len(counters), 4)
+            self.assertTrue(all(type(r["seconds"]) is int for r in counters))
+            self.assertEqual([r["model"] for r in counters], [2]*4)
+            self.assertTrue(all(r["portal"] > 0 and r["mcp"] == 0 for r in counters))
+            self.assertIn("lost answers", result["effort"]["advice"])
+            lenient = self.call("decision", edited, "--change", "title", "--min-coverage", 100, "--max-losses", 1)
+            self.assertEqual(lenient["gate"]["decision"], "within-limits")
+            self.assertIn("lost answers", lenient["effort"]["advice"])
             self.assertEqual(result["methods"][0]["evidence"], "observed")
             self.assertEqual(result["methods"][0]["runs"][2]["net"], 0)
             self.assertEqual(result["methods"][0]["contrast"]["gap"], 0)
@@ -1001,7 +1092,8 @@ class Terminal(unittest.TestCase):
                 text = self.call("saved-report", snap, "--format", fmt)["content"]
                 for label in ("Regression check · Regression", "1 gained · 1 lost", "Loss limit exceeded",
                               "Maximum losses 0", "All selected runs", "Restored 1", "Dataset title",
-                              "2 of 2 attempts matched", "Changed correctness at least once", "never cancel"):
+                              "2 of 2 attempts matched", "Changed correctness at least once", "never cancel",
+                              "Resource use by run", "Model 2", "Inspect lost answers"):
                     self.assertIn(label, text)
                 for secret in (*repeats, baseline, eid, token, a.url, "Private experiment", "ANSWER:",
                                "local-test", before["fingerprint"][:16], result["fingerprint"][:16]):
@@ -1010,6 +1102,11 @@ class Terminal(unittest.TestCase):
             params = [edited, [pre], [post], "title", 100, 0]
             fingerprint = result["fingerprint"]
             self.assertEqual(web(*params)["fingerprint"], fingerprint)
+            self.assertEqual(web(*params)["effort"], result["effort"])
+            with patch.dict(a.api.w.lookup(pre), requests=[]):
+                self.assertNotEqual(web(*params)["fingerprint"], fingerprint)
+                with self.assertRaisesRegex(Problem, "Preview"):
+                    web(*params, True, fingerprint)
             with self.assertRaisesRegex(Problem, "Preview"):
                 web(*params, True)
             with self.assertRaises(Problem):
@@ -2415,6 +2512,7 @@ class Terminal(unittest.TestCase):
         "starter": {"starter": "starter"},
         "performance": {"performance":"performance"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
+        "annual_summary": {"summaryPlan":"summary-plan"},
         "metadata_plan": {"metadataPlan":"metadata-plan"},
         "suitability": {"suitability":"suitability"},
         "fixed_pages": {"trials": "trials", "read": "show", "preview": "report"},
@@ -2637,6 +2735,37 @@ class Terminal(unittest.TestCase):
         for value in ("7834291.29", "Manual reply", "Approved ledger", "Finance team"):
             self.assertNotIn(value, report + str(data))
 
+    def test_output_receipt(self):
+        from opendata_agent_check.workspace.engine import no_http_response
+        from opendata_agent_check.workspace.terminal import output_receipt
+        fixed = no_http_response()
+        blocked = dict(state="blocked", diagnostic=fixed)
+        for op in ("scan", "run", "repeat", "watch"):
+            self.assertEqual(output_receipt(op, blocked), blocked)
+            for detail in (dict(fixed, rows=["private"]), dict(fixed, message="private"), None):
+                self.assertEqual(output_receipt(op, dict(blocked, diagnostic=detail)), dict(state="blocked"))
+            self.assertEqual(output_receipt(op, dict(blocked, state="finished")), dict(state="finished"))
+        self.assertEqual(output_receipt("summary-plan", blocked), dict(state="blocked"))
+
+    def test_private_study_receipt(self):
+        from opendata_agent_check.workspace.terminal import output_receipt
+        step = dict(op="scan", id="b"*16, state="finished")
+        self.assertEqual(output_receipt("run", dict(state="finished",steps=[dict(step, diagnostic="private")])),
+                         dict(state="finished", steps=[step]))
+        plan = self.plan(dict(op="scan", interval=0))
+        cmd = ("run", plan, "--target", self.url, "--jsonl", "--out")
+        file = self.folder/"preview.json"
+        self.assertEqual(self.call(*cmd, file, "--dry-run"), dict(written=True))
+        self.assertFalse(self.portal.hits)
+        preview = json.loads(file.read_text())
+        self.assertEqual(preview["steps"][0]["url"], self.url+"/")
+        output = self.folder/"launched.json"
+        receipt = self.call(*cmd, output, "--approve", preview["approval"])
+        self.assertEqual(receipt["steps"], json.loads(output.read_text())["steps"])
+        self.assertTrue(self.progress)
+        for row in self.progress:
+            self.assertFalse(set(row["data"]) - {"id", "state", "step", "seq", "elapsed", "recorded"})
+
     def test_blocked(self):
         from unittest.mock import patch
         from opendata_agent_check.workspace.engine import scan_diagnostic
@@ -2647,6 +2776,7 @@ class Terminal(unittest.TestCase):
             dest = self.folder/"out"
             saved = self.call("scan", self.url, "--interval", 0, "--out", dest, code=1)
             self.assertEqual(saved["state"], "blocked")
+            self.assertEqual(saved["diagnostic"], result["diagnostic"])
             self.assertEqual(json.loads(dest.read_text())["diagnostic"]["code"], "no-http-response")
         self.assertEqual(len(result["steps"]), 1)
         self.assertEqual(result["state"], "blocked")

@@ -51,7 +51,7 @@ function showSession(open){
   }
 }
 async function api(action,params={}){
-  const endpoint=["previewImport","checkImport","stageGrading","studyPlan","sourceImpact","metadataPlan"].includes(action)?"/api/import":"/api";
+  const endpoint=["previewImport","checkImport","stageGrading","studyPlan","sourceImpact","metadataPlan","summaryPlan"].includes(action)?"/api/import":"/api";
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
     body:JSON.stringify({action,...params}),cache:"no-store",credentials:"omit",redirect:"error"});
   if(res.status===401){showSession(false); throw Error("Session expired. Use the latest code in your terminal to reconnect.")}
@@ -104,6 +104,7 @@ async function route(){
     if(path==="performance"){await performancePage(id,my,base);return}
     if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
     if(path==="starter"){await starterPage(id,my);return}
+    if(path==="annual"){await annualPage(id,my);return}
     if(path==="metadata"){await metadataPage(id,my);return}
     if(path==="suitability"){await suitabilityPage(id,my,base);return}
     if(path==="questions"){questionLibrary();return}
@@ -730,7 +731,10 @@ async function detail(id,baseline,my,failures=false){
             <a class="btn right" id="open-fit" href="#suitability/${id}/${baseline||""}">Check suitability →</a></div>
             ${sel?.targeted?html`<div class="row panel pad space"><div><h3>Search terminology</h3>
               <p>Compare a search with the dataset description and plan one reversible edit.</p></div>
-              <a class="btn right" id="open-metadata" href="#metadata/${id}">Review wording →</a></div>`:""}`);
+              <a class="btn right" id="open-metadata" href="#metadata/${id}">Review wording →</a></div>
+              <div class="row panel pad space"><div><h3>Annual counts</h3>
+              <p>Check public monthly counts and review a one-row summary proposal.</p></div>
+              <a class="btn right" id="open-annual" href="#annual/${id}">Review counts →</a></div>`:""}`);
           if(sel)put($("#selection"),html`<details class="panel pad space selection" ${meta?"open":""}>
             <summary>Choose datasets${sel.targeted?" & review selection":""} · ${amount(sel.handles.length,"handle")}${sel.limited?" · Partial":""}</summary>
             <div class="row sub">

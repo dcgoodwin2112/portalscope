@@ -1,6 +1,6 @@
 """Read-only decision support. The existing pairwise check is the sole gate."""
 
-from . import intervention, regression, studies
+from . import effort, intervention, regression, studies
 from .engine import Problem
 
 
@@ -64,7 +64,8 @@ def assess(w, edited, controls, restored, change, min_coverage, max_losses):
     data.update(title="Decision report", gate=gate, limits=limits, evidence=evidence, caution=caution,
                 verdict=regression.TITLES[gate["decision"]])
     # The complete gate payload includes the two exact limits, even if the verdict stays the same.
-    data["fingerprint"] = studies.digest(["decision/1", data["fingerprint"], gate])
+    data["effort"] = effort.summary(w, data, gate)
+    data["fingerprint"] = studies.digest(["decision/2", data["fingerprint"], gate, data["effort"]])
     return data
 
 
@@ -98,6 +99,8 @@ def lines(result):
         if method["contrast"]["edited_net"] is not None:
             out.append(method["contrast"]["summary"])
         out.extend(intervention.run_lines(result["roles"], method))
+    if "effort" in result:
+        out.extend(effort.lines(result["roles"], result["effort"]))
     return out + ["## How to read the evidence",
                   "Only the baseline and edited run determine the regression check. Gains never cancel losses. "
                   "Unmatched attempts affect coverage. A completed no-answer counts as unsuccessful.",
