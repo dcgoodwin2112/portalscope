@@ -372,14 +372,17 @@ class Actions:
 
     def summary_plan(self, id, dataset=None, file=None):
         from .annual import assess
+        from .diagnosis import attach
         with self.w.lock:
             record = self.w.lookup(id)
             if scan_diagnostic(record):
                 raise Problem("Choose a scan that received portal responses.")
-            return assess(record, dataset=dataset, file=file)
+            result = assess(record, dataset=dataset, file=file)
+            return attach(result) if file is not None else result
 
     def metadata_plan(self, id, evidence):
         from .metadata import assess
+        from .diagnosis import attach
         from . import observations
         with self.w.lock:
             record = self.w.lookup(id)
@@ -391,8 +394,8 @@ class Actions:
                 result = assess(record, inputs)
                 summary = observations.assess(result, trials)
                 summary["markdown"] = observations.markdown(summary)
-                return dict(result, trialReview=summary)
-            return assess(record, evidence)
+                return attach(dict(result, trialReview=summary))
+            return attach(assess(record, evidence))
 
     def suitability(self, id, requirements=None, dataset=None, persist=False, baseline=None, profile=None):
         from . import suitability

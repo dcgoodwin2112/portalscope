@@ -18,7 +18,8 @@ from ..tasks import questions, shown
 
 PROTOCOL = "portalscope/workspace/1"
 LAUNCH = {"find-source": "findSource", "scan": "start", "questions": "generate", "trials": "trials", "discover": "discover", "procurement": "procurement"}
-COMPACT = (*LAUNCH, "evaluations", "evaluate", "rebaseline", "list", "repeat", "run", "watch", "show", "compare")
+REVIEWS = ("metadata-plan", "summary-plan")
+COMPACT = (*REVIEWS, *LAUNCH, "evaluations", "evaluate", "rebaseline", "list", "repeat", "run", "watch", "show", "compare")
 
 
 class Parser(argparse.ArgumentParser):
@@ -44,7 +45,10 @@ def options(argv):
     commands = p.add_subparsers(dest="op", required=True)
     def add(name, *args):
         command = commands.add_parser(name, allow_abbrev=False)
-        if name in COMPACT:
+        if name in REVIEWS:
+            command.add_argument("--brief", action="store_true", help="Export the offline HTML decision with --out.")
+            command.epilog = "Use --compact for just the decision. Both options require completed evidence."
+        elif name in COMPACT:
             command.epilog = "Use --compact for counts and IDs. Approval previews require full output."
         for arg in args:
             command.add_argument(arg)
@@ -235,8 +239,13 @@ def options(argv):
             raise Problem("Use --profile without inline requirements.")
     if parsed.op == "capabilities":
         parsed.operations = sorted(commands.choices)
+    if parsed.op in REVIEWS:
+        if parsed.brief and (shared.compact or not shared.out):
+            raise Problem("Use --brief with --out and without --compact.")
+        if (parsed.brief or shared.compact) and parsed.file is None:
+            raise Problem("Supply completed evidence for a decision.")
     if shared.compact and (shared.dry_run or parsed.op not in COMPACT):
-        raise Problem("Use --compact with list, show, compare, watch or a launch without --dry-run.")
+        raise Problem("Use --compact with list, show, compare, watch, metadata-plan, summary-plan or a launch without --dry-run.")
     if shared.detach and (not shared.attach or parsed.op not in (*LAUNCH, "repeat", "run", "evaluate", "rebaseline")):
         raise Problem("Detach requires one attached job.")
     vars(parsed).update(vars(shared))
@@ -370,6 +379,11 @@ def launch(api, a, emit):
 
 
 def execute(api, a, emit):
+    if a.op in REVIEWS and (a.compact or a.brief):
+        diagnosis = dispatch(api, a, emit)["diagnosis"]
+        if a.brief:
+            return dict(content=diagnosis["html"])
+        return dict(diagnosis={k:v for k,v in diagnosis.items() if k not in ("html","reference")})
     if not a.compact:
         return dispatch(api, a, emit)
     def progress(data):
@@ -454,13 +468,13 @@ def dispatch(api, a, emit):
     if a.op in LAUNCH or a.op in ("plan", "run", "repeat"):
         return launch(api, a, emit)
     if a.op == "capabilities":
-        from . import annual, annual_observations, metadata, observations
+        from . import annual, annual_observations, diagnosis, metadata, observations
         data = api.index()
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
                     procurement=data["procurement"], mcp=data["mcp"],
                     metadataReviews=["description-test/1","vocabulary-test/1"], publisherDraft=metadata.DRAFT,
                     nativeObservations=observations.FORMAT, annualSummary=annual.FORMAT,
-                    annualObservations=annual_observations.VERSION,
+                    annualObservations=annual_observations.VERSION, publisherDiagnosis=diagnosis.VERSION,
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],

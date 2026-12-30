@@ -267,6 +267,15 @@ def exercise(current, previous, folder, portal, platform):
             review = call("metadata-plan",targeted["id"],"evidence.json")
             assert review["finding"]=="possible_wording_gap" and len(portal.hits)==hits
             if call("capabilities").get("publisherDraft") == "publisher-draft/1":
+                if call("capabilities").get("publisherDiagnosis") == "publisher-diagnosis/1":
+                    command = ("metadata-plan", targeted["id"], "evidence.json")
+                    check = call(*command, "--compact")["diagnosis"]
+                    assert check["check"] == "controls" and not check["eligible"]
+                    assert "reference" not in check and "html" not in check
+                    call(*command, "--brief", "--out", "decision.html")
+                    page = (folder/"decision.html").read_text()
+                    assert page == review["diagnosis"]["html"] and "trioxygen" not in page.lower()
+                    assert len(portal.hits) == hits
                 draft = review["proposal"]
                 assert draft["deployment"] == "publisher_only" and draft["freshness"] == "unverified"
                 assert draft["target"]["field"] == ("notes" if platform == "ckan" else "description")
@@ -295,6 +304,10 @@ def exercise(current, previous, folder, portal, platform):
             checked = json.loads((folder/"annual-review.json").read_text())
             assert checked["proposal"]["row"]["total"] == 66
             assert checked["decision"] == "gather_evidence"
+            if call("capabilities").get("publisherDiagnosis") == "publisher-diagnosis/1":
+                call(*action, path, "--brief", "--out", "counts.html")
+                assert (folder/"counts.html").read_text() == checked["diagnosis"]["html"]
+                assert not call(*action, path, "--compact")["diagnosis"]["eligible"]
             observations = dict(model="Demo", question="Check", method="Local", protocol="A", create="blank")
             path.write_text(json.dumps(dict(draft, observations=observations)))
             assert call(*action, path, "--out", "observations.json") == {"written":True}

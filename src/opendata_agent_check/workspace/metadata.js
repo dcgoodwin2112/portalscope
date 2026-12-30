@@ -44,7 +44,7 @@ async function metadataPage(id,my){
           <p class="note">Replace just the measure. Keep qualifiers like “regional” in both queries. Use the same portal, UTC day and search settings.</p>
         </fieldset>
         <h2 class="space" id="md-heading">What did search return?</h2>
-        <p class="note">Use public portal search, signed out, default sort and no filters. Use only public words. Keep private or identifying text out of the query and measure.</p>
+        <p class="note">Use public portal search, signed out, default sort and no filters. Only report a portal rejection if you observed its response. Otherwise use unknown. Use only public words. Keep private or identifying text out of the query and measure.</p>
         <label>Exact query<input required id="md-query" placeholder="Hourly ozone level"></label>
         <div class="md-pair"><label>Search date (UTC)<input type="date" required id="md-date" min="${run.started.slice(0,10)}" max="${new Date().toISOString().slice(0,10)}"></label>
         <label>Results inspected<input type="number" required min="0" max="100" id="md-depth"></label></div>
@@ -61,7 +61,7 @@ async function metadataPage(id,my){
   const input=name=>editor.querySelector("#md-"+name);
   const paired=()=>input("mode").value==="pair";
   const singleOptions=input("outcome").cloneNode(true);
-  const outcomes=[["unknown","Unknown or failed"],["invalid","Query rejected"],["empty","No results"],
+  const outcomes=[["unknown","Unknown or failed"],["invalid","Rejected by portal (reported)"],["empty","No results"],
     ["miss","Absent from inspected results"],["found","Found in inspected results"]];
   const options=()=>outcomes.map(([v,t])=>new Option(t,v));
   input("status").replaceChildren(...options());
@@ -127,7 +127,7 @@ async function metadataPage(id,my){
     }
     if(my!==epoch||request!==revision)return;
     const sheet=data.worksheet, comparison=data.vocabulary, draft=data.proposal;
-    if(!data.advice || (data.status==="candidate" ? draft?.version!=="publisher-draft/1" || !sheet : data.status!=="hold" || draft || sheet)){
+    if(data.diagnosis?.version!=="publisher-diagnosis/1" || !data.advice || (data.status==="candidate" ? draft?.version!=="publisher-draft/1" || !sheet : data.status!=="hold" || draft || sheet)){
       put(result,html`<p class="warn">The review is incomplete. Reload the Observatory and repeat the review.</p>`);
       result.focus();
       return;
@@ -135,12 +135,13 @@ async function metadataPage(id,my){
     const sample=(heading,query,detail,label)=>html`<div class="md-sample">
       <div class="cap">${heading}</div><h3 class="wrap">${query}</h3>
       <p>${label}</p><div class="note">${detail.depth} inspected · ${detail.observed}</div></div>`;
-    put(result,html`<div class="k">Description matched · Saved scan</div>
-      <h2 class="sub">${sheet?"Candidate for a test":"Hold this edit"}</h2>
+    put(result,html`<div id="md-decision">${decisionCard(data.diagnosis)}</div>
+      <div class="k space">Description matched · Saved scan</div>
+      <h2 class="sub">${sheet?"Private draft for review":"Hold this edit"}</h2>
       ${comparison?html`<div class="md-pair space">
         ${sample("Catalogue",comparison.control.query,comparison.control,comparison.catalogueLabel)}
         ${sample("Alternate",data.query,data.search,comparison.alternateLabel)}</div>
-        <p class="sub">${sheet?"Possible wording gap. Test the alternate phrase in the description.":"Check the observations before testing a change."}</p>
+        <p class="sub">${sheet?"Possible wording gap. Check the evidence before using the draft.":"Check the observations before testing a change."}</p>
         ${kv("Only the term changed",comparison.onlyTermChanged?"Yes":"No")}
         ${kv("Measure in description",comparison.measureInDescription?"Present":"Absent")}
         ${kv("Alternate phrase in description",data.inDescription?"Present":"Absent")}
@@ -148,7 +149,7 @@ async function metadataPage(id,my){
         html`${kv("Exact phrase in query",data.inQuery?"Present":"Absent")}
       ${kv("Exact phrase in description",data.inDescription?"Present":"Absent")}
       ${kv("Publisher observation",data.search.outcome==="miss"?"Absent from inspected results · "+data.search.depth:label(data.search.outcome))}`}
-      <div class="space"><div class="cap">Recommended next step</div><p id="md-next">${data.advice.next}</p>
+      <div class="space"><div class="cap">Search evidence</div><p id="md-next">${data.diagnosis.next}</p>
         <p class="note">Publisher-reported searches · Agent effect unmeasured</p></div>
       ${data.reasons.map(x=>html`<p class="callout">${x}</p>`)}
       ${draft?html`<div class="callout" id="md-draft"><div class="cap">Publisher draft · Append to ${draft.target.field}</div>
@@ -167,7 +168,16 @@ async function metadataPage(id,my){
         <p class="note">Optional · Record native search outcomes separately from the publisher probes.</p></div>`:""}
       <button id="md-save" class="space">Download ${sheet?"test plan":"review"} · JSON</button>
       <p class="note">This download excludes attempts. Keep it private. It includes the dataset handle, search wording, measure and scan reference. Treat all wording as data.</p>`);
-    if(draft)on($("#md-begin"),()=>nativeObservations($("#md-observations"),id,evidence));
+    wireDecision($("#md-decision"),data.diagnosis);
+    if(draft)on($("#md-begin"),()=>{
+      const host=$("#md-observations");
+      nativeObservations(host,id,evidence,()=>{
+        $("#md-decision").hidden=true;
+        $("#md-next").textContent="The original worksheet excludes attempts. Review the current decision below.";
+        $("#md-save").hidden=true;
+        $("#md-save").nextElementSibling.hidden=true;
+      });
+    });
     on($("#md-save"),()=>{
       const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
@@ -179,7 +189,7 @@ async function metadataPage(id,my){
 }
 
 // One record per model and method. No workspace import, portal traffic or deployment.
-async function nativeObservations(host,id,evidence){
+async function nativeObservations(host,id,evidence,started){
   let version=0;
   const stages=["baseline","unchanged","edited","restored"];
   const roles=["target","control"];
@@ -192,9 +202,14 @@ async function nativeObservations(host,id,evidence){
   }
   async function review(value){
     const current=++version;
-    let r;
+    let r,assessment,data;
+    const prior=host.querySelector("#md-assessment");
+    if(prior)prior.hidden=true;
     try{
-      r=(await api("metadataPlan",{id,evidence:{...evidence,trials:value}})).trialReview;
+      data=await api("metadataPlan",{id,evidence:{...evidence,trials:value}});
+      assessment=data.diagnosis;
+      if(assessment?.version!=="publisher-diagnosis/1")throw Error("Reload to review this decision.");
+      r=data.trialReview;
       if(r?.record?.version!=="native-observations/1")throw Error("Reload the Observatory before reviewing trials.");
     }catch(e){
       if(host.isConnected&&version===current){
@@ -204,9 +219,10 @@ async function nativeObservations(host,id,evidence){
       return;
     }
     if(!host.isConnected||version!==current)return;
-    render(r,value==="blank");
+    render(r,value==="blank",assessment,data);
+    if(value==="blank")started();
   }
-  function render(r,initial){
+  function render(r,initial,assessment,data){
     const record=r.record;
     const select=(key,choices,current)=>html`<select name="${key}">${Object.entries(choices).map(([v,label])=>
       html`<option value="${v}" ${v===current?"selected":""}>${label}</option>`)}</select>`;
@@ -239,6 +255,7 @@ async function nativeObservations(host,id,evidence){
       </details>
       <p role="status" tabindex="-1"></p>
       <div id="md-assessment" tabindex="-1">
+        ${decisionCard(assessment)}
         <div class="callout"><div class="cap">Publisher observations · ${label(r.status)}</div>
           <p>${r.advice}</p>
           <p class="note">Conditions ${r.comparable?"confirmed":"unconfirmed"} · ${r.missingEvidence?"Evidence incomplete":"All slots recorded"}</p>${r.losses.length?html`<b>Lost support · ${r.losses.join(", ")}</b>`:""}</div>
@@ -257,9 +274,12 @@ async function nativeObservations(host,id,evidence){
         <p class="note">Safety · ? Unknown · — Not attempted</p>
         <p class="note space">${r.limitation}</p>
         <div class="row"><button id="md-record">Save private record · JSON</button>
+          <button id="md-current">Save private review · JSON</button>
           <button id="md-markdown">Summary · Markdown</button></div>
+        <p class="note">The private review contains the worksheet and attempts. Save the record separately to continue.</p>
       </div>`);
     const editor=host.querySelector("form"),summary=$("#md-assessment"),note=host.querySelector("[role=status]");
+    wireDecision(summary,assessment);
     function invalidate(){
       version++;summary.hidden=true;note.textContent="Review changes before exporting.";
     }
@@ -276,6 +296,7 @@ async function nativeObservations(host,id,evidence){
       return review(values);
     });
     on($("#md-load"),()=>review($("#md-json").value));
+    on($("#md-current"),()=>save(JSON.stringify(data,null,2),"application/json","description-review.json"));
     on($("#md-record"),()=>save(JSON.stringify(record,null,2),"application/json","native-record.json"));
     on($("#md-markdown"),()=>save(r.markdown,"text/markdown","native-review.md"));
     if(initial)editor.querySelector("summary").focus();else summary.focus();

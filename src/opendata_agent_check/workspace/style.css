@@ -917,3 +917,12 @@ tr:hover td{background:#1b324b}
 #annual-result p{margin:10px 0}
 #annual-result details{margin:16px 0}
 #annual-result summary{cursor:pointer}
+
+.decision-card{border:1px solid currentColor;border-left-width:5px;border-radius:10px;padding:clamp(14px,3vw,24px);margin:12px 0 20px;overflow-wrap:anywhere}
+.decision-card h2{font-size:clamp(1.4rem,3vw,2rem);line-height:1.12;margin:18px 0 10px;letter-spacing:-.03em}
+.decision-card[data-verdict=hold]{border-color:#b86636}
+.decision-card[data-verdict=test],.decision-card[data-verdict=keep]{border-color:#218578}
+.decision-card .row{flex-wrap:wrap;gap:6px}
+.decision-card button{white-space:normal}
+.decision-check{margin:14px 0;padding:14px;background:rgba(50,149,143,.1);border-radius:6px}
+.decision-check p{margin-bottom:0}

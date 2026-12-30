@@ -49,7 +49,7 @@ async function annualPage(id,my){
     try{
       const r=await api("summaryPlan",{id,file});
       if(!live(v))return;
-      if(r?.version!=="annual-count/1"||!r.evidence?.checks||!["hold","candidate"].includes(r.status)||
+      if(r?.diagnosis?.version!=="publisher-diagnosis/1"||r.version!=="annual-count/1"||!r.evidence?.checks||!["hold","candidate"].includes(r.status)||
          (r.status==="candidate")!==Boolean(r.proposal))throw Error("Reload the Observatory before reviewing counts.");
       const p=r.proposal,e=r.evidence,checks=e.checks;
       const audit=r.diagnostic;
@@ -57,7 +57,8 @@ async function annualPage(id,my){
         e.observations?.version!==audit.version||audit.rows?.length!==9||!audit.markdown||!audit.contrasts||!audit.repeat))
         throw Error("Reload the Observatory to inspect annual observations.");
       output.dataset.state=r.status;
-      put(output,html`<div class="k">${origin} · As of ${r.asOf} UTC</div>
+      put(output,html`${decisionCard(r.diagnosis)}
+        <div class="k space">${origin} · As of ${r.asOf} UTC</div>
         <h2>${p?"Review the proposed row":"Draft withheld"}</h2>
         <p class="wrap">${e.dataset} · ${e.source} · ${e.measure} · ${e.year} · Revision ${e.revision}</p>
         ${p?html`<div class="annual-total wrap">${p.row.total.toLocaleString("en-US")} ${e.unit}</div>
@@ -78,6 +79,7 @@ async function annualPage(id,my){
         <p class="note">Private JSON includes the supplied counts. Reopen only the evidence file in either client.</p>
         <div class="row"><button id="annual-save">Save evidence</button>
           <button id="annual-review">Save private review</button></div>`);
+      wireDecision(output,r.diagnosis);
       $("#annual-save").onclick=()=>download("annual-evidence",e);
       $("#annual-review").onclick=()=>download("annual-review",r);
       if(audit)$("#annual-report").onclick=()=>{

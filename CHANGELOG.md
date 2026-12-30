@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* Review a publisher decision in the Observatory or with
+  `workspace metadata-plan` and `workspace summary-plan`. Use `--compact`
+  for the next check or `--brief --out decision.html` for an offline
+  summary. A saved draft can remain on hold.
+
 * Review a search phrase against a targeted scan in the Observatory
   or with `workspace metadata-plan`. Export a private worksheet to test
   one description edit manually. Search observations are publisher supplied.

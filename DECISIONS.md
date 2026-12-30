@@ -1674,3 +1674,12 @@ readers for historical comparisons. No portal changes are required.
   question and model. Preserve missing values, both controls and a
   separate repeat. Remove the optional field and panel together to
   withdraw this feature without changing older evidence.
+
+- **2026-12-30. Assess the latest evidence without rewriting a draft.**
+  In [0.32](phases/discovery-diagnosis.md), a candidate describes a
+  historical opportunity. A separate decision can withhold it when a
+  control fails, evidence is missing or restored results differ. Only
+  matched wording gains with stable controls merit another local test.
+  Keep identifiers and proposal text out of the offline brief. To
+  withdraw this behavior remove the assessment, exports, capability
+  and client panels together. Stored observations require no migration.

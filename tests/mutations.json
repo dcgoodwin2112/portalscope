@@ -52878,5 +52878,203 @@
     ],
     "old": "and row[\"requests\"] == [] for row in rows",
     "new": "for row in rows"
+  },
+  {
+    "id": "diagnosis-local",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_provenance"
+    ],
+    "old": "sent is False",
+    "new": "sent is not True"
+  },
+  {
+    "id": "diagnosis-reject",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_provenance"
+    ],
+    "old": "return rejection(\"publisher_portal\")",
+    "new": "return rejection(\"unknown\")"
+  },
+  {
+    "id": "diagnosis-empty",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_provenance"
+    ],
+    "old": "\"empty\": \"literal\"",
+    "new": "\"empty\": \"depth\""
+  },
+  {
+    "id": "diagnosis-claim",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_provenance"
+    ],
+    "old": "not review[\"confirmed\"]",
+    "new": "False"
+  },
+  {
+    "id": "diagnosis-keep",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_stages"
+    ],
+    "old": "return \"regression\"\n    if stages[\"baseline\"][\"control\"]",
+    "new": "return \"controls\"\n    if stages[\"baseline\"][\"control\"]"
+  },
+  {
+    "id": "diagnosis-hold",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_repeat"
+    ],
+    "old": "if summary[\"status\"] == \"risk\"",
+    "new": "if False"
+  },
+  {
+    "id": "diagnosis-approval",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_repeat"
+    ],
+    "old": "eligible=check == \"paired_test\"",
+    "new": "eligible=True"
+  },
+  {
+    "id": "diagnosis-unmatched",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_control"
+    ],
+    "old": "if not summary[\"comparable\"]:",
+    "new": "if False:"
+  },
+  {
+    "id": "diagnosis-gaps",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_control"
+    ],
+    "old": "if summary[\"missingEvidence\"]:",
+    "new": "if False:"
+  },
+  {
+    "id": "diagnosis-noise",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_control"
+    ],
+    "old": "if summary[\"status\"] == \"variation\":",
+    "new": "if False:"
+  },
+  {
+    "id": "diagnosis-loss",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_annual"
+    ],
+    "old": "if any(c[\"lost\"] for c in audit[\"contrasts\"].values()):",
+    "new": "if False:"
+  },
+  {
+    "id": "diagnosis-wrong",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_annual"
+    ],
+    "old": "if any(row[\"wrong\"] for row in audit[\"rows\"]):",
+    "new": "if False:"
+  },
+  {
+    "id": "diagnosis-portable",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_repeat"
+    ],
+    "old": "{detail}</p></main>",
+    "new": "{detail}{data[\"reference\"]}</p></main>"
+  },
+  {
+    "id": "diagnosis-private",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_metadata_plan"
+    ],
+    "old": "if k not in (\"html\",\"reference\")",
+    "new": "if k != \"html\""
+  },
+  {
+    "id": "diagnosis-brief",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_annual_summary"
+    ],
+    "old": "return dict(content=diagnosis[\"html\"])",
+    "new": "return dict(content=diagnosis[\"next\"])"
+  },
+  {
+    "id": "diagnosis-linked",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_metadata_plan"
+    ],
+    "old": "return attach(dict(result, trialReview=summary))",
+    "new": "return attach(result)"
+  },
+  {
+    "id": "diagnosis-restore",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_control"
+    ],
+    "old": "for stage in (\"unchanged\", \"restored\")",
+    "new": "for stage in (\"unchanged\",)"
+  },
+  {
+    "id": "diagnosis-literal",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_provenance"
+    ],
+    "old": "if control[\"outcome\"] != \"found\" or",
+    "new": "if False or"
+  },
+  {
+    "id": "diagnosis-both",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_annual"
+    ],
+    "old": "all(c[\"gained\"] == 2",
+    "new": "any(c[\"gained\"] == 2"
+  },
+  {
+    "id": "diagnosis-partial",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_annual"
+    ],
+    "old": "all(c[\"gained\"] == 2",
+    "new": "all(c[\"gained\"] > 0"
+  },
+  {
+    "id": "diagnosis-flag",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_repeat"
+    ],
+    "old": "hold=action not in (\"test\", \"keep\")",
+    "new": "hold=False"
+  },
+  {
+    "id": "diagnosis-unsupported-control",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_failed_control"
+    ],
+    "old": "if stages[\"baseline\"][\"control\"] != [\"supported\"]*2:",
+    "new": "if False:"
   }
 ]

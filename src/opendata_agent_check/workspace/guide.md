@@ -6,6 +6,14 @@ and a private workspace directory owned by you (0700). The default is
 `~/.portalscope/runs`. Foreground jobs open the same store and
 wait for completion. No browser, access code or service is required.
 
+**Authorized loopback fixture?** Add `--local ORIGIN` even for the
+first scan preview. A launcher can restrict traffic without registering
+this grant. Repeat the grant on each foreground portal command. For
+example, with an authorized SITE of `http://127.0.0.1:8765` use
+`portalscope workspace scan "$SITE" --local http://127.0.0.1:8765 --dry-run`.
+Use the actual approved scheme, host and port without a path. Keep
+the same workspace. Do not add a local grant to bypass a refusal.
+
 ## Try a publisher change offline
 
 From an installation that includes `starter`, run the following commands
@@ -164,6 +172,55 @@ a fresh request ID. Avoid inferring a portal defect from this attempt.
 `watch` returns the same blocked status. `show` and `report` still work.
 A refusal with an HTTP status, partial findings, or an imported check
 without a request log cannot establish this failure.
+
+## Should the publisher change the portal?
+
+Check for `publisherDiagnosis` in `workspace capabilities`. Start with
+the business question and review the requested population, period,
+measure and revision. Use **Target specific datasets** below to select
+a dataset from the saved inventory. A scan alone cannot establish how
+a search or agent performed. If a needed observation is unavailable,
+say what is missing. Do not invent a query, control or confirmation.
+
+For terminology use `metadata-plan SCAN FILE`. It requires a search
+evidence file. Only `summary-plan` takes `--dataset` to generate a
+blank annual worksheet. Start a calculation with `build SET ANCHOR`
+to see supported operations by field. Supply both `--template` and
+`--wording` when choosing a calculation.
+
+Both `metadata-plan` and `summary-plan` include `diagnosis` with a
+completed input. Use the original input, never the output review.
+For example, after preparing evidence with the steps below, run
+
+```sh
+portalscope workspace metadata-plan "$SCAN" evidence.json --compact
+portalscope workspace metadata-plan "$SCAN" evidence.json --brief --out decision.html
+portalscope workspace summary-plan "$SCAN" months.json --brief --out annual.html
+```
+
+Use `--compact` alone for the action, observed stage, evidence source,
+code, owner, limits and next check. Use `--brief --out` for a new
+standalone HTML file without private text, identifiers or references.
+The counts concern attempts. Keep the brief private and review before
+sharing. A full review contains the exact proposal when available.
+The private diagnosis reference binds the reviewed inputs and output,
+without verifying the source or its freshness. Use the same original
+worksheet and any separate record to continue in the Observatory.
+Download the decision again after changes.
+
+Follow `diagnosis.action` for the next task. When `diagnosis.hold` is true,
+withhold changes during that investigation. A draft can still
+be present on hold. Preserve it as history. `eligible` allows only the
+recommendation to repeat a controlled local test. No outcome permits
+deployment. A failed safety check or lost support takes precedence over
+gains. An empty list cannot establish a zero answer. For a rejection,
+distinguish a reported portal response from an unknown failure location.
+Use the paired publisher search code `invalid` only when you observed
+the portal rejecting the search. If you cannot establish that, use
+`unknown`. A native attempt code `invalid` or annual `rejected` has
+no such attribution. Do not label a local validation failure as a
+portal rejection. Historical advice priorities describe the original
+worksheet. Use the current diagnosis for any recommendation.
 
 ## Check dataset suitability
 
@@ -2046,7 +2103,7 @@ the same store. Inspect the existing run before a deliberate new repeat.
 
 - `build SET ANCHOR` lists calculations for a saved question's table.
   Add `--template row-count --wording "How many awards are listed?"`
-  or a calculation such as `sum` with `--column FIELD`.
+  or `--template sum --column FIELD --wording "What was the total?"`.
 - `import SET FILE` previews a local `portalscope/questions/1` document.
   Use `--row 1` repeatedly for selection and add `--verify` for portal
   verification. Use `example --kind import` for a template.

@@ -1244,3 +1244,26 @@ addEventListener("hashchange",event=>{
   route();
 });
 route();
+
+// Both review panels use the same server decision and fixed-language HTML export.
+function decisionCard(d){
+  return html`<section class="decision-card" data-verdict="${d.hold?"hold":d.action}" aria-label="Publisher decision">
+    <div class="row space"><div class="cap">Publisher decision</div><span class="tag">${d.responsible}</span></div>
+    <h2>${d.heading}</h2><p>${d.finding}</p>
+    <div class="decision-check"><div class="cap">Next check</div><p>${d.next}</p></div>
+    <p class="note">${d.detail}</p><p class="note">${d.limit}</p>
+    <button type="button" data-brief>Download decision · HTML</button>
+    <details><summary>Private evidence reference</summary>
+      <p class="note wrap">${d.source} · ${d.code}</p><p class="note wrap">${d.reference}</p>
+      <p class="note">For matching this review only. The brief omits identifiers and exact wording.</p>
+    </details></section>`;
+}
+
+function wireDecision(container,d){
+  on(container.querySelector("[data-brief]"),()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([d.html],{type:"text/html;charset=utf-8"}));
+    a.download="publisher-decision.html";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  });
+}

@@ -48,6 +48,29 @@ can fail with no recorded request. Treat document availability as
 unknown. Earlier saved reports retain their wording. Open the finding
 and check the request list before recommending new documentation.
 
+## Decide what to check next
+
+Start with the [current diagnosis](../src/opendata_agent_check/workspace/guide.md#should-the-publisher-change-the-portal)
+in **Review wording** or **Review counts**. The same decision is available
+from the installed CLI using the original evidence file.
+
+```sh
+portalscope workspace metadata-plan "$SCAN" evidence.json --compact
+portalscope workspace metadata-plan "$SCAN" evidence.json --brief --out decision.html
+portalscope workspace summary-plan "$SCAN" months.json --brief --out annual.html
+```
+
+Read the owner, finding and next check together. A failed safety check
+can block a change even if two more answers gained support. Keep the
+original draft as history. Only a positive `diagnosis.eligible` warrants
+a repeat on a disposable copy. Never interpret it as deployment approval.
+An annual comparison can show gains while the monthly data stays in place.
+
+Choose **Download decision · HTML** to take the same summary offline.
+The brief contains fixed descriptions and counts. Review it before sharing.
+Keep the matching private worksheet for exact inputs, references and
+rollback. Recreate the decision after changing the observations.
+
 ## Propose a reversible test
 
 | Finding | Review | First comparison |
