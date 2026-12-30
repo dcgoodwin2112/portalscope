@@ -28811,8 +28811,8 @@
   {
     "id": "workspace-discovery-privacy",
     "file": "src/opendata_agent_check/workspace/discovery.py",
-    "old": "return dict(**job, **{k: score[k] for k in FLAGS}",
-    "new": "return dict(**job, answers=record[\"answers\"], **{k: score[k] for k in FLAGS}",
+    "old": "return dict(**job, **trace, **{k: score[k] for k in FLAGS}",
+    "new": "return dict(**job, **trace, answers=record[\"answers\"], **{k: score[k] for k in FLAGS}",
     "tests": [
       "tests.test_workspace_discovery.Matrix.test_worker"
     ]
@@ -28838,7 +28838,7 @@
   {
     "id": "workspace-discovery-digest",
     "file": "src/opendata_agent_check/workspace/discovery.py",
-    "old": "require(view[\"digest\"] == fingerprint(s, rows))",
+    "old": "require(view[\"digest\"] == fingerprint(s, rows, incomplete))",
     "new": "pass",
     "tests": [
       "tests.test_workspace_discovery.Matrix.test_restore_and_failure"
@@ -53355,5 +53355,770 @@
     ],
     "old": "if a.brief else data",
     "new": "if False else data"
+  },
+  {
+    "id": "search-receipt-identifier",
+    "file": "src/opendata_agent_check/discovery/discovery_api.py",
+    "old": "if params[field] != key",
+    "new": "if False",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-missing",
+    "file": "src/opendata_agent_check/discovery/discovery_api.py",
+    "old": "if not params.get(field):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-limit",
+    "file": "src/opendata_agent_check/discovery/discovery_api.py",
+    "old": "params.get(limit, \"10\"), 100",
+    "new": "params.get(limit, \"10\"), 101",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-zero",
+    "file": "src/opendata_agent_check/discovery/discovery_api.py",
+    "old": "allow(size)",
+    "new": "allow(True)",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-extra",
+    "file": "src/opendata_agent_check/discovery/discovery_api.py",
+    "old": "if set(params) - {field, limit}:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-normalize",
+    "file": "src/opendata_agent_check/discovery/discovery_api.py",
+    "old": "\"name:\"+key if ckan else key",
+    "new": "key",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-type",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "set(ledger) == {\"version\", \"calls\"}",
+    "new": "True",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-schema",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "ledger.get(\"version\") == VERSION",
+    "new": "True",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-check",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "and len(calls) <= 8",
+    "new": "and True",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-closed",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "code in OTHER and",
+    "new": "True and",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-fault",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "ledger[\"unavailable\"] is True",
+    "new": "True",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-partial",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "i == len(calls)-1",
+    "new": "True",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-transport",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "return \"unverified\" if entry[\"status\"] == 200 else \"http\"",
+    "new": "return \"http\"",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-connection",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "if code == \"error\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-uncertain",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "return \"uncertain\"",
+    "new": "return \"policy\"",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-match",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "and code == \"match\"",
+    "new": "and False",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-stop",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "row is None and i",
+    "new": "True and i",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-dispatch",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "\"validation\", \"not_sent\"",
+    "new": "\"validation\", \"response\"",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-unclassified",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "other.append(dict(call=i",
+    "new": "other.extend([]) if True else other.append(dict(call=i",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-recovery",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "self.log.issued[-1] = search_trace.failure(entries, start)",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-cause",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "self.cause or self.denial",
+    "new": "self.denial",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-scope",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "if isinstance(exc, api.SearchDenied):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-validate",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "search_trace.check(r[\"searchTrace\"], r[\"site\"], r)",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-digest",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "payload = [s, rows, incomplete]",
+    "new": "payload = [s, rows]",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-worker",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "incomplete.append(dict(**job, searchTrace=ledger))",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-restore",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "search_trace.check(job[\"searchTrace\"], job[\"site\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_trace"
+    ]
+  },
+  {
+    "id": "search-receipt-review",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "data[\"searchReview\"] = discovery.search_review(record)",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_receipts"
+    ]
+  },
+  {
+    "id": "search-receipt-summary",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "if \"searchReview\" in r:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_receipts"
+    ]
+  },
+  {
+    "id": "search-receipt-export",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "return lines + search_lines(record)",
+    "new": "return lines",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_receipts"
+    ]
+  },
+  {
+    "id": "search-receipt-project",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "if \"searchTrace\" in record else {}",
+    "new": "if False else {}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_receipts"
+    ]
+  },
+  {
+    "id": "search-receipt-empty",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "incomplete.append(dict(job))",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_trace.Trace.test_no_detail"
+    ]
+  },
+  {
+    "id": "search-receipt-stopped",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "error = \"search\"",
+    "new": "error = \"portal\"",
+    "tests": [
+      "tests.test_search_trace.Trace.test_failed_worker"
+    ]
+  },
+  {
+    "id": "search-receipt-nullable",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "counts.update(dict.fromkeys((\"searches\", \"refused\", \"otherRefusals\", \"not_sent\", \"response\", \"unknown\")))",
+    "new": "counts.update(searches=0,not_sent=0)",
+    "tests": [
+      "tests.test_search_trace.Trace.test_no_detail"
+    ]
+  },
+  {
+    "id": "search-receipt-cancel",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "pass  # leave dispatch uncertain",
+    "new": "raise",
+    "tests": [
+      "tests.test_search_trace.Trace.test_stop_survives_bad_log"
+    ]
+  },
+  {
+    "id": "search-delivery-sent",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "if hop.sent is True:",
+    "new": "if True:",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-exact",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "if blocks == [dict(role=\"tool\", tool_call_id=key, content=content)]:",
+    "new": "if blocks:",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-unique",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "if blocks == [dict(",
+    "new": "if blocks[:1] == [dict(",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-ordinal",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "key = f\"c{number}\"",
+    "new": "key = \"c1\"",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-same-turn",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "item[\"state\"] = \"not_written\"",
+    "new": "item[\"state\"] = \"unknown\"",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-first",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "pending, self.pending = self.pending, {}",
+    "new": "pending = self.pending",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-call",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "type(item.get(\"call\")) is int",
+    "new": "True",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-bound",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "item[\"request\"] == turn + 1 <= writes",
+    "new": "item[\"request\"] <= writes",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-response",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "if hop.sent is True:",
+    "new": "if hop.outcome == \"answered\" and hop.sent is True:",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-legacy",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "state=\"not_recorded\"",
+    "new": "state=\"not_written\"",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-summary",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "counts[\"delivery\"], detail = search_delivery.summary(attempts)",
+    "new": "counts[\"delivery\"], detail = None, \"\"",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-report",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "if \"delivery\" in item:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-fault",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "detail = delivery.snapshot",
+    "new": "detail = None # delivery.snapshot",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-cleanup",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "log.channel.pending.clear()",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-partial",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "capture(issued, job[\"site\"], delivery=delivery)",
+    "new": "capture(issued, job[\"site\"])",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-scope",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "Trial totals exclude partial workers.",
+    "new": "Trial totals include partial workers.",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-unconfirmed",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "if count == len(result.data) and turn == self.delivery.writes:",
+    "new": "if turn == self.delivery.writes:",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-unavailable",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "return dict(ledger, delivery=dict(version=search_delivery.VERSION, unavailable=True))",
+    "new": "return ledger",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-denominator",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "len(targets)} tracked",
+    "new": "len(items)} tracked",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-legacy-null",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "counts.update(dict.fromkeys((\"written\", \"notWritten\", \"unknown\", \"matchesTracked\", \"matchesWritten\")))",
+    "new": "counts.update(written=0)",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-delivery-no-attempt",
+    "file": "src/opendata_agent_check/discovery/search_delivery.py",
+    "old": "call not in self.attempted and row",
+    "new": "row",
+    "tests": [
+      "tests.test_search_delivery"
+    ]
+  },
+  {
+    "id": "search-followup-version",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "info.get(\"version\") == VERSION",
+    "new": "True",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-closed",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "set(info) == {\"version\", \"replies\", \"datasetPages\", \"tableWrites\"}",
+    "new": "True",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-platform",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "site == \"dkan\" or not info[\"datasetPages\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-positions",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "type(i) is int and previous",
+    "new": "True and previous",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-binding",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "calls[i-1] == code",
+    "new": "True",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-unique",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "previous < i <= len(calls)",
+    "new": "previous <= i <= len(calls)",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-calltype",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "type(n) is int and 0 <= n",
+    "new": "0 <= n",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-order",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "start == len(owners)",
+    "new": "True",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-batch",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "groups.setdefault(item[\"request\"], []).append(item[\"call\"])",
+    "new": "groups[item[\"request\"]] = [item[\"call\"]]",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-first",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "group[\"actions\"][0][\"kind\"]",
+    "new": "group[\"actions\"][-1][\"kind\"]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-same",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "number <= source[\"start\"]",
+    "new": "True",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-prior",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "site == \"ckan\" and code == \"match\"",
+    "new": "code == \"match\"",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-alias",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "number in dataset_pages",
+    "new": "False",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-partial",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "\"unknown\" if partial else \"no_reply\"",
+    "new": "\"no_reply\"",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-cut",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "if reply.stop == \"length\":",
+    "new": "if False:",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-truncate",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "if kind != \"tools\":",
+    "new": "if kind == \"tools\":",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-legacy",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "first=first or None",
+    "new": "first=first",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-unknown",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "kind = \"unavailable\" if info else \"not_recorded\"",
+    "new": "kind = \"not_recorded\"",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-table",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "or self.issued[-1] == \"table\"",
+    "new": "or False",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-record",
+    "file": "src/opendata_agent_check/discovery/search_trace.py",
+    "old": "delivery.history.snapshot(ledger[\"calls\"], delivery)",
+    "new": "None",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-report",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "lines.extend([group[\"label\"], group[\"explanation\"]])",
+    "new": "pass",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-observer",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "require(not delivery.followup_failed)",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-missing-table",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "and i in delivery.written",
+    "new": "",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-page-failure",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "self.log.channel.delivery.history.dataset_pages.append(len(self.log.issued))",
+    "new": "pass",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-empty",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "if reply.text else \"empty\"",
+    "new": "if True else \"empty\"",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-call-limit",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "require(n > 0)",
+    "new": "require(n < 16)",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-no-reply",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "if partial else \"no_reply\"",
+    "new": "if partial else \"unknown\"",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-context",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "bool(g[\"priorTableWrites\"])",
+    "new": "False",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-context-rows",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "in (\"rows\", \"dataset_rows\")",
+    "new": "== \"dataset_rows\"",
+    "tests": [
+      "tests.test_search_followup"
+    ]
+  },
+  {
+    "id": "search-followup-context-shared",
+    "file": "src/opendata_agent_check/discovery/search_followup.py",
+    "old": "len(g[\"searches\"]) > 1",
+    "new": "len(g[\"searches\"]) > 2",
+    "tests": [
+      "tests.test_search_followup"
+    ]
   }
 ]

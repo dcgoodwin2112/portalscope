@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+* See [what followed each search](phases/search-followup.md) in
+  grant Discovery. The CLI, Observatory and reports group shared
+  results, show the immediate reply and distinguish earlier table
+  lookups from calls proposed together.
+
+* Inspect [search results in model requests](phases/search-delivery.md).
+  Grant Discovery identifies the first completed client write containing
+  each result and distinguishes local stops, uncertainty and missing
+  tracking. The CLI, Observatory and offline reports share the evidence.
+
+* Inspect [Discovery search attempts](phases/search-receipts.md) by
+  call number. Use `workspace show`, the Observatory or a report to
+  distinguish a rejected request from a response and see later recovery.
+  An older trial without detail keeps its unknowns.
+
 * Check whether a dataset stays in the first eight search results for
   two public phrases with `workspace search-check`. Use an authorized
   loopback DKAN or CKAN fixture. Review saved passes in the Observatory

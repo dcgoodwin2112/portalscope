@@ -141,16 +141,33 @@ function dInsight(r){
   if(r.passed)return "Evidence, counts, citation and calculation all verified.";
   if(r.reason==="output-tokens")return "The provider cut the reply short. Its length signal can reflect the response limit or the model’s context window.";
   if(r.reason==="tokens")return "The next request would exceed the total trial token budget.";
-  if(dOutcome(r)==="Timed out")return r.evidence?"The deadline expired after complete evidence reached the model.":"The deadline expired before the agent finished gathering evidence.";
+  if(dOutcome(r)==="Timed out")return r.evidence?"The deadline expired after a client write with complete evidence.":"The deadline expired before the agent finished gathering evidence.";
   if(dOutcome(r)==="Model error")return "The model request failed. Review LM Studio availability and the model identifier.";
-  if(!r.found)return r.refused?"The agent did not reach a table. Refused calls never reached the portal.":"The model did not locate a table.";
-  if(!r.evidence)return "The agent did not receive all required rows or a verified summary.";
-  if(!r.finished)return "Complete evidence arrived, but the model did not finish its answer.";
+  if(!r.found)return r.refused?"The agent did not reach a table. Check individual refusals before considering a catalogue change.":"No table appears in the grading path.";
+  if(!r.evidence)return "The recorded path lacks a full set of required rows or a verified summary.";
+  if(!r.finished)return "The request history includes complete evidence. The answer was unfinished.";
   if(!r.counts)return "The two reported counts were missing or incorrect.";
   if(!r.example)return "The cited example or the claim that no amount repeated could not be verified.";
   return "The proposed calculation or prediction failed verification.";
 }
-function dInspect(r,s,base){
+function dSearchDetail(trial){
+  if(!trial)return "";
+  const state={not_sent:"Not sent",unknown:"Dispatch unknown",response:"Response recorded"};
+  return html`<section class="d-search"><h3>Search requests</h3>
+    <p class="note">${trial.note}</p>
+    ${trial.attempts.map(item=>html`<div class="step" data-dispatch="${item.dispatch}"><b>Call ${item.call} · ${state[item.dispatch]}</b>
+      <p>${item.explanation}</p>
+      ${item.delivery?html`<p class="note" data-write="${item.delivery.state}">${item.delivery.explanation}</p>`:""}</div>`)}
+    ${trial.unclassified.map(item=>html`<p class="note">Other refusal · Call ${item.call} · ${item.explanation}</p>`)}
+    ${trial.followups?.length?html`<h3>What followed the search?</h3>
+      ${trial.followups.map(group=>html`<div class="d-followup"><b>${group.label}</b>
+        <p>${group.explanation}</p>
+        ${group.actions.map(step=>html`<p><strong>${step.label}</strong></p>`)}
+        ${group.context?html`<p class="note">${group.context}</p>`:""}
+      </div>`)}<p class="note">Each request counts once. Sequence cannot prove search use.</p>`:""}
+  </section>`;
+}
+function dInspect(r,s,base,trial){
   if(!r)return html`<p>No trial selected.</p>`;
   const cfg=index.discovery,ref=cfg.references[r.case];
   const steps={root:"API version",spec:"API description",search:"Dataset search",help:"API help",metadata:"Metadata",
@@ -170,12 +187,13 @@ function dInspect(r,s,base){
       <p>${ref.award_count} awards · ${ref.distinct_amounts} distinct non-null amounts</p>
       <p>Count distinct award IDs for FY 2025 in USD. The table has ${ref.copies} copied rows, ${ref.missing} awards without amounts and ${ref.excluded} rows outside scope.</p>
     </details>
-    <div class="line"></div><h3>What reached the model</h3>
+    ${dSearchDetail(trial)}
+    <div class="line"></div><h3>Evidence used for grading</h3>
     ${kv("In-scope rows",r.covered+" / "+ref.rows)}
     ${r.summary?html`<p class="good">Summary covered the full scope.</p>`:""}
     ${r.path.map(step=>html`<div class="step">${step.kind==="page"?step.rows+" rows · offset "+step.offset+(step.filters.length?" · "+step.filters.join(", "):""):steps[step.kind]}</div>`)}
-    ${!r.path.length?html`<p>No verified data delivered.</p>`:""}
-    ${[...new Set(r.refusals)].map(k=>html`<p class="note warn">${reasons[k]} × ${r.refusals.filter(x=>x===k).length}</p>`)}
+    ${!r.path.length?html`<p>No verified data in the grading path.</p>`:""}
+    ${trial?.recorded?"":[...new Set(r.refusals)].map(k=>html`<p class="note warn">${reasons[k]} × ${r.refusals.filter(x=>x===k).length}</p>`)}
     <div class="line"></div><h3>Request history</h3>
     ${kv("Finish",r.reason==="manual-review"?"Submitted":r.reason==="output-tokens"?"Length stop":label(r.reason))}
     ${kv("Answer revision",r.retry?"Submitted":"None")}
@@ -267,6 +285,10 @@ async function discoveryDetail(header,baseline,my){
         ${running.map(x=>html`<div class="d-active"><b>${x.site.toUpperCase()} · ${cfg.cases[x.case]} · ${cfg.arms[x.arm]}</b>
           <span>${!x.turn?"Checking portal and requesting first reply…":"Turn "+x.turn+" · "+
             (x.evidence?"Full evidence":x.found?"Table found · "+x.covered+" rows":"Looking for table")+" · "+x.refused+" refused"}</span></div>`)}`:""}
+      ${r.searchReview?html`<section class="d-search-summary"><b>Search requests · Entire comparison</b>
+        <p>${r.searchReview.note}</p>
+        ${(r.searchReview.trials||[]).filter(x=>x.partial).map(x=>html`<h3>${x.label}</h3>${dSearchDetail(x)}`)}
+      </section>`:""}
       ${r.error?html`<p class="warn sub">${r.error}</p>`:""}`);
     if($("#d-stop"))on($("#d-stop"),async()=>{await api("stop",{id});if(epoch===my)$("#d-stop")?.setAttribute("disabled","")});
     $("#announce").textContent=done+" of "+total+" trials · "+r.state;
@@ -333,7 +355,8 @@ async function discoveryDetail(header,baseline,my){
       on($("#d-prev"),()=>{offset-=perPage;trials()});
       on($("#d-next"),()=>{offset+=perPage;trials()});
     }
-    put($("#d-inspect"),dInspect(current,s,past.get(chosen)));
+    const detail=r.searchReview?.trials?.[(r.view?.rows||[]).findIndex(row=>current&&dKey(row)===dKey(current))];
+    put($("#d-inspect"),dInspect(current,s,past.get(chosen),detail));
   }
   function render(){
     const focused=document.activeElement;

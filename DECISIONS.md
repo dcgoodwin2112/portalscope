@@ -1695,3 +1695,29 @@ readers for historical comparisons. No portal changes are required.
   remove the command, capability and read-only view together. Export
   required briefs before retiring private definitions. Other evaluations
   need no migration.
+
+- **2026-12-30. Explain Discovery at the existing routing boundary.**
+  [0.34](phases/search-receipts.md) records closed codes by issued call
+  and preserves the existing validator, coarse refusal count and grade.
+  Malformed tool envelopes cannot prove intent. Use null counts for
+  missing detail, and distinguish a connection from an HTTP response.
+  Save worker failures separately, outside paired scores. To withdraw,
+  stop emitting new traces and remove the presentation together. Keep
+  the versioned reader so previously saved runs remain accessible.
+
+- **2026-12-30. Count exact search results in completed model writes.**
+  The trial path alone conflates CKAN table events and search matches.
+  Match client-issued call ordinals and rendered tool content in the
+  serialized grant Discovery request. Require a completed write. Keep
+  only states and ordinals in an optional versioned extension. This
+  avoids storing text or treating a response as proof of model use.
+  To reverse, stop emitting the extension and retain its reader for
+  saved trials. Never rewrite historical digests or grades.
+
+- **2026-12-30. Group follow-ups by the first carrying request.**
+  A reply can follow several results and propose several actions.
+  Count it once by platform. Show all recorded actions in order and
+  distinguish earlier table ID writes, simultaneous calls and alternate
+  dataset routes. Preserve missing observations and avoid interpreting
+  prose. To reverse, stop emitting the optional follow-up block and
+  retain its validated reader for historical comparisons.

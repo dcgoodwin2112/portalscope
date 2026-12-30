@@ -9,7 +9,7 @@ import time
 
 from .. import netpolicy
 from ..aggregates import ORIGINS, require, unique
-from ..discovery import run_discovery as study
+from ..discovery import run_discovery as study, search_delivery, search_followup, search_trace
 from ..discovery.grant_benchmark import CASES, generate, summarize
 from ..tasks.commands import REPLY_TOKENS
 from .engine import Problem, Stopped
@@ -24,6 +24,7 @@ FLAGS = ("found", "full", "summary", "evidence", "counts", "example", "calculati
          "first", "retry", "filtered", "paged")
 COUNTS = ("gets", "requests", "tool_calls", "tokens_in", "tokens_out", "estimated", "refused")
 ERRORS = {"portal": "Portal verification failed. Check the local fixture and its certificate.",
+          "search": "A trial stopped during search. Review its partial call history before assigning a cause.",
           "provider": "Local model unavailable. Check the registered identifier and LM Studio server.",
           "storage": "Could not save this comparison. Check workspace storage.",
           "interrupted": "Workspace closed during this run. Only settled trials are included.",
@@ -108,12 +109,13 @@ def project(record, job, parallel):
             step.update(offset=event["offset"], rows=event["rows"], limit=event["limit"],
                         filters=event["filters"])
         trail.append(step)
-    return dict(**job, **{k: score[k] for k in FLAGS}, **{k: record[k] for k in COUNTS},
+    trace = {"searchTrace": record["searchTrace"]} if "searchTrace" in record else {}
+    return dict(**job, **trace, **{k: score[k] for k in FLAGS}, **{k: record[k] for k in COUNTS},
                 covered=score["covered"], seconds=record["seconds"], finished=record["finished"],
                 reason=record["reason"], path=trail, refusals=record["refusals"], parallel=parallel)
 
 
-def trial(w, job, limits, parallel, notify):
+def trial(w, job, limits, parallel, notify, issued, delivery):
     def dial(address, port, seconds):
         if w.cancel.is_set():
             raise Stopped
@@ -123,22 +125,24 @@ def trial(w, job, limits, parallel, notify):
         raise Stopped
     connection = dict(ca_file=w.ca_file, dial=dial, timeout=limits["timeout"])
     record = study.run(job, identifier=job["model"], connection=connection,
-                       until=time.monotonic() + limits.get("trial_seconds", 360), progress=notify, reply_tokens=limits["reply_tokens"])
+                       until=time.monotonic() + limits.get("trial_seconds", 360), progress=notify, issued=issued, delivery=delivery, reply_tokens=limits["reply_tokens"])
     return project(record, job, parallel)
 
 
-def fingerprint(s, rows):
-    return hashlib.sha256(json.dumps([s, rows], sort_keys=True, allow_nan=False).encode()).hexdigest()
+def fingerprint(s, rows, incomplete=()):
+    payload = [s, rows, incomplete] if incomplete else [s, rows]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def snapshot(s, rows, pending):
-    return dict(rows=list(rows), running=list(pending), complete=len(rows) == sum(1 for _ in jobs(s)),
-                digest=fingerprint(s, rows))
+def snapshot(s, rows, pending, incomplete=()):
+    extra = dict(incomplete=list(incomplete)) if incomplete else {}
+    return dict(**extra, rows=list(rows), running=list(pending), complete=len(rows) == sum(1 for _ in jobs(s)),
+                digest=fingerprint(s, rows, incomplete))
 
 
 def work(key, w, s):
     started = time.monotonic()
-    rows, pending = [], []
+    rows, pending, incomplete = [], [], []
     error = ""
     def update(job, turn, found, covered, evidence, refused):
         # Ephemeral counters only. Immutable snapshots keep a concurrent read coherent.
@@ -159,7 +163,7 @@ def work(key, w, s):
             previous = (w.records[key].get("view") or {}).get("running", [])
             current = {identity(j): j for j in previous}
             running = [current.get(identity(j), j) for j in pending]
-            w._publish(dict(w.records[key], state=state, view=snapshot(s, rows, running),
+            w._publish(dict(w.records[key], state=state, view=snapshot(s, rows, running, incomplete),
                             elapsed=int(time.monotonic()-started), error=ERRORS.get(error, "")))
 
     try:
@@ -171,20 +175,32 @@ def work(key, w, s):
                         break
                     pending = queue[offset:offset+s["workers"]]
                     publish("running")
-                    batch = {pool.submit(trial, w, j, s, len(pending), partial(update, j)): j for j in pending}
+                    batch = {}
+                    for j in pending:
+                        issued, delivery = [], search_delivery.Delivery()
+                        future = pool.submit(trial, w, j, s, len(pending), partial(update, j), issued, delivery)
+                        batch[future] = j, issued, delivery
                     for future in as_completed(batch):
-                        pending.remove(batch[future])
+                        job, issued, delivery = batch[future]
+                        pending.remove(job)
                         try:
                             cell = future.result()
                             validate_cell(cell, s["workers"])
                             rows.append(cell)
                             if cell["reason"] in ("auth", "network", "overloaded", "rate-limit", "bad-request"):
                                 error = "provider"
-                        except Stopped:
-                            error = "stopped"
-                        except Exception:
-                            error = "portal"
+                        except Exception as exc:
+                            error = "stopped" if isinstance(exc, Stopped) else "portal"
+                            # A failed worker has no grade. Retain only completed, closed observations.
+                            if issued:
+                                ledger = search_trace.capture(issued, job["site"], delivery=delivery)
+                                incomplete.append(dict(**job, searchTrace=ledger))
+                            else:
+                                incomplete.append(dict(job))
                         publish("running")
+        if error == "portal" and any(job.get("searchTrace", {}).get("calls", [""])[-1] in search_trace.STOPS
+                                     for job in incomplete):
+            error = "search"
     except Exception:
         error = "storage"
     finally:
@@ -196,7 +212,7 @@ def work(key, w, s):
                 publish("stopped" if error == "stopped" else "failed" if error else "finished")
             except Exception:
                 w.records[key] = dict(w.records[key], state="failed", error=ERRORS["storage"],
-                                      seq=w.records[key]["seq"]+1, view=snapshot(s, rows, []))
+                                      seq=w.records[key]["seq"]+1, view=snapshot(s, rows, [], incomplete))
             w.active = None
 
 
@@ -207,6 +223,9 @@ def identity(row):
 def validate_cell(row, workers):
     allowed = {"model", "site", "case", "arm", "reason", "path", "refusals", "parallel", "covered",
                "seconds", "finished", *COUNTS, *FLAGS}
+    if "searchTrace" in row:
+        allowed.add("searchTrace")
+        search_trace.check(row["searchTrace"], row["site"], row, source="path")
     require(set(row) == allowed and all(type(row[k]) is bool for k in (*FLAGS, "finished")))
     require(all(type(row[k]) is int and 0 <= row[k] <= 12*10**9 for k in (*COUNTS, "parallel", "covered")))
     require(type(row["seconds"]) in (float, int) and 0 <= row["seconds"] < 3600)
@@ -238,13 +257,20 @@ def restore(record):
             require(record["state"] == "interrupted")
             view = snapshot(s, [], [])
         rows = view["rows"]
-        require(view["digest"] == fingerprint(s, rows))
+        incomplete = view.get("incomplete", [])
+        require(type(incomplete) is list and len(incomplete) <= s["workers"])
+        require(view["digest"] == fingerprint(s, rows, incomplete))
         planned = {identity(job) for job in jobs(s)}
         for row in rows:
             validate_cell(row, s["workers"])
             planned.remove(identity(row))
         require(record["state"] != "finished" or not planned)
-        record["view"] = snapshot(s, rows, [])
+        for job in incomplete:
+            require(type(job) is dict and set(job) - {"searchTrace"} == {"model", "arm", "case", "site"})
+            planned.remove(identity(job))
+            if "searchTrace" in job:
+                search_trace.check(job["searchTrace"], job["site"])
+        record["view"] = snapshot(s, rows, [], incomplete)
         record.update(events=[], requests=[], activity="", error=ERRORS["interrupted"] if
                       record["state"] == "interrupted" else record.get("error", ""))
         require(record["error"] in ("", *ERRORS.values()))
@@ -318,6 +344,82 @@ def reply_limit(settings):
     return settings.get("reply_tokens", study.DEFAULT_REPLY_TOKENS)
 
 
+def search_review(record):
+    """One explanation for show, report and the read-only Discovery inspector."""
+    view = record.get("view") or {}
+    s = record["settings"]
+    details = []
+    for key in ("rows", "incomplete"):
+        for row in view.get(key, []):
+            model = s["models"].index(row["model"]) + 1
+            label = f'Model {model} · {row["site"].upper()} · {SCENARIOS[row["case"]]} · {ARMS[row["arm"]]}'
+            if key == "incomplete":
+                label += " · Incomplete trial"
+            item = search_trace.describe(row.get("searchTrace"), reason=row.get("reason"))
+            if key == "incomplete" and item["recorded"]:
+                item["note"] += " Partial history may omit the final call."
+            partial = key == "incomplete"
+            followups = search_followup.describe(row.get("searchTrace"), row["site"], partial,
+                                                   search_trace.RESULTS.keys() | search_trace.STOPS.keys())
+            details.append(dict(label=label, site=row["site"], partial=partial, followups=followups, **item))
+    attempts = [a for row in details for a in row["attempts"]]
+    measured = sum(d["recorded"] for d in details)
+    counts = dict(trialsWithDetail=measured, scheduled=sum(1 for _ in jobs(s)),
+                  incomplete=sum(d["partial"] for d in details),
+                  faults=sum("unavailable" in row.get("searchTrace", {}) for key in ("rows", "incomplete")
+                             for row in view.get(key, [])))
+    scope = "Imported evidence" if record.get("imported") else "Recorded evidence"
+    note = f'{scope} · Call detail for {measured} of {counts["scheduled"]} scheduled trials.'
+    if counts["incomplete"]:
+        note += f' Incomplete workers recorded · {counts["incomplete"]}.'
+        note += " Trial totals exclude partial workers. Search detail includes their recorded calls and writes."
+    if counts["faults"]:
+        note += f' Internal detail checks failed · {counts["faults"]}.'
+    if measured:
+        counts.update(searches=len(attempts), refused=sum(a["stage"] == "validation" for a in attempts),
+                      otherRefusals=sum(len(d["unclassified"]) for d in details),
+                      **{k: sum(a["dispatch"] == k for a in attempts) for k in ("not_sent", "response", "unknown")})
+        note += (f' Recognized searches · {counts["searches"]}. Not sent · {counts["not_sent"]} '
+                 f'(validation refusals · {counts["refused"]}). Responses · {counts["response"]}. '
+                 f'Uncertain dispatch · {counts["unknown"]}. Other refused calls excluded · {counts["otherRefusals"]}.')
+    else:
+        counts.update(dict.fromkeys(("searches", "refused", "otherRefusals", "not_sent", "response", "unknown")))
+        note += " Search count and dispatch are unknown."
+    counts["delivery"] = None
+    if measured:
+        counts["delivery"], detail = search_delivery.summary(attempts)
+        note += detail
+        if counts["delivery"]["matches"]:
+            note += " A search match alone does not establish table access."
+    counts["followup"], extra = search_followup.summary(details)
+    if extra:
+        note += " " + extra
+    return dict(version=search_trace.VERSION, counts=counts, note=note, trials=details)
+
+
+def search_lines(record):
+    review = search_review(record)
+    lines = ["## Search requests", review["note"]]
+    for trial in review["trials"]:
+        if trial["attempts"] or trial["unclassified"] or trial["partial"] or (not trial["recorded"] and review["counts"]["trialsWithDetail"]):
+            lines.append(trial["label"])
+            if not trial["recorded"] or trial["partial"]:
+                lines.append(trial["note"])
+            for item in trial["attempts"]:
+                state = item["dispatch"].replace("_", " ")
+                lines.append(f'- Call {item["call"]} · {item["stage"]} · {state} · {item["explanation"]}')
+                if "delivery" in item:
+                    lines[-1] += " " + item["delivery"]["explanation"]
+            for item in trial["unclassified"]:
+                lines.append(f'- Other refusal · Call {item["call"]} · {item["explanation"]}')
+            for group in trial["followups"]:
+                lines.extend([group["label"], group["explanation"]])
+                lines.extend("- " + step["label"] for step in group["actions"])
+                if "context" in group:
+                    lines.append(group["context"])
+    return lines
+
+
 def summary(record, baseline=None, delta=None):
     s = record["settings"]
     rows = (record.get("view") or {}).get("rows", [])
@@ -356,4 +458,4 @@ def summary(record, baseline=None, delta=None):
                 subset = [r for r in group if r["model"] == model and r["site"] == site]
                 if subset:
                     lines.append(line(LABELS.get(model, f"Model {i}")+" · "+site.upper(), subset))
-    return lines
+    return lines + search_lines(record)

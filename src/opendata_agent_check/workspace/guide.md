@@ -2139,6 +2139,96 @@ matched results. `repeat ID --cell N --dry-run` selects one recorded row
 or reply limit on a Discovery repeat. Compare settled and planned counts,
 matched cells, missing evidence, model failures, time and tokens separately.
 
+### Explain a Discovery search
+
+Use the same private workspace. Reading saved evidence needs no portal
+or model access.
+
+```sh
+ps_work show "$RUN" --compact
+ps_work show "$RUN"
+ps_work report "$RUN" --format html --out search-review.html
+```
+
+Read `data.run.searchReview`. Its counts cover the entire comparison.
+The compact run's `recorded` counts trial rows. Under `searchReview.counts`,
+`trialsWithDetail` counts histories with call detail, including partial
+histories. Search and dispatch totals are null when none have detail.
+Otherwise totals apply only to those histories.
+Inspect `trials` in the full output or open **Discovery → Trial details →
+Search requests**. Recorded trials follow row order. Partial trials appear
+last and have no score. Calls are numbered within each trial, including
+non-search tools. Check the first refusal and any later recovery together.
+
+* **Validation** means the client rejected an identifier search before
+  transport. Check the required ID, result limit and extra parameters.
+  Discovery accepts the supplied ID only. It cannot test subject wording.
+* **Transport** distinguishes a confirmed stop from uncertain dispatch.
+  A connection alone cannot confirm that the portal received the search.
+* **Response** means HTTP evidence exists but verification failed.
+  **Projection** says what the benchmark recognized. An unmatched
+  projection alone cannot establish zero results.
+* Check each projection's `delivery`. A **written** result was present
+  in full in a completed client write. Request numbers count model
+  writes from one, including the initial question. One request can
+  carry several results. Repeated history counts once. A provider
+  error can follow a successful write. Receipt and use remain unknown.
+  Check later actions and answer support separately.
+* **Not written** means a local limit stopped the trial before another
+  model request. Check the limit and call order before proposing edits.
+  **Unknown** means no conclusive write evidence. **Unavailable** signals
+  a tracking failure. **Not recorded** includes historical trials.
+  Never infer delivery from grades, table events or request totals alone.
+* `counts.delivery` separates all returned projections from tracked ones.
+  `matchesWritten` uses only `matchesTracked` as its denominator. A null
+  write count means no applicable tracking. Zero confirmed writes can
+  include unconfirmed calls. Trial totals such as `requests` exclude
+  partial workers. Their recorded writes still appear in search detail.
+  A match alone cannot establish table access. The `found` flag uses
+  the grading path, which can exclude a returned search result.
+* Other refusals lack a recognized search route. A missing record,
+  a reply stopped before tool processing or an older trial cannot
+  identify a rejected phrase. Count only issued calls with detail.
+  A failed worker can have no recorded calls. A partial history can
+  omit a failed non-search call. A storage failure
+  or abrupt process exit may leave a trial without a record. Treat
+  imported observations as supplied evidence. Integrity checks cannot
+  authenticate an edited history. Never infer a metadata defect from a
+  local rejection.
+
+### What followed a written search result?
+
+Use full `workspace show RUN` to inspect
+`data.run.searchReview.trials[].followups`. Compare them with the
+grading path in `data.run.view.rows[].path` for recorded trial rows. The
+Observatory and report list the search calls together under the model
+request that first carried them. Read the immediately corresponding
+reply. Compare all recorded choices in order. Calls proposed alongside
+a search precede its result. A later correction cannot replace the first
+reply. If proposed exceeds recorded, check the trial stop. A refusal is
+a local tool decision. A reply without tools could be an answer or a
+decline. Its meaning is unclassified.
+
+* For CKAN a match includes a table ID. Check `priorTableWrites` and
+  `sameBatchTableWrites` for earlier or simultaneous sources of that ID.
+  The latter includes the match itself. For DKAN a match echoes the
+  supplied dataset ID. A row request can use the dataset and index
+  directly. `priorAccess` and `sameBatchAccess` list earlier or concurrent
+  row and summary calls. No action proves reliance on a particular result.
+* Read `counts.followup` by platform. Count each request once, even
+  with multiple results. The `first` breakdown uses tracked requests
+  only. Its `context` counts requests with an earlier confirmed table
+  ID, concurrent access, shared results, multi-call replies or any
+  recorded row request in the reply. These counts can overlap.
+  Missing tracking gives a null breakdown. A partial worker can
+  leave reply status unknown. A model error can leave no usable reply.
+  Older runs stay unmeasured.
+* This test restricts calls to one dataset. It cannot measure which
+  competing dataset an agent preferred. Inspect the grading path
+  separately before concluding that rows were available to answer with.
+
+### Concurrent work
+
 For concurrent work, run `portalscope workspace worker` or
 `portalscope serve --attach-cli` with the store and all approved grants
 on the owner. Keep it running. Clients supply `--workspace` and `--attach`

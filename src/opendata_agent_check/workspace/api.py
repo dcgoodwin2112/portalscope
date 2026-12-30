@@ -47,6 +47,8 @@ def header(record):
 
 def public(record):
     data = header(record) | {k: record.get(k) for k in ("error", "view", "events", "requests", "activity")}
+    if record.get("kind") == "discovery":
+        data["searchReview"] = discovery.search_review(record)
     if record.get("kind") == "source":
         if issue := source_tools.catalogue_issue(record):
             data["catalogueIssue"] = issue

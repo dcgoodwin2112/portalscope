@@ -934,3 +934,12 @@ tr:hover td{background:#1b324b}
 .search-grid>div{border:1px solid #bdcbc9;border-radius:.55rem;padding:.85rem}
 .search-grid p,.search-review details p{margin:.4rem 0}
 .search-grid b{display:inline-block;color:#065f58;background:#e0f1ec;padding:.08rem .4rem;border-radius:.3rem}
+
+.d-search-summary,.d-search{margin:16px 0;padding:14px 16px;border:1px solid var(--e);border-radius:10px;overflow-wrap:anywhere}
+.d-search-summary p,.d-search p{margin:5px 0 0;line-height:1.55;font-size:14px}
+.d-search [data-write]{font-weight:600}
+.d-search [data-write=not_written],.d-search [data-write=unknown],.d-search [data-write=unavailable]{border-left:3px solid #dc973d;padding-left:9px}
+.d-search .d-followup{padding:12px 14px;margin:10px 0;border:1px solid var(--e);border-radius:8px}
+.d-search .d-followup strong{display:block;border-left:3px solid #30ac9a;padding-left:9px}
+.d-search h3{margin:0 0 6px}
+.d-search .step[data-dispatch=not_sent],.d-search .step[data-dispatch=unknown]{border-left-color:#dc973d}

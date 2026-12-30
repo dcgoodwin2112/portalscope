@@ -11,7 +11,7 @@ from opendata_agent_check.tasks.model import CATEGORIES, Call, ProviderError
 from opendata_agent_check.redact import Redactor
 from opendata_agent_check.tasks import fetchtool, providers, questions, shown, solver, trace
 from opendata_agent_check.tasks.budget import Budget
-from . import discovery_api as api
+from . import discovery_api as api, search_delivery, search_trace
 from .grant_benchmark import CASES, generate, grade, summarize
 from .grant_portals import connect, inspect, table
 from .protocol import QUESTION, REVIEW, SYSTEM, Recorder
@@ -136,6 +136,9 @@ class Journey(Recorder):
         super().__init__(redactor)
         self.case = case
         self.refusals = []
+        self.issued = []
+        self.channel = None
+        self.cause = None
         self.denial = "arguments"
         self.progress = None
         self.event = None
@@ -143,14 +146,24 @@ class Journey(Recorder):
     def ran(self, turn, number, call, result, since):
         require(self.event is not None)
         event, self.event = self.event, None
+        if (self.channel is not None and number == len(self.issued)
+                and (self.issued[-1] in search_trace.RESULTS or self.issued[-1] == "table")):
+            self.channel.expect(turn, number, call, result, self.redactor)
         return event
 
     def not_run(self, turn, number, state, words, since=None):
         if state == "refused":
+            self.issued.append(self.cause or self.denial)
+            self.cause = None
             self.refusals.append(self.denial)
             self.denial = "arguments"
 
     def reply(self, turn, reply):
+        if self.channel is not None:
+            try:
+                self.channel.delivery.history.observe(reply, len(self.issued))
+            except Exception:
+                self.channel.delivery.followup_failed = True
         super().reply(turn, reply)
         if self.progress:
             state = coverage(self.case, self.calls)
@@ -190,18 +203,31 @@ class Tools(solver.Tools):
                 return solver.Result(refusal="Discover the table ID through the portal API first.")
             data = summarize(self.rows)
             event = dict(kind="summary")
+            self.log.issued.append("summary")
         elif name == "fetch" and set(arguments) == {"url"}:
             try:
                 request = api.route(self.adapter.platform, self.case, arguments["url"])
-            except api.Unsupported:
+            except api.Unsupported as exc:
+                if isinstance(exc, api.SearchDenied):
+                    self.log.cause = exc.args[0]
                 self.log.denial = api.rejection(self.adapter.platform, self.case, arguments["url"])
                 return solver.Result(refusal=DENIED)
             self.gets += 1
-            data = api.fetch(self.adapter, self.case, request, until)
+            if request.kind == "search":
+                data = self._search(request, until)
+            else:
+                data = api.fetch(self.adapter, self.case, request, until)
+                self.log.issued.append(request.kind)
             event = dict(kind=request.kind)
             if request.kind == "search" and "resources" in data:
                 event = dict(kind="table")
             if request.kind == "page":
+                if self.log.channel is not None and self.adapter.platform == "dkan":
+                    try:
+                        if request.path == api.STORE + api.dataset("dkan", self.case) + "/0":
+                            self.log.channel.delivery.history.dataset_pages.append(len(self.log.issued))
+                    except Exception:
+                        self.log.channel.delivery.followup_failed = True
                 if self.arm == "continuation":
                     data["next"] = next_page(request, data)
                 event.update(offset=data["offset"], limit=data["limit"], rows=len(data["records"]),
@@ -212,6 +238,23 @@ class Tools(solver.Tools):
         require(shown.preview(text, self.log.redactor) == (text, len(text)))
         self.log.event = event
         return solver.Result("Verified portal data.", text)
+
+    def _search(self, request, until):
+        entries = getattr(getattr(self.adapter.fetcher, "log", None), "entries", None)
+        start = len(entries) if isinstance(entries, list) else None
+        self.log.issued.append("uncertain")
+        try:
+            data = api.fetch(self.adapter, self.case, request, until)
+        except Exception:
+            # A missing or unusable log must not mask the original cancellation or error.
+            try:
+                self.log.issued[-1] = search_trace.failure(entries, start)
+            except Exception:
+                pass  # leave dispatch uncertain
+            raise
+        hit = "resources" in data if self.adapter.platform == "ckan" else bool(data.get("matches"))
+        self.log.issued[-1] = "match" if hit else "unmatched"
+        return data
 
     def correction(self):
         if len(self.log.answers) == 1:
@@ -276,7 +319,7 @@ def scores(record):
     return dict(**progress, **result, first=bool(first), retry=len(answers) == 2)
 
 
-def run(job, *, identifier=None, connection=None, until=None, progress=None, reply_tokens=DEFAULT_REPLY_TOKENS):
+def run(job, *, identifier=None, connection=None, until=None, progress=None, reply_tokens=DEFAULT_REPLY_TOKENS, issued=None, delivery=None):
     site, case, arm = job["site"], job["case"], job["arm"]
     start = time.monotonic()
     identifier = identifier or MODELS[job["model"]]
@@ -284,20 +327,29 @@ def run(job, *, identifier=None, connection=None, until=None, progress=None, rep
     tools = Tools(adapter, case, arm, until)
     log = tools.log
     log.progress = progress
-    model = LocalModel(adapter.fetcher.model_channel(), identifier, retries=0)
+    if issued is not None:
+        log.issued = issued
+    delivery = delivery or search_delivery.Delivery()
+    log.channel = search_delivery.Channel(adapter.fetcher.model_channel(), delivery)
+    model = LocalModel(log.channel, identifier, retries=0)
     question = questions.Question("discovery-v1", "grant-v1", "manual", PREFIX + QUESTION,
                                   (("platform", site.upper()), ("dataset_id", api.dataset(site, case))))
     guide = None if arm == "native" else fetchtool.Guidance("adapter", text=GUIDE[site]+FIELDS)
-    trial = solver.solve(model, question, questions.Key("manual", ""), arm, tools,
-                         Budget(TRIAL_TOKENS, until or time.monotonic() + 360),
-                         solver.Limits(max_tokens=reply_tokens), log.redactor,
-                         guidance=guide, trace=log)
+    try:
+        trial = solver.solve(model, question, questions.Key("manual", ""), arm, tools,
+                             Budget(TRIAL_TOKENS, until or time.monotonic() + 360),
+                             solver.Limits(max_tokens=reply_tokens), log.redactor,
+                             guidance=guide, trace=log)
+    finally:
+        log.channel.pending.clear()
+        log.channel = None
     record = dict(**job, identifier=identifier, version=1, events=log.calls, answers=log.answers,
                   reason=trial.reason, outcome=trial.outcome, requests=trial.requests, gets=tools.gets,
                   refused=len(log.refusals), refusals=log.refusals, turns=trial.turns, tool_calls=trial.tool_calls,
                   tokens_in=trial.tokens_in, tokens_out=trial.tokens_out, estimated=trial.tokens_estimated,
                   seconds=round(time.monotonic()-start, 3), finished=trial.reason == "manual-review" and log.submitted)
     record["score"] = scores(record)
+    record["searchTrace"] = search_trace.capture(log.issued, site, record, delivery=delivery)
     return record
 
 
@@ -317,6 +369,8 @@ def validate(r, job, identifier=None):
         clean = trace._ADDRESS.sub("REDACTED", trace.visible(text))
         require(redactor.text(clean, limit=12000) == text)
     require(json.dumps(scores(r), sort_keys=True) == json.dumps(r["score"], sort_keys=True))
+    if "searchTrace" in r:
+        search_trace.check(r["searchTrace"], r["site"], r)
     return r
 
 

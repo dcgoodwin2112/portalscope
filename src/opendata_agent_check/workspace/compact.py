@@ -89,6 +89,8 @@ def summary(r):
         if "recover" in s["timings"] or "combined" in s["timings"]:
             out.update(recovery=payment_live.results(s,rows)["recovery"])
     elif r["kind"] == "discovery":
+        if "searchReview" in r:
+            out["searchReview"] = pick(r["searchReview"], "counts", "note")
         out.update(scheduled=sum(1 for _ in discovery.jobs(s)), recorded=len(rows),
                    **{k: sum(x[k] for x in rows) for k in ("passed", "found", "evidence", "gets", "requests")})
     return out

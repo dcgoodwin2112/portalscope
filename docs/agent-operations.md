@@ -22,6 +22,21 @@ Use `workspace compare A B --models --compact` for matched local trials
 and `workspace report B --baseline A --models --format html --out models.html`
 for a shareable comparison. Leave off `--models` for portal changes.
 
+For a saved grant Discovery run, [check the search attempts](../src/opendata_agent_check/workspace/guide.md#explain-a-discovery-search)
+with `workspace show RUN --compact` and then `workspace show RUN`.
+Look at `data.run.searchReview` before recommending a metadata change.
+A client rejection cannot test catalogue visibility. For each projection
+read `delivery` and compare `matchesWritten` with `matchesTracked` under
+`counts.delivery`. A client write cannot prove receipt or use. A trial
+limit may keep a successful match outside the next model request.
+Partial workers can supply search detail without a trial score or cost total.
+Read `data.run.searchReview.trials[].followups` for the immediate reply
+and all its recorded actions. Compare `counts.followup` by platform.
+Earlier table identifiers and concurrent row requests can explain
+why a later choice alone cannot establish use. Read the
+[follow-up guide](../src/opendata_agent_check/workspace/guide.md#what-followed-a-written-search-result)
+before assigning a cause.
+
 For [a description test](../src/opendata_agent_check/workspace/guide.md#plan-a-description-test)
 use `portalscope workspace metadata-plan SCAN evidence.json --out review.json`
 if listed by capabilities. This checks a public phrase offline against a

@@ -107,6 +107,27 @@ def rejection(site, case, url):
     return "other-route"
 
 
+class SearchDenied(Unsupported):
+    """The URL parsed and identified a search endpoint."""
+
+
+def search_request(params, key, path, ckan):
+    """One validator for the existing identifier-only search contract."""
+    field, limit = ("q", "rows") if ckan else ("fulltext", "page-size")
+    if not params.get(field):
+        raise SearchDenied("missing")
+    if params[field] != key and not (ckan and params[field] == "name:"+key):
+        raise SearchDenied("outside")
+    try:
+        size = number(params.get(limit, "10"), 100)
+        allow(size)
+    except Unsupported:
+        raise SearchDenied("size") from None
+    if set(params) - {field, limit}:
+        raise SearchDenied("extra")
+    return Request("search", path, {field: "name:"+key if ckan else key, limit: size})
+
+
 def route(site, case, url):
     path, params = parameters(url, site)
     key, rid = dataset(site, case), table(site, case)
@@ -117,10 +138,8 @@ def route(site, case, url):
             return Request("root", "/api/3", {})
         if path == CK + "package_show" and params == {"id": key}:
             return Request("table", CK + "package_show", {"id": key})
-        if path == CK + "package_search" and params.pop("q", "") in (key, "name:"+key):
-            size = number(params.pop("rows", "10"), 100)
-            allow(not params and size)
-            return Request("search", CK + "package_search", {"q": "name:"+key, "rows": size})
+        if path == CK + "package_search":
+            return search_request(params, key, path, True)
         if path == CK + "help_show" and set(params) == {"name"}:
             allow(params["name"] in ("package_show", "datastore_search"))
             return Request("help", CK + "help_show", {"name": params["name"]})
@@ -134,10 +153,8 @@ def route(site, case, url):
             return Request("metadata", DK + key, {})
         allow(set(params) == {"show-reference-ids"} and params["show-reference-ids"] in ("", "1", "true"))
         return Request("table", DK + key, {"show-reference-ids": ""})
-    if path == "/api/1/search" and params.pop("fulltext", "") == key:
-        size = number(params.pop("page-size", "10"), 100)
-        allow(not params and size)
-        return Request("search", "/api/1/search", {"fulltext": key, "page-size": size})
+    if path == "/api/1/search":
+        return search_request(params, key, path, False)
     allow(path in (STORE + rid, STORE + key + "/0"))
     args, filters = page_args(site, params)
     return Request("page", STORE + (rid if path == STORE + rid else key + "/0"), args, filters)

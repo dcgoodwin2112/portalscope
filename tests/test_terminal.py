@@ -910,6 +910,97 @@ class Terminal(unittest.TestCase):
             self.assertEqual(step["timings"],["late","continue"])
             self.assertEqual(step["ledgers"],["ash"])
 
+    def test_search_followup(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.discovery import ORIGINS, study
+        from .test_search_followup import run as simulate
+        model = study.MODELS["oss"]
+        self.flags.extend(["--agent-model", model])
+        for origin in ORIGINS.values():
+            self.flags.extend(["--local", origin+"=127.0.0.1"])
+        args = ["discover", "--model", model, "--site", "ckan", "--site", "dkan",
+                "--case", "unique", "--arm", "native", "--workers", 1]
+        original = study.run
+        def scripted(job, **kw):
+            with patch.object(study, "run", original):
+                return simulate(job, ["ss", "rp"], **kw)
+        with patch.object(study, "run", side_effect=scripted):
+            preview = self.call(*args, "--dry-run")
+            key = self.call(*args, "--consent", preview["approval"])["id"]
+        run = self.call("show", key)["run"]
+        self.assertEqual(run["state"], "finished")
+        counts = run["searchReview"]["counts"]
+        for site in ("ckan", "dkan"):
+            info = counts["followup"][site]
+            self.assertEqual((info["requests"], info["tracked"], info["first"]), (1, 1, {"refused": 1}))
+        self.assertEqual(self.call("show", key, "--compact")["run"]["searchReview"]["counts"], counts)
+        report = self.call("report", key, "--format", "html")["content"]
+        self.assertIn("Request 2 · Search calls 1, 2", report)
+        self.assertIn("Call 4 · Requested rows by table ID", report)
+        self.assertIn("supplied dataset ID", report)
+        self.assertIn("shared one write", report)
+        self.assertNotIn("CANARY", report+json.dumps(run))
+        self.assertFalse(self.portal.hits)
+
+    def test_search_delivery(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.discovery import ORIGINS, study
+        from .test_search_delivery import exercise
+        model = study.MODELS["oss"]
+        self.flags.extend(["--agent-model", model])
+        for origin in ORIGINS.values():
+            self.flags.extend(["--local", origin+"=127.0.0.1"])
+        args = ["discover", "--model", model, "--site", "ckan", "--site", "dkan",
+                "--case", "unique", "--arm", "native", "--workers", 1]
+        original = study.run
+        def scripted(job, **kw):
+            with patch.object(study, "run", original):
+                return exercise(job, [[False, True], [True], [False]*4+[True, True]], **kw)
+        with patch.object(study, "run", side_effect=scripted):
+            preview = self.call(*args, "--dry-run")
+            key = self.call(*args, "--consent", preview["approval"])["id"]
+        run = self.call("show", key)["run"]
+        self.assertEqual(run["state"], "finished")
+        counts = run["searchReview"]["counts"]
+        self.assertEqual(counts["delivery"]["notWritten"], 2)
+        self.assertEqual(counts["delivery"]["written"], 4)
+        self.assertEqual(counts["delivery"]["matchesWritten"], 2)
+        self.assertEqual(self.call("show", key, "--compact")["run"]["searchReview"]["counts"], counts)
+        report = self.call("report", key, "--format", "html")["content"]
+        self.assertIn("Client wrote this result in model request 3", report)
+        self.assertIn("Check the tool-call limit", report)
+        self.assertIn("cannot confirm provider receipt or model use", report)
+        self.assertNotIn("PROJECTED", report+json.dumps(run))
+        self.assertFalse(self.portal.hits)
+
+    def test_search_receipts(self):
+        from unittest.mock import patch
+        from opendata_agent_check.workspace.discovery import ORIGINS, study
+        from .test_search_trace import exercise
+        model = study.MODELS["oss"]
+        self.flags.extend(["--agent-model", model])
+        for origin in ORIGINS.values():
+            self.flags.extend(["--local", origin+"=127.0.0.1"])
+        args = ["discover", "--model", model, "--site", "ckan", "--site", "dkan",
+                "--case", "unique", "--arm", "native", "--workers", 1]
+        original = study.run
+        def scripted(job, **kw):
+            with patch.object(study, "run", original):
+                return exercise(job, **kw)
+        with patch.object(study, "run", side_effect=scripted):
+            preview = self.call(*args, "--dry-run")
+            key = self.call(*args, "--consent", preview["approval"])["id"]
+        run = self.call("show", key)["run"]
+        self.assertEqual(run["state"], "finished")
+        counts = run["searchReview"]["counts"]
+        self.assertEqual((counts["trialsWithDetail"], counts["not_sent"], counts["response"]), (2, 8, 2))
+        self.assertEqual(self.call("show", key, "--compact")["run"]["searchReview"]["counts"], counts)
+        report = self.call("report", key, "--format", "html")["content"]
+        self.assertIn("Call 4", report)
+        self.assertIn("unsupported search parameters", report)
+        self.assertNotIn("CANARY", report+json.dumps(run))
+        self.assertFalse(self.portal.hits)
+
     def test_discovery(self):
         from opendata_agent_check.workspace.discovery import ORIGINS, study
         from .test_workspace_discovery import sample
