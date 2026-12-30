@@ -1733,3 +1733,21 @@ readers for historical comparisons. No portal changes are required.
   differences. No publisher effect follows from these scripted controls.
   To reverse, retire the optional writer and review panels, keep validated
   readers for recorded versions and preserve old grade and consent paths.
+
+- **2026-12-30 · Rebuild the publisher candidate on the roadmap merge.**
+  The original commit metadata is unsuitable for this handoff. Preserve
+  the candidate locally and port the screened deltas in dependency order.
+  Retain the adopted workflow, intent and roadmap. See the [1A inventory](phases/consolidation.md#commit-inventory).
+  To withdraw before publication, keep the branch for review and use the
+  public base with a separate workspace. No release version change.
+- **2026-12-30 · Protect the source of a damaged search check.**
+  A failed integrity check hides the link. A damaged scan can lose its
+  selection on reload. Preserve possible sources until recovery. Intact
+  multi-dataset and untargeted scans remain removable. Keep backups
+  private. Replace this conservative block only with a verified linkage
+  mechanism. No new deletion or repair operation.
+- **2026-12-30 · Separate single-measure gains from a paired test.**
+  Two reported gains warrant inspection. Without the paired terminology
+  control, hold the edit and ask for that evidence. Preserve the underlying
+  observations and existing grade. To withdraw this route, default to a
+  hold and keep the worksheet readable. Older saved reports remain snapshots.

@@ -130,3 +130,18 @@ unmet criteria, controls and the person responsible for restoration.
 An unstarted control contributes no measurement. Keep a local hold in
 force if a proposal missed its thresholds, even when a separate
 scripted workflow passed. Only the publisher can authorize a pilot.
+
+## Recover an incomplete workspace
+
+If `search-check list` reports unavailable checks, neither client can
+discard those checks or safely infer which scan they used. The list
+counts them without exposing their contents. Keep the scan, search
+definitions and key together. While links are uncertain, removal is
+blocked for targeted single-dataset scans and for damaged scans whose
+selection was lost, even if originally untargeted or multi-dataset.
+Intact multi-dataset and untargeted scans remain independent.
+
+Preserve the original workspace. Have its owner check file permissions
+or restore a complete private backup separately. Never delete files
+by hand to make the warning disappear. If recovery is impossible, use
+a fresh workspace and keep historical observations separate.

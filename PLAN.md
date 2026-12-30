@@ -4,17 +4,29 @@
 
 ## Current checkpoint
 
-**The owner adopted the roadmap on 30 December 2026. Implementation is paused for review.** Continue by
-direct prompt. No scheduled goal is active. The [roadmap](ROADMAP.md)
-sets the order and [review assignments](REVIEWERS.md) govern the work.
-Internal phase labels are independent of release numbers.
+**Phase 1A is ready for local PR review.** The [consolidation
+record](phases/consolidation.md) maps the candidate to the public
+base and records verification. Further implementation remains paused. Follow the [roadmap](ROADMAP.md) adopted
+on 30 December 2026 and its [review assignments](REVIEWERS.md).
+No scheduled goal is active. Phase labels are independent of releases.
+
+Keep the catalogue wording and monthly source unchanged. Neither
+intervention met its promotion rule. The [staging hold](docs/staging-decision.md)
+stands. A scripted regression can test the diagnosis workflow but cannot
+show a real agent benefit. Only publishers control deployment.
+
+Use the [installed rehearsal](src/opendata_agent_check/workspace/guide.md#rehearse-discovery-offline)
+and [publisher handoff](docs/publisher-handoff.md) on the unreleased build.
+It retains the 0.13.0 version string. Check capabilities before relying
+on new commands. Publication, release and starting 1B remain separate
+decisions. Human acceptance remains open.
 
 ## Active goal
 
 Help a publisher diagnose a failed question, choose a defensible next
 step and detect a regression. The CLI and Observatory share one record.
 The [project intent](INTENT.md) leaves deployment with the publisher.
-Use the following pair only after the owner starts implementation.
+The second assignment remains paused until separately started.
 
 | Work | Driver | First reviewer | First handoff |
 |---|---|---|---|
