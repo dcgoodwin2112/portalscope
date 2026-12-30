@@ -11,7 +11,7 @@ from opendata_agent_check.tasks.model import CATEGORIES, Call, ProviderError
 from opendata_agent_check.redact import Redactor
 from opendata_agent_check.tasks import fetchtool, providers, questions, shown, solver, trace
 from opendata_agent_check.tasks.budget import Budget
-from . import discovery_api as api, search_delivery, search_trace
+from . import discovery_api as api, search_delivery, search_trace, written_evidence
 from .grant_benchmark import CASES, generate, grade, summarize
 from .grant_portals import connect, inspect, table
 from .protocol import QUESTION, REVIEW, SYSTEM, Recorder
@@ -147,7 +147,8 @@ class Journey(Recorder):
         require(self.event is not None)
         event, self.event = self.event, None
         if (self.channel is not None and number == len(self.issued)
-                and (self.issued[-1] in search_trace.RESULTS or self.issued[-1] == "table")):
+                and (self.issued[-1] in search_trace.RESULTS or self.issued[-1] == "table"
+                     or self.issued[-1] in written_evidence.DATA)):
             self.channel.expect(turn, number, call, result, self.redactor)
         return event
 
@@ -325,6 +326,13 @@ def run(job, *, identifier=None, connection=None, until=None, progress=None, rep
     identifier = identifier or MODELS[job["model"]]
     adapter = connect(site, model=True, until=until, **(connection or {}))
     tools = Tools(adapter, case, arm, until)
+    return _solve(job, tools, identifier, start, until, progress, reply_tokens, issued, delivery)
+
+
+def _solve(job, tools, identifier, start, until=None, progress=None, reply_tokens=DEFAULT_REPLY_TOKENS,
+           issued=None, delivery=None):
+    site, case, arm = job["site"], job["case"], job["arm"]
+    adapter = tools.adapter
     log = tools.log
     log.progress = progress
     if issued is not None:
@@ -350,6 +358,7 @@ def run(job, *, identifier=None, connection=None, until=None, progress=None, rep
                   seconds=round(time.monotonic()-start, 3), finished=trial.reason == "manual-review" and log.submitted)
     record["score"] = scores(record)
     record["searchTrace"] = search_trace.capture(log.issued, site, record, delivery=delivery)
+    record["evidenceTrace"] = written_evidence.capture(record, delivery)
     return record
 
 
@@ -371,6 +380,8 @@ def validate(r, job, identifier=None):
     require(json.dumps(scores(r), sort_keys=True) == json.dumps(r["score"], sort_keys=True))
     if "searchTrace" in r:
         search_trace.check(r["searchTrace"], r["site"], r)
+    if "evidenceTrace" in r:
+        written_evidence.check(r["evidenceTrace"], r, "events")
     return r
 
 

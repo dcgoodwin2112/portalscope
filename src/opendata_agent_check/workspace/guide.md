@@ -2139,6 +2139,66 @@ matched results. `repeat ID --cell N --dry-run` selects one recorded row
 or reply limit on a Discovery repeat. Compare settled and planned counts,
 matched cells, missing evidence, model failures, time and tokens separately.
 
+### Trace a grant answer and compare alternatives
+
+Read `data.evidenceDecision` first when present. It highlights one
+comparison, prioritizing losses and unresolved gaps. Check every group
+in `data.run.evidenceReview.baseline` when comparing two runs, or
+`contrasts` for methods within a run. The old `delta.count` only counts
+shared trial keys. Six shared trials can mean zero eligible pairs.
+For a limits exclusion, read the exact settings in `pairs[].differences`
+before repeating a comparison.
+
+* Each group compares the same portal, model, scenario, benchmark
+  contract and limits, including actual parallelism. Scheduled trials
+  missing from either side stay visible. Bounds cover possible net
+  changes after exclusions. Known excluded losses carry a warning.
+  Read `beforeRow` and `afterRow` as one-based trial numbers in their
+  respective runs. Compact output retains lost and excluded pairs.
+* In full output follow `trials` in row order. Under `coverage.steps`,
+  `request` identifies the completed model write. `added` counts new
+  distinct source records in scope. A copied award can have two source
+  records. Repeated, outside-scope, empty and unconfirmed results are
+  separate. A verified summary can supply full evidence by itself.
+  Missing tracking leaves coverage unknown. Writes cannot prove use.
+* Compare `submissions` before and after correction. Check counts, the
+  cited example and the calculation after checking retrieval. Format
+  is independent. Stopped attempts still count. Unsettled workers
+  have no grade. The question supplies the dataset ID.
+* In the Observatory open **Discovery → Model comparison**. Expand an
+  access method or baseline comparison. Use a trial button to inspect
+  the complete timeline. Selecting a trial clears the matrix filters.
+  Report exports cover all trials. Export partial runs individually.
+* Investigate losses first. Resolve missing trials, different budgets
+  and recording gaps before repeating a change. Compare requests,
+  portal reads and tokens including estimates. Elapsed seconds are
+  descriptive. A gain calls for replication. Only the publisher can
+  authorize deployment.
+
+### Rehearse Discovery offline
+
+Use the Python interpreter from the installed environment and a new
+directory. This creates synthetic workspaces with fictional timings
+and token counts. It contacts no portal or model. The optional
+`--check` builds a second copy, compares all saved files and checks
+the expected decisions. Success prints a JSON map of run IDs.
+
+```sh
+python -m opendata_agent_check.discovery.rehearsal --check ./grant-demo
+portalscope workspace list --compact --workspace ./grant-demo
+portalscope workspace show "$SUITE" --workspace ./grant-demo
+portalscope workspace compare "$CONTROL" "$EXTRA" --compact --workspace ./grant-demo
+portalscope workspace report "$SUITE" --format html --out suite.html --workspace ./grant-demo
+portalscope serve --workspace ./grant-demo
+```
+
+Set the uppercase variables from the corresponding lowercase entries
+under one portal. Inspect the suite, then compare control to repeat,
+extra, limits and partial in turn. Expect retain, extra cost, hold for
+limits and hold for a missed trial. The next-link suite deliberately
+loses one pass despite gaining three. These are software controls.
+They say nothing about which intervention a real agent would prefer.
+
 ### Explain a Discovery search
 
 Use the same private workspace. Reading saved evidence needs no portal

@@ -37,6 +37,12 @@ why a later choice alone cannot establish use. Read the
 [follow-up guide](../src/opendata_agent_check/workspace/guide.md#what-followed-a-written-search-result)
 before assigning a cause.
 
+For the grant question, [trace the answer and run the offline controls](../src/opendata_agent_check/workspace/guide.md#trace-a-grant-answer-and-compare-alternatives).
+Start with `data.evidenceDecision` then read every group in
+`data.run.evidenceReview`. A shared trial can be ineligible. Compare
+lost passes and cost before recommending an independent repeat.
+Only the publisher can decide whether to deploy.
+
 For [a description test](../src/opendata_agent_check/workspace/guide.md#plan-a-description-test)
 use `portalscope workspace metadata-plan SCAN evidence.json --out review.json`
 if listed by capabilities. This checks a public phrase offline against a

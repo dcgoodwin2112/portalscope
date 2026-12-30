@@ -1001,6 +1001,30 @@ class Terminal(unittest.TestCase):
         self.assertNotIn("CANARY", report+json.dumps(run))
         self.assertFalse(self.portal.hits)
 
+    def test_evidence_journey(self):
+        from opendata_agent_check.discovery.rehearsal import build
+        for site, ids in build(self.root).items():
+            review = self.call("show", ids["suite"])["run"]["evidenceReview"]
+            self.assertEqual(review["contrasts"][1]["decision"], "loss")
+            compact = self.call("show", ids["suite"], "--compact")["run"]["evidenceReview"]
+            self.assertEqual(compact["contrasts"][1]["pairs"][0]["change"], -1)
+            delta = self.call("compare", ids["control"], ids["extra"], "--compact")
+            g = delta["run"]["evidenceReview"]["baseline"][0]
+            self.assertEqual((g["site"],g["decision"]), (site, "cost"))
+            limits = self.call("compare", ids["control"], ids["limits"], "--compact")
+            self.assertEqual(limits["evidenceDecision"]["measured"], 0)
+            self.assertEqual(limits["evidenceDecision"]["excluded"], 6)
+            self.assertIn("seconds per call 120 → 60",limits["evidenceDecision"]["label"])
+            self.assertEqual(limits["run"]["evidenceReview"]["baseline"][0]["pairs"][0]["differences"],
+                             [dict(setting="callSeconds",before=120,after=60,label="seconds per call 120 → 60")])
+            self.assertIn("Unadjusted", limits["delta"]["basis"])
+            self.assertEqual(limits["run"]["platform"],site)
+            self.assertEqual(limits["run"]["questionCount"],1)
+            text = self.call("report", ids["extra"], "--baseline", ids["control"], "--format","html")["content"]
+            self.assertIn(g["next"], text)
+            self.assertIn("Matched evidence with baseline", text)
+        self.assertFalse(self.portal.hits)
+
     def test_discovery(self):
         from opendata_agent_check.workspace.discovery import ORIGINS, study
         from .test_workspace_discovery import sample
@@ -2721,6 +2745,7 @@ class Terminal(unittest.TestCase):
         "safety": {"index": "list", "studyPlan": "export"},
         "owner": {"stop": "stop"},
         "discovery": {"discover": "discover"},
+        "evidence_journey": {"read":"compare","preview":"report"},
         "revisions": {"build": "build", "draft": "build", "reveal": "build", "saveQuestion": "build",
                       "previewImport": "import", "checkImport": "import", "stageGrading": "grade"},
         "private": {"review": "review", "assess": "review", "checkClaims": "claims",

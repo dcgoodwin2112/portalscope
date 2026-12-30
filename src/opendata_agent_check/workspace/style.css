@@ -935,6 +935,16 @@ tr:hover td{background:#1b324b}
 .search-grid p,.search-review details p{margin:.4rem 0}
 .search-grid b{display:inline-block;color:#065f58;background:#e0f1ec;padding:.08rem .4rem;border-radius:.3rem}
 
+.d-contrast{border-inline-start:3px solid #279f8a;padding:8px 12px;margin:12px 0}
+.d-contrast[data-decision=loss],.d-contrast[data-decision=hold]{border-color:#df9743}
+.d-contrast button.link{margin-inline-start:.6em;text-decoration:underline;text-underline-offset:.2em}
+.d-contrast summary{cursor:pointer;line-height:1.55}
+.d-contrast summary span{display:inline-block;margin-inline-start:12px}
+.d-contrast summary strong{display:block;font-size:14px}
+.d-written{margin:16px 0;padding:16px;border:1px solid var(--e);border-radius:10px;overflow-wrap:anywhere}
+.d-written p{margin:.5rem 0;line-height:1.5}
+.d-write-step{font-size:14px;margin:12px 0}
+.d-write-step progress{display:block;width:100%;height:.6rem;accent-color:#2ea68c;margin-top:6px}
 .d-search-summary,.d-search{margin:16px 0;padding:14px 16px;border:1px solid var(--e);border-radius:10px;overflow-wrap:anywhere}
 .d-search-summary p,.d-search p{margin:5px 0 0;line-height:1.55;font-size:14px}
 .d-search [data-write]{font-weight:600}

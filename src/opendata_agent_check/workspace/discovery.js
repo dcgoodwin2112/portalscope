@@ -167,7 +167,31 @@ function dSearchDetail(trial){
       </div>`)}<p class="note">Each request counts once. Sequence cannot prove search use.</p>`:""}
   </section>`;
 }
-function dInspect(r,s,base,trial){
+function dContrast(groups,title,within=false){
+  if(!groups?.length)return "";
+  return html`<div class="d-contrasts"><h3>${title}</h3>
+    <p class="note">All scheduled fixtures · Open a comparison for costs and exclusions. Bounds include excluded pairs.</p>
+    ${groups.map(g=>html`<details class="d-contrast" data-group="${title} ${g.title}" data-decision="${g.decision}">
+      <summary><b>${g.title}</b><span>${g.measured}/${g.scheduled} measured · ${g.gained} gained · ${g.lost} lost</span>
+        <strong>${g.next}</strong></summary>
+      <p>${g.note}</p>${g.pairs.map(p=>html`<p class="note">${p.label}
+        ${within&&p.beforeRow?html`<button class="link" data-evidence-row="${p.beforeRow}">Before · trial ${p.beforeRow}</button>`:""}
+        ${p.afterRow?html`<button class="link" data-evidence-row="${p.afterRow}">After · trial ${p.afterRow}</button>`:""}</p>`)}
+    </details>`)}
+  </div>`;
+}
+function dWritten(t){
+  if(!t)return "";
+  const c=t.coverage;
+  return html`<section class="d-written"><h3>Written evidence</h3>
+    <p>${t.next}</p>${t.stop?html`<p>Trial stopped · ${t.stop}</p>`:""}
+    ${(c.steps||[]).map(step=>html`<div class="d-write-step"><b>${step.label}</b>
+      <progress aria-label="Rows covered after request ${step.request}" max="${c.needed}" value="${step.covered}"></progress></div>`)}
+    ${c.outsidePath?html`<p>Data results outside the grading path · ${c.outsidePath}</p>`:""}
+    ${t.submissions.map(a=>html`<p class="note">${a.label}</p>`)}
+  </section>`;
+}
+function dInspect(r,s,base,trial,measurement){
   if(!r)return html`<p>No trial selected.</p>`;
   const cfg=index.discovery,ref=cfg.references[r.case];
   const steps={root:"API version",spec:"API description",search:"Dataset search",help:"API help",metadata:"Metadata",
@@ -187,6 +211,7 @@ function dInspect(r,s,base,trial){
       <p>${ref.award_count} awards · ${ref.distinct_amounts} distinct non-null amounts</p>
       <p>Count distinct award IDs for FY 2025 in USD. The table has ${ref.copies} copied rows, ${ref.missing} awards without amounts and ${ref.excluded} rows outside scope.</p>
     </details>
+    ${dWritten(measurement)}
     ${dSearchDetail(trial)}
     <div class="line"></div><h3>Evidence used for grading</h3>
     ${kv("In-scope rows",r.covered+" / "+ref.rows)}
@@ -212,6 +237,7 @@ async function discoveryDetail(header,baseline,my){
   const read=await api("read",{id,baseline});
   if(my!==epoch)return;
   r=read.run;previous=read.before;
+  let firstCheck=read.evidenceDecision;
   const linked=read.delta?.linkBaseline;
   const past=new Map((previous?.view?.rows||[]).filter(x=>!linked||x.arm==="guided")
     .map(x=>[dKey(linked?{...x,arm:"continuation"}:x),x]));
@@ -224,12 +250,14 @@ async function discoveryDetail(header,baseline,my){
       <a class="btn" href="#new/${id}">Repeat setup</a>
       <a class="btn primary" href="#discovery/new">New comparison →</a></div>
     </div>
+    <div id="d-first-check"></div>
     <div class="d-controls">
       <label>Experiment<select id="d-saved">${dChoices(keys,k=>dTitle(byId(k)))}</select></label>
       <label>Baseline<select id="d-before"><option value="">None</option>${dChoices(baselines,k=>dTitle(byId(k)))}</select></label>
       <label>Portal<select id="d-site"><option value="">All portals</option>${dChoices(s.sites,v=>v.toUpperCase())}</select></label>
       <label>Scenario<select id="d-case"><option value="">All scenarios</option>${dChoices(s.cases,v=>cfg.cases[v])}</select></label>
     </div>
+    ${previous?html`<a class="btn space" href="#run/${previous.id}">Inspect baseline trials →</a>`:""}
     <section id="d-progress" class="space"></section>
     <section class="panel d-results space">
       <div class="row d-head"><div><h2>Model × access method</h2>
@@ -271,7 +299,12 @@ async function discoveryDetail(header,baseline,my){
     return (r.view?.rows||[]).filter(x=>(!site||x.site===site)&&(!scenario||x.case===scenario));
   }
   function progress(){
+    const opened=new Set(Array.from($("#d-progress").querySelectorAll(".d-contrast[open]"),node=>node.dataset.group));
+    const oldGroup=document.activeElement?.closest(".d-contrast")?.dataset.group;
+    const oldRow=document.activeElement?.dataset.evidenceRow;
     const done=r.view?.rows?.length||0,total=dTotal(s);
+    put($("#d-first-check"),r.evidenceReview?html`<p class="note">${r.evidenceReview.note}</p>
+      ${firstCheck?html`<p><b>First check</b> · ${firstCheck.label}</p>`:""}`:"");
     $("#d-report").disabled=active(r)||!!baseline&&r.state!=="finished";
     const running=r.view?.running||[];
     put($("#d-progress"),html`<div class="row"><div class="row">${status(r.state)}
@@ -285,11 +318,29 @@ async function discoveryDetail(header,baseline,my){
         ${running.map(x=>html`<div class="d-active"><b>${x.site.toUpperCase()} · ${cfg.cases[x.case]} · ${cfg.arms[x.arm]}</b>
           <span>${!x.turn?"Checking portal and requesting first reply…":"Turn "+x.turn+" · "+
             (x.evidence?"Full evidence":x.found?"Table found · "+x.covered+" rows":"Looking for table")+" · "+x.refused+" refused"}</span></div>`)}`:""}
+      ${r.evidenceReview?html`<section class="d-written"><b>Written evidence · Entire comparison</b>
+        ${dContrast(r.evidenceReview.baseline,"Matched evidence with baseline")}
+        ${dContrast(r.evidenceReview.contrasts,"Access methods in this run",true)}</section>`:""}
       ${r.searchReview?html`<section class="d-search-summary"><b>Search requests · Entire comparison</b>
         <p>${r.searchReview.note}</p>
-        ${(r.searchReview.trials||[]).filter(x=>x.partial).map(x=>html`<h3>${x.label}</h3>${dSearchDetail(x)}`)}
+        ${(r.searchReview.trials||[]).filter(x=>x.partial).map(x=>html`<h3>${x.label}</h3>${dWritten(r.evidenceReview?.trials?.[r.searchReview.trials.indexOf(x)])}${dSearchDetail(x)}`)}
       </section>`:""}
       ${r.error?html`<p class="warn sub">${r.error}</p>`:""}`);
+    $("#d-progress").querySelectorAll(".d-contrast").forEach(node=>{
+      node.open=opened.has(node.dataset.group);
+      if(node.dataset.group===oldGroup){
+        const target=Array.from(node.querySelectorAll("button")).find(b=>b.dataset.evidenceRow===oldRow);
+        (target||node.querySelector("summary")).focus({preventScroll:true});
+      }
+    });
+    $("#d-progress").querySelectorAll("[data-evidence-row]").forEach(b=>on(b,()=>{
+      const i=Number(b.dataset.evidenceRow)-1;
+      const row=r.view?.rows?.[i];
+      if(!row)return;
+      $("#d-site").value=$("#d-case").value=$("#d-outcome").value="";
+      outcome=focusModel=focusArm="";offset=Math.floor(i/perPage)*perPage;chosen=dKey(row);
+      matrix();trials();$("#d-inspect").focus();
+    }));
     if($("#d-stop"))on($("#d-stop"),async()=>{await api("stop",{id});if(epoch===my)$("#d-stop")?.setAttribute("disabled","")});
     $("#announce").textContent=done+" of "+total+" trials · "+r.state;
   }
@@ -320,7 +371,7 @@ async function discoveryDetail(header,baseline,my){
       const shared=rows.filter(x=>past.has(dKey(x)));
       const gain=shared.filter(x=>x.passed&&!past.get(dKey(x)).passed).length;
       const loss=shared.filter(x=>!x.passed&&past.get(dKey(x)).passed).length;
-      put($("#d-delta"),shared.length?html`<b>${shared.length} matched trials</b>${linked?" · Next link vs guided":""} · ${gain} gained passes · ${loss} lost passes ·
+      put($("#d-delta"),shared.length?html`<b>${shared.length} matched trials · unadjusted</b>${linked?" · Next link vs guided":""} · ${gain} gained passes · ${loss} lost passes ·
         ${rows.length-shared.length} unmatched in this view. Baseline · ${dLimits(previous.settings)}.`:
         html`<p>No shared trials for these filters. Matches require the same model, portal, scenario and access method.</p>`);
     }
@@ -355,8 +406,8 @@ async function discoveryDetail(header,baseline,my){
       on($("#d-prev"),()=>{offset-=perPage;trials()});
       on($("#d-next"),()=>{offset+=perPage;trials()});
     }
-    const detail=r.searchReview?.trials?.[(r.view?.rows||[]).findIndex(row=>current&&dKey(row)===dKey(current))];
-    put($("#d-inspect"),dInspect(current,s,past.get(chosen),detail));
+    const position=(r.view?.rows||[]).findIndex(row=>current&&dKey(row)===dKey(current));
+    put($("#d-inspect"),dInspect(current,s,past.get(chosen),r.searchReview?.trials?.[position],r.evidenceReview?.trials?.[position]));
   }
   function render(){
     const focused=document.activeElement;
@@ -369,11 +420,11 @@ async function discoveryDetail(header,baseline,my){
   render();
   async function poll(){
     try{
-      const data=await api("read",{id,cursor:r.seq});
+      const data=await api("read",{id,baseline,cursor:r.seq});
       if(my!==epoch)return;
       if(data.run){
         const changed=active(r)!==active(data.run)||(r.view?.rows?.length||0)!==(data.run.view?.rows?.length||0);
-        r=data.run;
+        r=data.run;firstCheck=data.evidenceDecision;
         if(changed)render();else progress();
       }
       if(active(r)&&$("#d-elapsed"))$("#d-elapsed").textContent=dTime(Math.max(r.elapsed,(Date.now()-Date.parse(r.started))/1000))+" elapsed";

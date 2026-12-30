@@ -54120,5 +54120,392 @@
     "tests": [
       "tests.test_search_followup"
     ]
+  },
+  {
+    "id": "journey-contract",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "trace[\"contract\"] != contract()",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-version",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "trace.get(\"version\") == VERSION",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-closed",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "set(trace) == {\"version\", \"contract\", \"turns\", \"confirmed\", \"answers\"}",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-answer",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "set(a) == {\"request\", *CHECKS}",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-bool",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "all(type(a[k]) is bool for k in CHECKS)",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-confirm",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "confirmed == sorted(set(confirmed))",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-requests",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "batches.setdefault(turn+1",
+    "new": "batches.setdefault(turn",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-write",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "number not in trace[\"confirmed\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-dedupe",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "len(scoped - seen)",
+    "new": "len(scoped)",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-overlap",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "len(scoped & seen)",
+    "new": "0",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-scope",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "len(ids - needed)",
+    "new": "0",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-empty",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "blanks += int(not ids)",
+    "new": "blanks += 0",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-summary",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "summary |= aggregate",
+    "new": "summary = False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-legacy",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "return dict(state=\"not_recorded\")",
+    "new": "return dict(state=\"measured\")",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-record",
+    "file": "src/opendata_agent_check/discovery/run_discovery.py",
+    "old": "written_evidence.capture(record, delivery)",
+    "new": "dict(version=written_evidence.VERSION, unavailable=True)",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-boundary",
+    "file": "src/opendata_agent_check/workspace/grant_review.py",
+    "old": "if s[\"request\"] <= answer[\"request\"]",
+    "new": "if True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-before",
+    "file": "src/opendata_agent_check/workspace/grant_review.py",
+    "old": "return \"recovered\" if row",
+    "new": "return \"supported\" if row",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-reconcile",
+    "file": "src/opendata_agent_check/workspace/grant_review.py",
+    "old": "data[\"covered\"] != row[\"covered\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-bad",
+    "file": "src/opendata_agent_check/workspace/grant_review.py",
+    "old": "if not row[\"passed\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-label",
+    "file": "src/opendata_agent_check/workspace/grant_review.py",
+    "old": "if scripted(record):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-negative",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "if lost or excluded_losses:",
+    "new": "if lost:",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-concurrency",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "or a[\"parallel\"] != b[\"parallel\"]",
+    "new": "",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-limits",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "limits(before) != limits(after)",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-source",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "before.get(\"imported\", False) != after.get(\"imported\", False)",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-history",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "t[\"coverage\"][\"state\"] != \"measured\"",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-interval",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "prior is not True and later is not False",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-cost",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "+total(\"estimated\")",
+    "new": "+0",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-time",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "(\"requests\", \"reads\", \"tokens\")",
+    "new": "(\"requests\", \"reads\", \"tokens\", \"seconds\")",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-finished",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "before[\"state\"] == after[\"state\"] == \"finished\"",
+    "new": "True",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-exclusions",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "missing = len(pairs)-len(a_rows)",
+    "new": "missing = 0",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-control",
+    "file": "src/opendata_agent_check/discovery/rehearsal.py",
+    "old": "name == \"extra\"",
+    "new": "False",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "p[\"change\"] < 0",
+    "new": "False",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-first-check",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "grant_review.headline(review[\"baseline\"])",
+    "new": "None",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-report",
+    "file": "src/opendata_agent_check/workspace/discovery.py",
+    "old": "grant_review.lines(review)",
+    "new": "[]",
+    "tests": [
+      "tests.test_terminal.Terminal.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-recheck",
+    "file": "src/opendata_agent_check/discovery/rehearsal.py",
+    "old": "check(raw == (repeat/filename).read_bytes())",
+    "new": "pass",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-outside",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "pending += int(code in DATA)",
+    "new": "pending += 0",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-row",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "beforeRow=i, afterRow=j",
+    "new": "beforeRow=j, afterRow=i",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-groups",
+    "file": "src/opendata_agent_check/workspace/grant_review.py",
+    "old": "lossGroups=affected",
+    "new": "lossGroups=1",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-scope-ckan",
+    "file": "src/opendata_agent_check/discovery/rehearsal.py",
+    "old": "filters = json.loads(args[\"filters\"])",
+    "new": "filters = {}",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-scope-dkan",
+    "file": "src/opendata_agent_check/discovery/rehearsal.py",
+    "old": "conditions=conditions, properties=",
+    "new": "conditions=[], properties=",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-scope-wrong",
+    "file": "src/opendata_agent_check/discovery/rehearsal.py",
+    "old": "scope.replace(\"USD\", \"CAD\")",
+    "new": "scope",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-filter-order",
+    "file": "src/opendata_agent_check/discovery/written_evidence.py",
+    "old": "require(event[\"filters\"] == sorted(set(event[\"filters\"])))",
+    "new": "pass",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
+  },
+  {
+    "id": "journey-differences",
+    "file": "src/opendata_agent_check/workspace/grant_comparison.py",
+    "old": "if x != y]",
+    "new": "if False]",
+    "tests": [
+      "tests.test_evidence_journey"
+    ]
   }
 ]

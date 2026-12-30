@@ -19,6 +19,10 @@ def summary(r):
     out = pick(r, "id", "state", "seq", "kind", "platform", "elapsed", "complete", "questionCount", "failedChecks", "sourceResult", "evaluationRun", "baselineOrigin")
     if r.get("diagnostic"):
         out["diagnostic"] = r["diagnostic"]
+    if r.get("kind") == "discovery" and "settings" in r:
+        sites = r["settings"]["sites"]
+        out.update(sites=sites, platform=sites[0] if len(sites)==1 else None,
+                   questionCount=1, scheduled=sum(1 for _ in discovery.jobs(r["settings"])))
     if "view" not in r:
         return out
     if p := r.get("publisher"):
@@ -89,6 +93,13 @@ def summary(r):
         if "recover" in s["timings"] or "combined" in s["timings"]:
             out.update(recovery=payment_live.results(s,rows)["recovery"])
     elif r["kind"] == "discovery":
+        if "evidenceReview" in r:
+            review = r["evidenceReview"]
+            out["evidenceReview"] = pick(review, "counts", "note", "scripted")
+            for side in ("contrasts", "baseline"):
+                if side in review:
+                    out["evidenceReview"][side] = [dict(group, pairs=[p for p in group["pairs"]
+                        if "excluded" in p or p["change"] < 0]) for group in review[side]]
         if "searchReview" in r:
             out["searchReview"] = pick(r["searchReview"], "counts", "note")
         out.update(scheduled=sum(1 for _ in discovery.jobs(s)), recorded=len(rows),
@@ -136,6 +147,10 @@ def result(data):
     for key in ("run", "before"):
         if key in data:
             out[key] = summary(data[key])
+    if "evidenceDecision" in data:
+        out["evidenceDecision"] = data["evidenceDecision"]
     if "delta" in data:
         out["delta"] = comparison(data["delta"])
+        if "evidenceDecision" in data:
+            out["delta"]["basis"] = "Unadjusted shared trials. Use run.evidenceReview.baseline for eligible pairs."
     return out

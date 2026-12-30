@@ -165,6 +165,13 @@ class FollowUp(unittest.TestCase):
             history(bad)["replies"][1].update(change)
             with self.assertRaises(EvidenceError):
                 study.validate(bad, spec)
+        # Older records have no independent data-call boundaries to catch this.
+        legacy = deepcopy(row)
+        legacy.pop("evidenceTrace", None)
+        study.validate(legacy, spec)
+        history(legacy)["replies"][1]["start"] = 1
+        with self.assertRaises(EvidenceError):
+            study.validate(legacy, spec)
         self.assertEqual(data["tableWrites"], [1])
         cell = workspace.project(dict(row, identifier="oss"), spec, 1)
         workspace.validate_cell(cell, 1)

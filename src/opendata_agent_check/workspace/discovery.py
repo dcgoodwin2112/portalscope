@@ -9,10 +9,11 @@ import time
 
 from .. import netpolicy
 from ..aggregates import ORIGINS, require, unique
-from ..discovery import run_discovery as study, search_delivery, search_followup, search_trace
+from ..discovery import run_discovery as study, search_delivery, search_followup, search_trace, written_evidence
 from ..discovery.grant_benchmark import CASES, generate, summarize
 from ..tasks.commands import REPLY_TOKENS
 from .engine import Problem, Stopped
+from . import grant_review
 from .experiments import model_choices
 
 ARMS = {"native": "Native", "guided": "Guided", "optimized": "Optimized", "continuation": "Next link"}
@@ -110,6 +111,8 @@ def project(record, job, parallel):
                         filters=event["filters"])
         trail.append(step)
     trace = {"searchTrace": record["searchTrace"]} if "searchTrace" in record else {}
+    if "evidenceTrace" in record:
+        trace["evidenceTrace"] = record["evidenceTrace"]
     return dict(**job, **trace, **{k: score[k] for k in FLAGS}, **{k: record[k] for k in COUNTS},
                 covered=score["covered"], seconds=record["seconds"], finished=record["finished"],
                 reason=record["reason"], path=trail, refusals=record["refusals"], parallel=parallel)
@@ -223,6 +226,9 @@ def identity(row):
 def validate_cell(row, workers):
     allowed = {"model", "site", "case", "arm", "reason", "path", "refusals", "parallel", "covered",
                "seconds", "finished", *COUNTS, *FLAGS}
+    require(allowed <= set(row))
+    if "evidenceTrace" in row:
+        allowed.add("evidenceTrace")
     if "searchTrace" in row:
         allowed.add("searchTrace")
         search_trace.check(row["searchTrace"], row["site"], row, source="path")
@@ -241,6 +247,8 @@ def validate_cell(row, workers):
             require(set(step) == {"kind"})
     coverage = study.coverage(row["case"], row["path"])
     require(all(row[k] == coverage[k] for k in coverage if k in row))
+    if "evidenceTrace" in row:
+        written_evidence.check(row["evidenceTrace"], row)
     require(not row["summary"] or row["arm"] == "optimized")
     require(row["passed"] == all(row[k] for k in ("finished", "evidence", "counts", "example", "calculation")))
 
@@ -440,7 +448,7 @@ def summary(record, baseline=None, delta=None):
         if delta.get("linkBaseline"):
             lines.append("The next-link trials are paired with the original guided trials.")
         lines += ["## Matched with baseline", f'{delta["count"]} shared trials · {delta["gained"]} gained passes '
-                  f'· {delta["lost"]} lost passes. Unmatched trials excluded from changes.']
+                  f'· {delta["lost"]} lost passes. Unadjusted tally. See matched evidence for limits and exclusions.']
     def line(label, group):
         total = lambda field: sum(r[field] for r in group)
         stalls = sum(r["reason"] in ("time", "timeout") for r in group)
@@ -458,4 +466,13 @@ def summary(record, baseline=None, delta=None):
                 subset = [r for r in group if r["model"] == model and r["site"] == site]
                 if subset:
                     lines.append(line(LABELS.get(model, f"Model {i}")+" · "+site.upper(), subset))
+    review = record.get("evidenceReview") or grant_review.review(record, search_review(record))
+    if baseline and "baseline" not in review:
+        from .grant_comparison import comparisons
+        if "evidenceReview" not in baseline:
+            baseline = dict(baseline, evidenceReview=grant_review.review(baseline, search_review(baseline)))
+        review = dict(review, baseline=comparisons(record, review, baseline, bool(delta and delta.get("linkBaseline"))))
+    top = grant_review.headline(review.get("baseline", review["contrasts"]))
+    lines[1:1] = [review["note"]] + (["First check · " + top["label"]] if top else [])
+    lines.extend(grant_review.lines(review))
     return lines + search_lines(record)

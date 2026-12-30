@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* [Trace grant answers](phases/evidence-journey.md) from each completed
+  model write to a submission and correction. Review new and repeated
+  rows, missing evidence, lost passes, exclusions and costs in Discovery,
+  the CLI and offline reports. Rehearse both portal types without a model.
+
 * See [what followed each search](phases/search-followup.md) in
   grant Discovery. The CLI, Observatory and reports group shared
   results, show the immediate reply and distinguish earlier table

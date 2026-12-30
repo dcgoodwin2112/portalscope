@@ -5,7 +5,7 @@ import secrets
 import time
 
 from ..observatory import clean
-from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
+from . import grant_review, impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
 from . import continuity, evaluations, planning, profiles, regression, selection, source_tools
 from .starter import starter
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
@@ -49,6 +49,7 @@ def public(record):
     data = header(record) | {k: record.get(k) for k in ("error", "view", "events", "requests", "activity")}
     if record.get("kind") == "discovery":
         data["searchReview"] = discovery.search_review(record)
+        data["evidenceReview"] = grant_review.review(record, data["searchReview"])
     if record.get("kind") == "source":
         if issue := source_tools.catalogue_issue(record):
             data["catalogueIssue"] = issue
@@ -240,6 +241,8 @@ class Actions:
                 result["run"]["evidenceIds"] = [
                     q["id"] for q in view["questions"] if operations.manual_eligible(url, view["platform"], q)
                 ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
+            if row.get("kind") == "discovery":
+                result["evidenceDecision"] = grant_review.headline(result["run"]["evidenceReview"]["contrasts"])
             if baseline and baseline != id:
                 old = self.w.lookup(baseline)
                 if old["state"] != "finished":
@@ -256,9 +259,13 @@ class Actions:
                         result["delta"]["publisher"] = impact
                     return result
                 if row.get("kind") == "discovery":
+                    from .grant_comparison import comparisons
                     linked = (row["settings"]["arms"] == ["continuation"] and "guided" in old["settings"]["arms"]
                               and "continuation" not in old["settings"]["arms"])
                     result["delta"] = discovery.paired(old["view"]["rows"], (row["view"] or {}).get("rows", []), linked)
+                    review = result["run"]["evidenceReview"]
+                    review["baseline"] = comparisons(row, review, result["before"], linked)
+                    result["evidenceDecision"] = grant_review.headline(review["baseline"])
                     if linked:
                         result["delta"]["linkBaseline"] = True
                     return result

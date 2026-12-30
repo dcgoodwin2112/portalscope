@@ -148,7 +148,9 @@ class Matrix(unittest.TestCase):
         report=self.api.report(saved["id"])["html"]
         self.assertIn("8 shared trials",report)
         self.assertNotIn("CANARY",report)
-        self.assertIn("Model 1",report)
+        for platform in ("DKAN","CKAN"):
+            self.assertIn(f"- Model 1 · {platform} · ",report)
+            self.assertNotIn(f"- two · {platform} · ",report)
         self.w.close()
         self.w=Workspace(self.root)
         self.assertEqual(Actions(self.w).read(run["id"])["run"]["view"],run["view"])

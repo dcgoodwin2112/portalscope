@@ -1721,3 +1721,15 @@ readers for historical comparisons. No portal changes are required.
   dataset routes. Preserve missing observations and avoid interpreting
   prose. To reverse, stop emitting the optional follow-up block and
   retain its validated reader for historical comparisons.
+
+- **2026-12-30 · Grant coverage and matched decisions.** Keep the
+  existing grade. Count distinct scoped source records at the confirmed
+  request boundary and verified summaries separately. Show the first
+  submission, corrections and uncertain writes. Match the scheduled
+  union using the same protocol and effective limits. After independent
+  review, preserve excluded losses, narrow bounds for one-sided missing
+  results and keep timing descriptive. A transient delay alone should
+  not change a recommendation. The operator sees the precise setting
+  differences. No publisher effect follows from these scripted controls.
+  To reverse, retire the optional writer and review panels, keep validated
+  readers for recorded versions and preserve old grade and consent paths.
