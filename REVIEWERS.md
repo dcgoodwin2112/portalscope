@@ -1,15 +1,21 @@
 # Independent review and collaboration
 
-24 December 2026 · [AGENTS.md](AGENTS.md) defines risk and required checks.
-This file assigns work. CLAUDE.md imports the same workflow.
+30 December 2026 · [AGENTS.md](AGENTS.md) defines required checks.
+The [roadmap](ROADMAP.md#sequence-and-accountable-leads) assigns each
+phase. Check [current status](PLAN.md#current-checkpoint) before starting.
 
 ## Standing team
 
-| Role | Default work | When writing code |
+| Role | Accountable work | Review responsibility |
 |---|---|---|
-| Codex · driver | Own scope, user communication, integration, verification, release readiness and the final recommendation. | Give shared contracts and integration changes to Fable for review. |
-| Claude Fable 5.2 · primary reviewer | Challenge the plan and implementation. Trace failure cases across the CLI, server and UI. | Take a bounded feature, test, analysis or repair. Codex integrates and tests. Opus reviews the authored component. |
-| Claude Opus 5.6 · tertiary reviewer | Independently challenge the most important assumption, test the operator experience, and audit fixes. | Take an isolated component or alternative design. Codex integrates and tests. Fable reviews that component. |
+| Astra (Codex) | Release readiness, integration, execution, compatibility and operational boundaries. Coordinates the repository and owner communication. | Review Fable-led components and reproduce results independently before integration. |
+| Claude Fable 5.2 | Evaluation validity, publisher experience, Advisor rules, observation records and study design. | Challenge Astra-led work against agreed contracts and operator examples. |
+| Claude Opus 5.6 | Independent methods and assurance review. Lead review of regression monitoring and new execution support. | Test assumptions, denominators and failure modes. Check combined behavior and independently audit fixes where eligible. |
+
+The driver owns the plan, implementation, tests, documentation, fixes and
+handoff. The named reviewer is the first independent reviewer. For work
+outside the roadmap record a driver and eligible reviewer before starting.
+For a bounded contribution by a reviewer, reassign review of that component.
 
 Use the exact models and verify the returned identities. Never count an
 unavailable or substituted reviewer as having reviewed the work. Record
@@ -21,9 +27,9 @@ review level before declaring a phase complete.
 | Scope | Review allocation |
 |---|---|
 | Small | Driver checks focused changes. Batch routine copy and styling with the next review. |
-| Standard | Fable reviews the integrated change. Opus samples the highest-risk behavior or user path at the phase checkpoint. |
-| Major | Ask both independently before implementation. Fable covers contracts and regression risk. Opus covers scope and a fresh operator task. Recheck the integrated change with the non-author reviewers. |
-| Critical | Add a threat review before code, a security review of the diff and an independent fix audit. Assign a non-author to each, normally Fable for security and Opus for the final audit. Keep one reviewer free of implementation in the affected boundary. |
+| Standard | The named independent reviewer checks the integrated change. The other non-author samples the highest-risk behavior at the checkpoint. |
+| Major | Both non-authors independently review the plan and integrated component. Cover contracts, regression risks and fresh operator acceptance. |
+| Critical | Add threat review before code, security review of the diff and a separate fresh non-author audit of fixes. Keep one reviewer independent of implementation. |
 | Research and roadmap | At major decisions collect both independent rankings or interpretations before sharing conclusions. Validate controls, denominators and evidence separately. Report unresolved research conclusions to the owner. |
 
 These are responsibilities within the checks in AGENTS.md. Combine
@@ -39,6 +45,17 @@ the boundary for grading and analysis validation. Never ask an evaluated
 model to validate its own performance. Keep local models under evaluation
 out of reviewer roles.
 
+## Shared interfaces
+
+Freeze examples and expected behavior before integration. Keep a single
+author per component. For the Advisor, Fable owns ordering and abstention.
+Astra owns CLI, Observatory and export integration. If a rule defect appears
+during integration, return it to Fable and have Opus review the change.
+Bump the contract version if its meaning changes. Fable checks the clients against the frozen
+contract. Opus checks the combined result. Apply the same division to
+study design and runtime implementation. Divide work further if no
+independent reviewer remains.
+
 ## Working in parallel
 
 1. Name the owner, allowed files, frozen interface, examples, exclusions
@@ -46,8 +63,8 @@ out of reviewer roles.
    modules. Use separate worktrees for concurrent edits. Pause overlapping
    edits when a shared contract changes.
 2. Collect independent findings before discussion. Require a concrete
-   example or test for a defect. Codex checks the proposed code, writes
-   or selects independent tests, resolves tradeoffs and integrates.
+   example or test for a defect. The assigned reviewer checks the proposed code and selects
+   independent tests. Astra coordinates integration and records tradeoffs.
 3. Record model identity, authorship, evidence, decisions, retests and
    unresolved risks in the phase record. Keep routine reviews to one
    exchange and significant disputes to two. Resolve reproducible safety
@@ -89,6 +106,6 @@ require executable counterexamples before changing behavior.
 In 0.11b Fable drafted one pure scoring module. Codex wrote independent
 tests, corrected signed zero handling and integrated the module. No
 concurrent writes, merge conflicts or orchestrator were needed. There
-was no controlled time comparison or reliable cost total. Keep isolated
-assignments optional. Do not expand parallel production edits on this
-evidence. Use an independent methods critique before any live study.
+was no controlled time comparison or reliable cost total. The [rotation checkpoint](PLAN.md#rotation-checkpoint) evaluates the new
+assignment pattern separately. Keep concurrent edits disjoint and use
+an independent methods critique before any live study.

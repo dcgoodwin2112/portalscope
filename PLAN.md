@@ -1,11 +1,50 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · 29 December 2026 · [Roadmap](ROADMAP.md)
+**AI Agent Observatory** · 30 December 2026 · [Roadmap](ROADMAP.md)
 
-The first-use exercise uses [0.12.0](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.12.0).
-Phase numbers track work independently of release numbers.
+## Current checkpoint
 
-## Current priority · 0.29 · A trustworthy publisher workflow
+**The owner adopted the roadmap on 30 December 2026. Implementation is paused for review.** Continue by
+direct prompt. No scheduled goal is active. The [roadmap](ROADMAP.md)
+sets the order and [review assignments](REVIEWERS.md) govern the work.
+Internal phase labels are independent of release numbers.
+
+## Active goal
+
+Help a publisher diagnose a failed question, choose a defensible next
+step and detect a regression. The CLI and Observatory share one record.
+The [project intent](INTENT.md) leaves deployment with the publisher.
+Use the following pair only after the owner starts implementation.
+
+| Work | Driver | First reviewer | First handoff |
+|---|---|---|---|
+| 1A · Release readiness | Astra | Fable | Compare the release candidate against the published 0.13.0 baseline. Document exclusions and verify the complete workflow from installation through a decision on both platforms. |
+| 1B · Evaluation validity | Fable | Astra | Own the independent offline reference cases, grading tests, rules and stopping criteria. Opus checks the methods and denominators. |
+
+Keep 1B separate from the product candidate. Astra supplies a screened
+record schema, validator and scorer entry points, aggregate rejection counts,
+known omissions and file boundaries. Fable returns a versioned manifest,
+synthetic inputs, provenance, expected states, attribution rules and tests.
+Use the [phase template](phases/template.md) when starting each assignment.
+
+### Evaluation checks
+
+A fresh non-author labels a held-out sample blind. Record disagreements
+and resolve or explicitly exclude disputed cases. Require the grader to
+pass known good and bad controls. Preserve unknown causes. For future
+rejections use safe reason codes and report the unknown share. Avoid
+retaining raw queries. Astra independently reproduces the results in
+a clean checkout. Apply the critical checks for grading changes.
+
+### Rotation checkpoint
+
+After 1A and 1B compare reproducibility, handoff time, avoidable rework,
+missed defects and unaided operator outcomes. Keep the rotation if each
+deliverable is independently usable. If handoffs dominate, narrow the
+interface before starting Advisor work. Record any reassignment and
+unresolved tradeoffs.
+
+## Shipped in 0.13.0 · A trustworthy publisher workflow
 
 The [phase record](phases/comparison-planning.md) covers the development
 build and automated checks. The [published starter](docs/first-use.md)
@@ -19,12 +58,12 @@ covers planning and upgrades separately.
 | [0.29c · Continuity, implemented](phases/publisher-continuity.md) | Start a fresh test with the prior selection after upgrading. Keep histories separate and warn about missing MCP identity. Human observation remains open. |
 | [0.29d · Publisher polish](phases/publisher-polish.md) | Distinguish comparison status from the baseline check and test [development tasks](docs/publisher-development.md) separately. |
 
-Next, observe the released starter with five new operators. Rehearse the
+When sessions resume, observe the released starter with five new operators. Rehearse the
 upgrade separately using a disposable copy. Check whether publishers can
 identify the correct series, explain a missing MCP pair and save a new
 evaluation without treating history as a control.
 
-Follow with a controlled local intervention. See [installed integration evidence](phases/publisher-integration.md)
+See [installed integration evidence](phases/publisher-integration.md)
 and [walkthrough fixes](phases/publisher-usability.md) for the release baseline.
 
 ## Shipped in 0.12.0

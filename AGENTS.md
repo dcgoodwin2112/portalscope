@@ -1,6 +1,6 @@
 # Agent guide
 
-What this is and what gets built: `PLAN.md`. This file is how the work is done. `CLAUDE.md` imports it.
+Use [the roadmap](ROADMAP.md) for priorities and [the plan](PLAN.md) for current status. `CLAUDE.md` imports this workflow.
 
 ## When asked to operate PortalScope
 
@@ -19,17 +19,41 @@ inventory in `tests/test_terminal.py`. Exercise the installed package with
 `python tools/wheel_workspace_check.py /absolute/path/to/venv/bin`.
 Keep execution, grading, disclosure and matched cohorts in shared Python.
 
+## Autonomous work
+
+Start with [project intent](INTENT.md) and the [current checkpoint](PLAN.md#current-checkpoint).
+Respect documented pauses. A roadmap assignment alone does not start work.
+Use the same engine and evidence for independent CLI operation and
+optional Observatory handoff. Select the next task by affected publisher
+decisions, evidence, risk and effort. Separate observed failures from
+hypotheses and publisher changes from agent assistance. Count failures
+and cost as well as gains. Keep unknowns visible.
+
+After each increment review the evidence, update the plan, record any
+changed recommendation and continue within the goal. Move to independent
+work when a path is blocked. Stop repeating a study when the outcome
+cannot change a decision. Record open acceptance work separately.
+
+**Publishers alone control deployment.** Proposals are inert drafts.
+Identify the evidence, exact target, owner, constraints, verification,
+risks and rollback. Withhold unsupported edits. Never apply a change to
+a publisher portal. Keep experiments on disposable copies. Do not infer
+permission for a live pilot, publication, new access or irreversible
+actions from a goal. If a material change of direction or missing
+authorization blocks all useful work, report the decision needed.
+
 ## Development workflow
 
-24 December 2026 · One process for the CLI, dashboard and offline viewer.
+30 December 2026 · One process for the CLI, dashboard and offline viewer.
 [REVIEWERS.md](REVIEWERS.md) assigns roles. Start with the relevant plan
 and a short [phase record](phases/template.md) for substantial work. Name
 the driver, base revision, risk level, file ownership and acceptance examples.
-Codex drives integration, Claude Fable 5.2 is the primary reviewer and
-Claude Opus 5.6 is the tertiary reviewer. Either Claude partner may
-author isolated work. Record assignments and use another reviewer for
-each authored component. Continue through agreed work without waiting
-between steps.
+Follow the [phase assignments](ROADMAP.md#sequence-and-accountable-leads).
+Astra (Codex) coordinates integration and release readiness. Astra or
+Claude Fable 5.2 drives the entire assigned phase, including fixes.
+Claude Opus 5.6 independently checks methods, safeguards and handoffs,
+and leads review where assigned. No author approves their own component.
+Continue only within the current authorization and checkpoint.
 
 | Level | Scope | Independent work |
 |---|---|---|
