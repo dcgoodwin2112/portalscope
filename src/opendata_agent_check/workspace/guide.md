@@ -173,6 +173,59 @@ a fresh request ID. Avoid inferring a portal defect from this attempt.
 A refusal with an HTTP status, partial findings, or an imported check
 without a request log cannot establish this failure.
 
+## Check local search visibility
+
+Use a disposable loopback portal with a literal IP and an explicit
+`--local ORIGIN` grant on the scan and every search preview and launch.
+The local server sees both public phrases. Use synthetic public words
+only. Never include private information. Use one finished targeted scan
+with one dataset. This command runs in the foreground. Close other
+clients of that workspace before launching it.
+
+Put two distinct phrases in a private file, for example
+`{"a":"rental repairs","b":"housing maintenance"}`. Use 1–80 letters
+and single spaces in each. Avoid Boolean operators. Save a new definition.
+
+```sh
+portalscope workspace search-check create "$SCAN" phrases.json
+portalscope workspace search-check list
+portalscope workspace search-check run "$CHECK" --local "$ORIGIN" --stage baseline --dry-run
+portalscope workspace search-check run "$CHECK" --local "$ORIGIN" --stage baseline --request-id "$REQUEST" --approve "$APPROVAL"
+portalscope workspace search-check compare "$CHECK"
+portalscope workspace search-check compare "$CHECK" --brief --out decision.html
+```
+
+Use the same private `--workspace` throughout. CHECK is the create result's
+`data.id`. Review the preview and use its `data.request_id` and
+`data.approval` once. Repeat both commands for `changed` and then
+`restored` only after the authorized fixture operator verifies each state.
+One setup request reads robots.txt. Two opposite-order passes make up
+to eight further GETs per stage. Each checks identity before and after
+the two first-page searches. Interrupt with Ctrl-C. Start a new check
+after an interrupted or refused stage. A recorded stage is never replaced.
+
+Read `outcome`, `reason`, `recovery` and the individual passes. A successful
+command can record an inconclusive comparison. When a phrase loses its
+hit twice and the comparison phrase still hits twice, inspect indexing
+and the change. An empty page and a miss at eight have different meanings.
+A hit after restoration shows visibility only. Neither phrase demonstrates
+agent performance. Keep the saved scan, definition and key private together.
+Keep the input file as a separate A/B key. The local server sees
+the phrases and may keep logs. A preview stays valid until the check
+or inputs change. A readable HTTP 200 robots.txt is required.
+Unverifiable files are skipped in the list and count toward the limit.
+Use a separate workspace when records are damaged.
+The integrity check detects accidental changes. It cannot establish trust
+against someone who controls the workspace or restores an older copy.
+If the baseline is unstable or misses a phrase, stop. For a preplanned
+ungraded observation only, pass `--observe-only` on both changed commands.
+The comparison cannot establish an isolated loss. Each stage has a
+90-second deadline. Saved intervals above ten seconds are unsupported.
+Use `search-check remove CHECK --confirm CHECK` to delete that check's
+private definition and observations together. Keep the original scan.
+After closing the CLI, open the targeted scan in the Observatory to
+inspect **Native search visibility** and download the same offline brief.
+
 ## Should the publisher change the portal?
 
 Check for `publisherDiagnosis` in `workspace capabilities`. Start with

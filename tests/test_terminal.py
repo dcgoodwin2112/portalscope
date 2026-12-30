@@ -241,6 +241,69 @@ class Terminal(unittest.TestCase):
             self.call(*command, out, code=2)
             self.assertEqual(self.portal.count(), count)
 
+    def test_search_check(self):
+        rid = self.call("scan", self.url, "--dataset",fixtures.DATASETS[0]["id"],"--interval",0)["id"]
+        original = self.portal.count()
+        file = self.folder/"terms.json"
+        file.write_text(json.dumps(dict(a="Rental repairs", b="Housing maintenance")))
+        key = self.call("search-check","create",rid,file)["id"]
+        command = "search-check","run",key,"--stage","baseline"
+        preview = self.call(*command,"--dry-run")
+        self.call(*command,"--approve","expired",code=2)
+        self.assertEqual(self.portal.count(),original)
+        self.assertNotIn("Rental",str(preview))
+        self.assertEqual(self.call("search-check","list")["checks"][0]["id"],key)
+        data = self.call("search-check","compare",key)
+        self.assertEqual(data["outcome"],"pending")
+        with contextlib.closing(Workspace(self.root)) as w:
+            self.assertEqual(Actions(w).actions["searchCheck"](id=key),data)
+        self.assertEqual(self.portal.count(),original)
+        self.call("search-check","run",key,"--stage","changed","--dry-run",code=2)
+        self.flags = ["--workspace",str(self.root)]
+        self.assertIn("--local",self.call(*command,"--dry-run",code=2)["error"])
+        self.assertEqual(self.portal.count(),original)
+
+        self.flags.extend(["--local",self.url])
+        from unittest.mock import patch
+        # Keep these integration tests fast. The installed rehearsals check real spacing.
+        with patch("opendata_agent_check.workspace.search_probe.probe_wait") as wait:
+            wait.return_value=False
+            answer=self.call(*command,"--request-id",preview["request_id"],"--approve",preview["approval"])
+        self.assertEqual(answer["reason"],"none")
+        self.assertEqual(self.portal.count(),original+9)
+        self.assertEqual(answer["nextStage"],"changed")
+        self.call(*command,"--request-id",preview["request_id"],"--approve",preview["approval"],code=2)
+        self.assertEqual(self.portal.count(),original+9)
+        self.call(*command,"--dry-run",code=2)
+        self.assertNotIn('"field"',json.dumps(answer))
+        self.assertEqual(answer["modelCalls"],0)
+        self.assertEqual([p["order"] if "order" in p else "".join(t["slot"] for t in p["calls"][1:3])
+                          for p in answer["stages"][0]["passes"]],["ab","ba"])
+        self.assertNotIn("rental",json.dumps(answer).lower())
+        self.assertIsNone(answer["metadataChanged"])
+        comparison=self.call("search-check","compare",key)
+        self.assertEqual({k:v for k,v in comparison.items() if k!="html"},answer)
+        with contextlib.closing(Workspace(self.root)) as w:
+            self.assertEqual(Actions(w).actions["searchCheck"](id=key),comparison)
+        brief=self.folder/"search.html"
+        self.call("search-check","compare",key,"--brief","--out",brief)
+        self.assertEqual(brief.read_text(),comparison["html"])
+        self.call("search-check","compare",key,"--brief","--out",brief,code=2)
+        self.call("remove",rid,"--confirm",rid,code=2)
+        self.call("search-check","remove",key,"--confirm",rid,code=2)
+        secret=self.root/(".search-"+key+".json")
+        snapshot=secret.read_bytes()
+        secret.write_bytes(snapshot.replace(b"Rental",b"Random"))
+        self.call("search-check","compare",key,code=2)
+        self.assertEqual(self.call("search-check","list")["unavailable"],1)
+        secret.write_bytes(snapshot)
+        secret.chmod(0o644)
+        self.call("search-check","compare",key,code=2)
+        secret.chmod(0o600)
+        self.call("search-check","remove",key,"--confirm",key)
+        self.assertEqual(self.call("search-check","list")["checks"],[])
+        self.assertEqual(self.portal.count(),original+9)
+
     def test_metadata_plan(self):
         for platform in ("dkan", "ckan"):
             self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
@@ -2534,6 +2597,7 @@ class Terminal(unittest.TestCase):
         "performance": {"performance":"performance"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
         "annual_summary": {"summaryPlan":"summary-plan"},
+        "search_check": {"searchCheck":"search-check"},
         "metadata_plan": {"metadataPlan":"metadata-plan"},
         "suitability": {"suitability":"suitability"},
         "fixed_pages": {"trials": "trials", "read": "show", "preview": "report"},

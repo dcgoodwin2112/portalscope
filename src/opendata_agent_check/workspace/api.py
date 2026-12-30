@@ -84,8 +84,9 @@ def public(record):
 
 class Actions:
     def __init__(self, workspace):
+        from . import search_check
         self.w = workspace
-        self.actions = dict(starter=starter, sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
+        self.actions = dict(searchCheck=partial(search_check.read,workspace), starter=starter, sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
                             paymentStudy=partial(payment_live.study, workspace),
                             procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
                             guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
@@ -297,6 +298,10 @@ class Actions:
     def remove(self, id):
         with self.w.lock:
             record = self.w.lookup(id)
+            if record.get("selection"):
+                from . import search_check
+                if any(row["scan"] == id for row in search_check.read(self.w)["checks"]):
+                    raise Problem("First remove the linked search checks with search-check remove CHECK --confirm CHECK.")
             if any(id in (r["id"], e["source"]) for r, e in evaluations.entries(self.w)):
                 raise Problem("Retire the named evaluation before removing its baseline or questions.")
             if any(record.get("evaluationRun") == e["id"] and "comparison" in e

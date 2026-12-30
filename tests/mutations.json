@@ -53076,5 +53076,284 @@
     ],
     "old": "if stages[\"baseline\"][\"control\"] != [\"supported\"]*2:",
     "new": "if False:"
+  },
+  {
+    "id": "native-window-limit",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "len(rows) > WINDOW",
+    "new": "False"
+  },
+  {
+    "id": "native-window-total",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "len(rows) != min(total,WINDOW)",
+    "new": "False"
+  },
+  {
+    "id": "native-window-duplicate",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "if key in ids:",
+    "new": "if False:"
+  },
+  {
+    "id": "native-window-visibility",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_visibility"
+    ],
+    "old": "if spec[\"key\"] in ids",
+    "new": "if False"
+  },
+  {
+    "id": "native-window-identity",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_review_edges"
+    ],
+    "old": "identity(body) != spec[\"key\"]",
+    "new": "False"
+  },
+  {
+    "id": "native-window-access",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "row.get(\"private\") is not False",
+    "new": "False"
+  },
+  {
+    "id": "native-window-alias",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "(key == spec[\"key\"]) != (row[\"name\"] == spec[\"handle\"])",
+    "new": "False"
+  },
+  {
+    "id": "native-window-reject",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_http"
+    ],
+    "old": "r.status == 429",
+    "new": "False"
+  },
+  {
+    "id": "native-window-redirect",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_http"
+    ],
+    "old": "300 <= r.status < 400",
+    "new": "False"
+  },
+  {
+    "id": "native-window-partial",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_http"
+    ],
+    "old": "r.status == 206",
+    "new": "False"
+  },
+  {
+    "id": "native-window-timeout",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_http"
+    ],
+    "old": "result.outcome == \"deadline\"",
+    "new": "False"
+  },
+  {
+    "id": "native-window-body",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_http"
+    ],
+    "old": "r.truncated or r.undecoded",
+    "new": "False"
+  },
+  {
+    "id": "native-window-fallback",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "if any(obj.get(flag)",
+    "new": "if False and any(obj.get(flag)"
+  },
+  {
+    "id": "native-window-code",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_errors"
+    ],
+    "old": "doc.get(\"success\") is not True",
+    "new": "False"
+  },
+  {
+    "id": "native-window-query",
+    "file": "src/opendata_agent_check/workspace/search_probe.py",
+    "tests": [
+      "tests.test_search_check.Search.test_endpoint"
+    ],
+    "old": "args[param] = spec[\"terms\"][0 if slot == \"a\" else 1]",
+    "new": "args[param] = spec[\"terms\"][1 if slot == \"a\" else 0]"
+  },
+  {
+    "id": "native-window-distinct",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_phrases"
+    ],
+    "old": "pair[0].casefold() != pair[1].casefold()",
+    "new": "True"
+  },
+  {
+    "id": "native-window-loss",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_comparison"
+    ],
+    "old": "else \"loss_b\"",
+    "new": "else \"loss_a\""
+  },
+  {
+    "id": "native-window-paired",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_comparison"
+    ],
+    "old": "not _stable(r)",
+    "new": "False"
+  },
+  {
+    "id": "native-window-shared",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_comparison"
+    ],
+    "old": "if not after",
+    "new": "if False"
+  },
+  {
+    "id": "native-window-known",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_comparison"
+    ],
+    "old": "len(_hits(rows[0])) < 2",
+    "new": "False"
+  },
+  {
+    "id": "native-window-restore",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_comparison"
+    ],
+    "old": "and original[\"passes\"][0][\"field\"] == restored[\"passes\"][0][\"field\"]",
+    "new": "and True"
+  },
+  {
+    "id": "native-window-again",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_search_check.Search.test_review_edges"
+    ],
+    "old": "and back:",
+    "new": "and False:"
+  },
+  {
+    "id": "native-window-nonce",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "not hmac.compare_digest(a.approve,token)",
+    "new": "False"
+  },
+  {
+    "id": "native-window-consume",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "a.stage != summary(check)[\"nextStage\"]",
+    "new": "False"
+  },
+  {
+    "id": "native-window-permission",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "if w.sites.get(origin) != netpolicy.same_server_key(origin.host):",
+    "new": "if False:"
+  },
+  {
+    "id": "native-window-seal",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "and hmac.compare_digest(_seal(fd,\"record\",check),data[\"seal\"])",
+    "new": "and True"
+  },
+  {
+    "id": "native-window-mode",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "or s.st_mode & 0o077",
+    "new": ""
+  },
+  {
+    "id": "native-window-confirm",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "if key != confirm:",
+    "new": "if False:"
+  },
+  {
+    "id": "native-window-private",
+    "file": "src/opendata_agent_check/workspace/search_check.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "if k!=\"field\"",
+    "new": "if True"
+  },
+  {
+    "id": "native-window-protected",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "if any(row[\"scan\"] == id for row in search_check.read(self.w)[\"checks\"]):",
+    "new": "if False:"
+  },
+  {
+    "id": "native-window-brief",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "if a.brief else data",
+    "new": "if False else data"
   }
 ]

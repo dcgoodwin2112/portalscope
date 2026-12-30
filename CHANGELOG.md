@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* Check whether a dataset stays in the first eight search results for
+  two public phrases with `workspace search-check`. Use an authorized
+  loopback DKAN or CKAN fixture. Review saved passes in the Observatory
+  or download an offline HTML brief. The publisher controls all edits.
+
 * Review a publisher decision in the Observatory or with
   `workspace metadata-plan` and `workspace summary-plan`. Use `--compact`
   for the next check or `--brief --out decision.html` for an offline

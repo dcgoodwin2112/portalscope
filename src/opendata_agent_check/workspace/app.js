@@ -729,12 +729,13 @@ async function detail(id,baseline,my,failures=false){
             <div class="row panel pad space"><div><h3>Dataset suitability</h3>
             <p>${sel?.suitability?"Check format, access and freshness against a user’s needs.":"Run a fresh check to capture resource evidence."}</p></div>
             <a class="btn right" id="open-fit" href="#suitability/${id}/${baseline||""}">Check suitability →</a></div>
-            ${sel?.targeted?html`<div class="row panel pad space"><div><h3>Search terminology</h3>
+            ${sel?.targeted?html`<div id="search-history"></div><div class="row panel pad space"><div><h3>Search terminology</h3>
               <p>Compare a search with the dataset description and plan one reversible edit.</p></div>
               <a class="btn right" id="open-metadata" href="#metadata/${id}">Review wording →</a></div>
               <div class="row panel pad space"><div><h3>Annual counts</h3>
               <p>Check public monthly counts and review a one-row summary proposal.</p></div>
               <a class="btn right" id="open-annual" href="#annual/${id}">Review counts →</a></div>`:""}`);
+          if(sel?.targeted&&$("#search-history"))searchHistory($("#search-history"),id);
           if(sel)put($("#selection"),html`<details class="panel pad space selection" ${meta?"open":""}>
             <summary>Choose datasets${sel.targeted?" & review selection":""} · ${amount(sel.handles.length,"handle")}${sel.limited?" · Partial":""}</summary>
             <div class="row sub">
@@ -1257,6 +1258,57 @@ function decisionCard(d){
       <p class="note wrap">${d.source} · ${d.code}</p><p class="note wrap">${d.reference}</p>
       <p class="note">For matching this review only. The brief omits identifiers and exact wording.</p>
     </details></section>`;
+}
+
+async function searchHistory(host,scan){
+  const current=()=>host.isConnected;
+  try{
+    const {checks,unavailable}=await api("searchCheck");
+    if(!current())return;
+    const rows=checks.filter(r=>r.scan===scan);
+    if(!rows.length){
+      if(unavailable)put(host,html`<p role="status">Some saved search checks could not be verified.</p>`);
+      return;
+    }
+    put(host,html`<section class="panel pad space search-review">
+      ${unavailable?html`<p role="status">Some saved search checks could not be verified.</p>`:""}
+      <div class="row"><h3>Native search visibility</h3><span class="note right">Read only · First eight results</span></div>
+      <label>Saved check <select id="search-saved">${rows.map(r=>html`<option value="${r.id}">${r.id} · ${r.outcome.replaceAll("_"," ")}</option>`)}</select></label>
+      <div id="search-decision" aria-live="polite"></div></section>`);
+    const picker=host.querySelector("select"),card=host.querySelector("#search-decision");
+    let version=0;
+    async function load(){
+      const v=++version;
+      put(card,html`<p>Reading saved evidence…</p>`);
+      try{
+        const r=await api("searchCheck",{id:picker.value});
+        if(!current()||v!==version)return;
+        const slot=(p,key)=>{
+          const x=p.calls.find(c=>c.slot===key);
+          if(x.dispatch==="not_started")return "Not started";
+          return x.inspected==null?"Unknown":label(x.result)+" · "+x.inspected+" of "+x.total+" inspected";
+        };
+        put(card,html`<div class="search-result" data-state="${r.outcome}">
+          <h3>${r.title}</h3><p>${r.next}</p>
+          <p>${r.metadataNote}</p>
+          <p>Visibility after restoration · ${r.recovery.replaceAll("_"," ")}</p></div>
+          ${r.stages.map(s=>html`<section><h4>${label(s.name)} ${s.reason==="none"?"":"· Stopped · "+s.reason}</h4>
+            <div class="search-grid">${s.passes.map((p,i)=>html`<div>
+              <strong>Pass ${i+1}</strong> · ${p.requests} requests
+              <p><b>A</b> ${slot(p,"a")}</p><p><b>B</b> ${slot(p,"b")}</p></div>`)}</div>
+            <details><summary>Request evidence</summary>
+            <p>Robots check · ${s.setup.result} · ${s.setup.dispatch}</p>
+            ${s.passes.map((p,i)=>html`<p>Pass ${i+1} · ${p.start?new Date(p.start*1000).toISOString():"No start"}</p>
+              ${p.calls.map(c=>html`<p class="note">${label(c.slot)} · ${c.dispatch.replaceAll("_"," ")} · ${c.result} · HTTP ${c.status??"—"} · ${c.bytes??"—"} bytes · ${c.elapsed_ms??"—"} ms</p>`)}`)}</details>
+            </section>`)}
+          <p class="note">A miss places the target outside the inspected results. Empty means no records returned. ${r.limit}</p>
+          <button type="button" data-brief>Download search brief · HTML</button>`);
+        wireDecision(card,r);
+      }catch(e){if(current()&&v===version)put(card,html`<p role="alert">Cannot verify the saved search record.</p>`)}
+    }
+    picker.onchange=load;
+    await load();
+  }catch(e){if(current())put(host,html`<p role="status">Saved search history unavailable.</p>`)}
 }
 
 function wireDecision(container,d){

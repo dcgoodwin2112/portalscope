@@ -53,6 +53,17 @@ def options(argv):
         for arg in args:
             command.add_argument(arg)
         return command
+    cmd = add("search-check")
+    cmd.description = ("Check two public phrases against a single targeted loopback scan. "
+                       "create SCAN FILE, run CHECK --stage STAGE --local ORIGIN --dry-run, "
+                       "repeat run with --request-id and --approve, compare CHECK or list. See workspace guide.")
+    cmd.add_argument("verb", choices=("create","run","compare","list","remove"))
+    cmd.add_argument("id", nargs="?")
+    cmd.add_argument("file", nargs="?")
+    cmd.add_argument("--stage", choices=("baseline","changed","restored"))
+    cmd.add_argument("--confirm", help="For remove, repeat the check ID.")
+    cmd.add_argument("--observe-only", action="store_true", help="Continue a planned ungraded comparison after an unstable or incomplete baseline.")
+    cmd.add_argument("--brief", action="store_true", help="With compare and --out, export offline HTML.")
     add("guide")
     add("skill")
     from .starter import STAGES
@@ -239,6 +250,16 @@ def options(argv):
             raise Problem("Use --profile without inline requirements.")
     if parsed.op == "capabilities":
         parsed.operations = sorted(commands.choices)
+    if parsed.op == "search-check":
+        if ((parsed.verb != "list") != (parsed.id is not None)
+                or (parsed.verb == "create") != (parsed.file is not None)
+                or (parsed.verb == "run") != (parsed.stage is not None)
+                or (parsed.verb != "run" and (shared.dry_run or shared.approve))
+                or (parsed.brief and (parsed.verb != "compare" or not shared.out))
+                or (parsed.verb == "remove") != (parsed.confirm is not None)
+                or (parsed.observe_only and parsed.verb != "run")
+                or shared.attach or shared.target or shared.consent or shared.import_check or shared.import_discovery):
+            raise Problem("Use foreground search-check with the saved target. See search-check --help.")
     if parsed.op in REVIEWS:
         if parsed.brief and (shared.compact or not shared.out):
             raise Problem("Use --brief with --out and without --compact.")
@@ -379,6 +400,16 @@ def launch(api, a, emit):
 
 
 def execute(api, a, emit):
+    if a.op == "search-check":
+        from . import search_check
+        if a.verb == "create":
+            return search_check.create(api.w,a.id,read_input(a.file))
+        if a.verb == "run":
+            return search_check.run(api.w,a)
+        if a.verb == "remove":
+            return search_check.remove(api.w,a.id,a.confirm)
+        data = search_check.read(api.w,a.id)
+        return dict(content=search_check.brief(data)) if a.brief else data
     if a.op in REVIEWS and (a.compact or a.brief):
         diagnosis = dispatch(api, a, emit)["diagnosis"]
         if a.brief:
@@ -468,13 +499,13 @@ def dispatch(api, a, emit):
     if a.op in LAUNCH or a.op in ("plan", "run", "repeat"):
         return launch(api, a, emit)
     if a.op == "capabilities":
-        from . import annual, annual_observations, diagnosis, metadata, observations
+        from . import annual, annual_observations, diagnosis, metadata, observations, search_check
         data = api.index()
         return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
                     procurement=data["procurement"], mcp=data["mcp"],
                     metadataReviews=["description-test/1","vocabulary-test/1"], publisherDraft=metadata.DRAFT,
                     nativeObservations=observations.FORMAT, annualSummary=annual.FORMAT,
-                    annualObservations=annual_observations.VERSION, publisherDiagnosis=diagnosis.VERSION,
+                    annualObservations=annual_observations.VERSION, publisherDiagnosis=diagnosis.VERSION, searchCheck=search_check.VERSION,
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
@@ -609,7 +640,7 @@ def main(argv):
     try:
         a = options(argv)
         base.update(operation=a.op, request_id=a.request_id)
-        if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan", "evaluate", "rebaseline"):
+        if a.dry_run and a.op not in (*LAUNCH, "search-check", "repeat", "run", "plan", "evaluate", "rebaseline"):
             raise Problem("Use --dry-run with a launch command, run, repeat or plan.")
         if a.op in ("plan", "run", "grade", "import", "impact", "metadata-plan"):
             a.data = read_input(a.file)

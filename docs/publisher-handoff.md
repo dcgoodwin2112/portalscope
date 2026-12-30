@@ -4,6 +4,16 @@ Use this for a scoped local rehearsal. Keep the CLI and Observatory on
 the same private workspace and installed version. The publisher alone
 controls edits, deployment and restoration.
 
+## Optional local search check
+
+For a disposable loopback catalogue with one verified target, follow
+[Check local search visibility](../src/opendata_agent_check/workspace/guide.md#check-local-search-visibility)
+in the installed guide. Confirm `searchCheck` in capabilities first.
+Keep the phrase key private. Establish both hits before changing a field.
+Get the fixture operator to verify indexing and restoration. Reopen the
+targeted scan to inspect **Native search visibility**. Keep the comparison
+JSON with the offline brief. A search hit cannot grade an agent answer.
+
 ## Prepare
 
 1. Run `portalscope --version`, `portalscope workspace capabilities`

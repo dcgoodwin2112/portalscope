@@ -1683,3 +1683,15 @@ readers for historical comparisons. No portal changes are required.
   Keep identifiers and proposal text out of the offline brief. To
   withdraw this behavior remove the assessment, exports, capability
   and client panels together. Stored observations require no migration.
+
+- **2026-12-30. Keep search checks separate from model trials.**
+  The [paired visibility check](phases/native-search-regression.md) uses
+  a fixed eight-result window, direct identity checks and opposite pass
+  orders to distinguish repeated loss from variation. An authorized
+  loopback grant and separate approval cover each stage. Preserve
+  interrupted attempts. Require a fresh check to retry. Keep raw phrases
+  in the protected definition, display A and B, and let the fixture
+  operator establish settlement independently. To withdraw the feature,
+  remove the command, capability and read-only view together. Export
+  required briefs before retiring private definitions. Other evaluations
+  need no migration.

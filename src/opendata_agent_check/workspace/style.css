@@ -926,3 +926,11 @@ tr:hover td{background:#1b324b}
 .decision-card button{white-space:normal}
 .decision-check{margin:14px 0;padding:14px;background:rgba(50,149,143,.1);border-radius:6px}
 .decision-check p{margin-bottom:0}
+
+.search-review select{max-width:100%;margin:.75rem 0}
+.search-result{padding:1rem 1.25rem;border-left:5px solid #b26622;background:rgba(177,106,16,.08);margin:.75rem 0}
+.search-result[data-state=retained]{border-color:#08776d;background:rgba(8,119,109,.07)}
+.search-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.7rem;margin:.6rem 0}
+.search-grid>div{border:1px solid #bdcbc9;border-radius:.55rem;padding:.85rem}
+.search-grid p,.search-review details p{margin:.4rem 0}
+.search-grid b{display:inline-block;color:#065f58;background:#e0f1ec;padding:.08rem .4rem;border-radius:.3rem}
