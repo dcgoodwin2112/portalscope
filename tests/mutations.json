@@ -53357,6 +53357,42 @@
     "new": "if False and"
   },
   {
+    "id": "native-window-missing-selection",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_scan_removal"
+    ],
+    "old": "if receipt or record.get(\"selectionDigest\"):",
+    "new": "if receipt:"
+  },
+  {
+    "id": "native-window-damaged-scan",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_scan_removal"
+    ],
+    "old": "possible_source = not receipt or",
+    "new": "possible_source = bool(receipt) and"
+  },
+  {
+    "id": "native-window-multi-scan",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_scan_removal"
+    ],
+    "old": "len(receipt.get(\"items\", ())) <= 1",
+    "new": "True"
+  },
+  {
+    "id": "native-window-untargeted",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_scan_removal"
+    ],
+    "old": "receipt.get(\"targeted\") and len(receipt.get(\"items\", ()))",
+    "new": "len(receipt.get(\"items\", ()))"
+  },
+  {
     "id": "diagnosis-single-safety-check",
     "file": "src/opendata_agent_check/workspace/diagnosis.py",
     "tests": [

@@ -308,11 +308,13 @@ class Actions:
         with self.w.lock:
             record = self.w.lookup(id)
             receipt = record.get("selection")
-            if receipt:
+            # Reloading a damaged scan drops its selection but retains the digest.
+            if receipt or record.get("selectionDigest"):
                 from . import search_check
                 history = search_check.read(self.w)
-                if history["unavailable"] and receipt.get("targeted") and len(receipt["items"]) == 1:
-                    raise Problem("Cannot verify search links. Restore the intact workspace before removing a single-dataset scan.")
+                possible_source = not receipt or (receipt.get("targeted") and len(receipt.get("items", ())) <= 1)
+                if history["unavailable"] and possible_source:
+                    raise Problem("Cannot verify search links. Recover the search checks before removing a possible source scan.")
                 if any(row["scan"] == id for row in history["checks"]):
                     raise Problem("First remove the linked search checks with search-check remove CHECK --confirm CHECK.")
             if any(id in (r["id"], e["source"]) for r, e in evaluations.entries(self.w)):

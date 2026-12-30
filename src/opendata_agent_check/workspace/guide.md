@@ -215,9 +215,12 @@ the phrases and may keep logs. A preview stays valid until the check
 or inputs change. A readable HTTP 200 robots.txt is required.
 Unverifiable files are skipped in the list and count toward the limit.
 A damaged check could belong to any targeted scan of one dataset. Removal
-of those scans is blocked until every check can be verified. Keep the
-damaged workspace intact. Restore a complete private backup to a separate
-location or start a new workspace.
+of those scans and damaged scans with an unverifiable selection is
+blocked until every check can be verified. You cannot remove an
+unverified check through the CLI. If only file permissions changed,
+have the workspace owner verify the files and restore owner-only
+read and write access. Otherwise preserve the damaged workspace and
+restore a complete private backup separately or start a new workspace.
 The integrity check detects accidental changes. It cannot establish trust
 against someone who controls the workspace or restores an older copy.
 If the baseline is unstable or misses a phrase, stop. For a preplanned

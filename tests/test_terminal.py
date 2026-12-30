@@ -308,6 +308,35 @@ class Terminal(unittest.TestCase):
         self.assertEqual(self.call("remove",rid,"--confirm",rid)["id"],rid)
         self.assertEqual(self.portal.count(),original+9)
 
+    def test_search_scan_removal(self):
+        def scan(*datasets):
+            args = ["scan", self.url, "--interval", 0, "--budget", 120]
+            if not datasets:
+                args.extend(["--sample", 1])
+            for index in datasets:
+                args.extend(["--dataset", fixtures.DATASETS[index]["id"]])
+            return self.call(*args)["id"]
+
+        source, multi, ordinary = scan(0), scan(0, 1), scan()
+        terms = self.folder / "phrases.json"
+        terms.write_text(json.dumps({"a": "Rental", "b": "Housing"}))
+        key = self.call("search-check", "create", source, terms)["id"]
+        check = self.root / (".search-" + key + ".json")
+        check.chmod(0o644)
+        for other in (multi, ordinary):
+            self.assertEqual(self.call("remove", other, "--confirm", other)["id"], other)
+
+        # On reopening a damaged scan the engine discards its selection.
+        (self.root / source / "results.json").write_text("{}")
+        self.assertEqual(self.call("show", source)["run"]["state"], "failed")
+        blocked = self.call("remove", source, "--confirm", source, code=2)
+        self.assertIn("Cannot verify search links", blocked["error"])
+        check.chmod(0o600)
+        linked = self.call("remove", source, "--confirm", source, code=2)
+        self.assertIn("linked search checks", linked["error"])
+        self.call("search-check", "remove", key, "--confirm", key)
+        self.assertEqual(self.call("remove", source, "--confirm", source)["id"], source)
+
     def test_metadata_plan(self):
         for platform in ("dkan", "ckan"):
             self.portal.routes = getattr(fixtures, platform+"_routes")(self.url)
