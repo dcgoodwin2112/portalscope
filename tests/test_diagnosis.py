@@ -56,7 +56,8 @@ class Decisions(unittest.TestCase):
         self.assertFalse(hold["eligible"])
         self.assertEqual(hold["check"],"restore")
         self.assertNotEqual(good["reference"],hold["reference"])
-        self.assertIn("1 failed",hold["detail"])
+        self.assertIn("1 failed safety check.",hold["detail"])
+        self.assertIn("0 failed safety checks.",good["detail"])
         self.record["conditions"]["method"]="no"
         self.assertEqual(self.decide()["stage"],"risk")
         self.assertIn("No comparable",self.decide()["detail"])
@@ -64,6 +65,21 @@ class Decisions(unittest.TestCase):
         self.assertEqual(self.decide()["check"],"source")
         self.assertEqual(self.decide()["heading"],"Hold the change")
         self.assertTrue(self.decide()["hold"])
+
+    def test_single_measure_gain_requires_paired_search(self):
+        self.review = self.fx.review()
+        self.record["reference"] = native.template(self.review)["reference"]
+        trials = native.assess(self.review, self.record)
+        result = d.attach(dict(self.review, trialReview=trials))
+        decision = result["diagnosis"]
+        self.assertEqual(decision["check"], "unpaired_gain")
+        self.assertTrue(decision["hold"])
+        self.assertFalse(decision["eligible"])
+        self.assertIn("Both edited attempts gained support", decision["html"])
+        self.assertIn("equivalent alternate phrase", result["advice"]["next"])
+        self.assertNotIn("Repeat with fresh questions", native.markdown(trials))
+        self.rows["edited"]["safety"] = "failed"
+        self.assertEqual(self.decide()["check"], "restore")
 
     def test_control(self):
         self.rows["edited"]["control"][0]="delivered"

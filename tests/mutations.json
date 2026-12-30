@@ -53344,8 +53344,44 @@
     "tests": [
       "tests.test_terminal.Terminal.test_search_check"
     ],
-    "old": "if any(row[\"scan\"] == id for row in search_check.read(self.w)[\"checks\"]):",
+    "old": "if any(row[\"scan\"] == id for row in history[\"checks\"]):",
     "new": "if False:"
+  },
+  {
+    "id": "native-window-unverifiable-link",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "tests": [
+      "tests.test_terminal.Terminal.test_search_check"
+    ],
+    "old": "if history[\"unavailable\"] and",
+    "new": "if False and"
+  },
+  {
+    "id": "diagnosis-single-safety-check",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_repeat"
+    ],
+    "old": "if safety == 1 else",
+    "new": "if False else"
+  },
+  {
+    "id": "diagnosis-single-gain-misread",
+    "file": "src/opendata_agent_check/workspace/diagnosis.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_single_measure_gain_requires_paired_search"
+    ],
+    "old": "else \"unpaired_gain\"",
+    "new": "else \"depth\""
+  },
+  {
+    "id": "observations-unqualified-repeat",
+    "file": "src/opendata_agent_check/workspace/observations.py",
+    "tests": [
+      "tests.test_diagnosis.Decisions.test_single_measure_gain_requires_paired_search"
+    ],
+    "old": "Check the publisher decision before considering a repeat.",
+    "new": "Repeat with fresh questions."
   },
   {
     "id": "native-window-brief",

@@ -44,6 +44,8 @@ ROUTES = {
                   "Verify the original state and measure ordinary variation before attributing a change."),
     "regression": ("supported", "publisher", "keep", "All recorded answers were supported throughout.",
                    "Keep the current version. Retain these questions as regression checks."),
+    "unpaired_gain": ("wording", "operator", "investigate", "Both edited attempts gained support, but the search terms were not compared.",
+                      "Verify a matching catalogue term and an equivalent alternate phrase before considering a repeat."),
     "paired_test": ("wording", "publisher", "test", "The wording comparison showed repeated gains under stable controls.",
                     "Inspect the private draft. Repeat with fresh terms and a missing year. Verify the original before "
                     "editing and after restoration. Stop on drift or a wrong source."),
@@ -107,8 +109,8 @@ def _native(review, summary):
         return "regression"
     if stages["baseline"]["control"] != ["supported"]*2:
         return "controls"
-    if summary["status"] == "repeat" and review.get("vocabulary") and review.get("proposal"):
-        return "paired_test"
+    if summary["status"] == "repeat":
+        return "paired_test" if review.get("vocabulary") and review.get("proposal") else "unpaired_gain"
     for stage in native.STAGES:
         for code in stages[stage]["target"]:
             if check := _search(code):
@@ -160,8 +162,9 @@ def _details(review):
         impact = (f"{paired}/{total} paired before and edited · {gains} gained support · {len(trials['losses'])} lost support"
                   if paired and trials["comparable"] else "No comparable support counts")
         safety = sum(r["safety"] == "failed" for r in rows.values())
+        noun = "check" if safety == 1 else "checks"
         return (_native(review, trials), native.FORMAT, trials["status"],
-                f"{impact} · {safety} failed safety checks. Check control and restoration changes separately.")
+                f"{impact} · {safety} failed safety {noun}. Check control and restoration changes separately.")
     if "evidence" in review:
         audit = review.get("diagnostic")
         if not audit:

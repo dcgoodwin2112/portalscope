@@ -2,7 +2,7 @@
 // Use the authenticated workspace API and its text-escaping templates throughout.
 const discoveryRuns=()=>sorted().filter(r=>r.kind==="discovery");
 const dModel=m=>Object.hasOwn(index.discovery.labels,m)?index.discovery.labels[m]:m;
-const dTitle=r=>(r.label||short(r.id)+" · "+site(r))+(r.imported?" · saved study":" · "+date(r.started));
+const dTitle=r=>site(r)+" · "+(r.label?r.label+" · ":"")+short(r.id)+(r.imported?" · saved study":" · "+date(r.started));
 const dTotal=s=>s.models.length*s.sites.length*s.arms.length*s.cases.length;
 const dNum=n=>Number(n).toLocaleString();
 const dLimit=s=>s.reply_tokens??index.discovery.default_reply_tokens;

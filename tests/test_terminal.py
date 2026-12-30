@@ -299,9 +299,13 @@ class Terminal(unittest.TestCase):
         secret.write_bytes(snapshot)
         secret.chmod(0o644)
         self.call("search-check","compare",key,code=2)
+        blocked = self.call("remove",rid,"--confirm",rid,code=2)
+        self.assertIn("Cannot verify search links", blocked["error"])
+        self.assertEqual(self.call("show",rid)["run"]["id"], rid)
         secret.chmod(0o600)
         self.call("search-check","remove",key,"--confirm",key)
         self.assertEqual(self.call("search-check","list")["checks"],[])
+        self.assertEqual(self.call("remove",rid,"--confirm",rid)["id"],rid)
         self.assertEqual(self.portal.count(),original+9)
 
     def test_metadata_plan(self):

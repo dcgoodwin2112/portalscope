@@ -30,7 +30,7 @@ ADVICE = {
     "unmatched": "Check question, model, method and portal conditions. This record cannot support a comparison.",
     "incomplete": "Keep unobserved attempts open. Complete or investigate the missing evidence before drawing conclusions.",
     "variation": "The controls or restoration differ. Investigate ordinary variation and confirm the original state.",
-    "repeat": "Repeat with fresh questions. Both attempts produced supported answers after the edit. Both baseline searches missed the target.",
+    "repeat": "Both edited attempts gained support after two baseline misses. Check the publisher decision before considering a repeat.",
     "review": "Inspect each attempt. The results do not isolate a repeated discovery gain.",
 }
 

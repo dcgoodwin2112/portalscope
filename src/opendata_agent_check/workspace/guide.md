@@ -214,7 +214,10 @@ Keep the input file as a separate A/B key. The local server sees
 the phrases and may keep logs. A preview stays valid until the check
 or inputs change. A readable HTTP 200 robots.txt is required.
 Unverifiable files are skipped in the list and count toward the limit.
-Use a separate workspace when records are damaged.
+A damaged check could belong to any targeted scan of one dataset. Removal
+of those scans is blocked until every check can be verified. Keep the
+damaged workspace intact. Restore a complete private backup to a separate
+location or start a new workspace.
 The integrity check detects accidental changes. It cannot establish trust
 against someone who controls the workspace or restores an older copy.
 If the baseline is unstable or misses a phrase, stop. For a preplanned
@@ -875,9 +878,12 @@ safety remains unknown.
 Review totals alongside individual slots. Missing attempts never imply
 a loss. A lost slot is a previously supported answer with an observed
 unsuccessful counterpart. Differences under unmatched conditions cannot
-be attributed to the edit. Even a consistent gain only warrants another
-test on fresh questions. These are publisher observations. They do not
-change automated grades, a regression check or deployment permissions.
+be attributed to the edit. If a single measure gains support in both
+edited attempts, first compare the catalogue and alternate terms. Only
+a paired wording review with stable controls and passed safety checks
+can qualify for another local test on fresh questions. These publisher
+observations leave grades, regression checks and deployment permissions
+unchanged.
 
 Save the private record as JSON or the wording-free Markdown summary.
 The CLI returns the same record and `data.trialReview.markdown`. Use
@@ -2177,27 +2183,56 @@ before repeating a comparison.
 
 ### Rehearse Discovery offline
 
-Use the Python interpreter from the installed environment and a new
-directory. This creates synthetic workspaces with fictional timings
-and token counts. It contacts no portal or model. The optional
-`--check` builds a second copy, compares all saved files and checks
-the expected decisions. Success prints a JSON map of run IDs.
+Activate the installed environment. In a private directory, choose a
+new destination. Both platforms share one synthetic workspace. No portal
+or model is contacted. Times and token counts are fictional. The optional
+`--check` builds a second copy, compares saved files and checks decisions.
 
 ```sh
 python -m opendata_agent_check.discovery.rehearsal --check ./grant-demo
 portalscope workspace list --compact --workspace ./grant-demo
+```
+
+The first command prints a JSON map. Start with `dkan`. Set `SITE=dkan`
+and copy its `suite`, `control`, `extra`, `limits` and `partial` IDs into
+the shell variables `SUITE`, `CONTROL`, `EXTRA`, `LIMITS` and `PARTIAL`.
+Use the IDs from the same platform throughout.
+
+```sh
 portalscope workspace show "$SUITE" --workspace ./grant-demo
 portalscope workspace compare "$CONTROL" "$EXTRA" --compact --workspace ./grant-demo
-portalscope workspace report "$SUITE" --format html --out suite.html --workspace ./grant-demo
+portalscope workspace compare "$CONTROL" "$LIMITS" --compact --workspace ./grant-demo
+portalscope workspace compare "$CONTROL" "$PARTIAL" --compact --workspace ./grant-demo
+portalscope workspace report "$SUITE" --format html --out "$SITE-suite.html" --workspace ./grant-demo
 portalscope serve --workspace ./grant-demo
 ```
 
-Set the uppercase variables from the corresponding lowercase entries
-under one portal. Inspect the suite, then compare control to repeat,
-extra, limits and partial in turn. Expect retain, extra cost, hold for
-limits and hold for a missed trial. The next-link suite deliberately
-loses one pass despite gaining three. These are software controls.
-They say nothing about which intervention a real agent would prefer.
+Open the local address printed by the server and enter the one-time
+code privately. Under **Tools → API discovery → View results**, select the
+platform's **Scripted grants · suite** in **Experiment**. Match the
+first six characters of the suite ID. Leave **Baseline** empty. Expand **Guided → Next link** and
+follow the lost pass to its **After** trial. Check written rows and the
+calculation. Choose **Report → Save report** to keep a workspace copy.
+The earlier CLI `--out` alone only wrote a file. Stop the server with
+Ctrl+C before returning to the standalone CLI.
+
+```sh
+portalscope workspace list --kind report --compact --workspace ./grant-demo
+```
+
+Set `REPORT` to the `data.reports` entry's `id` whose `sources` contains
+your suite ID. Reopen that snapshot and compare the files offline.
+
+```sh
+portalscope workspace saved-report "$REPORT" --format html --out "$SITE-reopened.html" --workspace ./grant-demo
+cmp "$SITE-suite.html" "$SITE-reopened.html"
+```
+
+Repeat from the ID map with `SITE=ckan` and its IDs. Use fresh output
+names on another pass. Expect extra work, a hold for different limits
+and a hold for a missed trial. Comparing control to `repeat` should
+retain the baseline. The next link deliberately loses one pass despite
+gaining three. These controls cannot predict real agent performance.
 
 ### Explain a Discovery search
 

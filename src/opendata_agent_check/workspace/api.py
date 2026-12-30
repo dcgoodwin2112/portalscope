@@ -307,9 +307,13 @@ class Actions:
     def remove(self, id):
         with self.w.lock:
             record = self.w.lookup(id)
-            if record.get("selection"):
+            receipt = record.get("selection")
+            if receipt:
                 from . import search_check
-                if any(row["scan"] == id for row in search_check.read(self.w)["checks"]):
+                history = search_check.read(self.w)
+                if history["unavailable"] and receipt.get("targeted") and len(receipt["items"]) == 1:
+                    raise Problem("Cannot verify search links. Restore the intact workspace before removing a single-dataset scan.")
+                if any(row["scan"] == id for row in history["checks"]):
                     raise Problem("First remove the linked search checks with search-check remove CHECK --confirm CHECK.")
             if any(id in (r["id"], e["source"]) for r, e in evaluations.entries(self.w)):
                 raise Problem("Retire the named evaluation before removing its baseline or questions.")
