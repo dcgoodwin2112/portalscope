@@ -94,7 +94,10 @@ def options(argv):
     cmd.add_argument("--restored", type=int, required=True, help="Number of controls after restoration.")
     cmd.add_argument("--min-coverage", type=int, required=True)
     cmd.add_argument("--max-losses", type=int, required=True)
-    add("planned-decision", "id").add_argument("--save", action="store_true", help="Use only finished scheduled repeats.")
+    cmd = add("planned-decision", "id").add_mutually_exclusive_group()
+    cmd.add_argument("--save", action="store_true", help="Save a detailed decision for finished scheduled repeats.")
+    cmd.add_argument("--finding", choices=("json", "html"),
+                     help="Only the shareable comparison finding. Use --out with a new filename.")
     for operation in ("intervention", "decision"):
         cmd = add(operation, "edited")
         if operation == "decision":
@@ -343,7 +346,7 @@ def dispatch(api, a, emit):
     if a.op == "plan-comparison":
         return api.actions["saveComparison"](a.id, a.change, a.before, a.restored, a.min_coverage, a.max_losses)
     if a.op == "planned-decision":
-        return api.planned(a.id, a.save)
+        return api.planned(a.id, a.save, a.finding)
     if a.op == "save-evaluation":
         return api.actions["saveEvaluation"](baseline=a.baseline, name=a.name)
     if a.op == "retire-evaluation":
@@ -387,7 +390,8 @@ def dispatch(api, a, emit):
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE,
-                    templates=sorted(questions.CUSTOM), bulk=imports.FORMAT, grading=grading.FORMAT)
+                    templates=sorted(questions.CUSTOM), bulk=imports.FORMAT, grading=grading.FORMAT,
+                    finding="portalscope/finding/1")
     if a.op == "list":
         data = api.index()
         if a.kind:

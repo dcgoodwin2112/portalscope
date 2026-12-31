@@ -1015,6 +1015,53 @@ separately (`data.comparison.matches` is false). It cannot fill a gap.
 Counts cover this retained evaluation only. Retiring ends the plan and
 preserves saved snapshots. Use a new evaluation for a different plan.
 
+### Forward a comparison finding
+
+Choose a known table and an automatically verifiable question. Before the
+baseline, record your primary outcome, attempts, limits and how to treat
+missing answers. Use the same selection and limits in every run. Add at
+least one unchanged control before the proposed edit. Use `--change row-order`
+to test ordering or `--change unchanged` to leave every slot untouched.
+For an unchanged plan, the edit and restored slots are comparison positions.
+Any movement there is control variation and makes the finding inconclusive. Keep the portal
+change and rollback under operator control on a disposable copy.
+
+After the scheduled edit finishes, open **Review planned decision**.
+Follow **Inspect journey** from each slot to check the recorded calls
+and outcomes. Download the finding as one-page HTML or JSON. The same
+offline exports work on the CLI with an active saved evaluation.
+
+```sh
+ps_work planned-decision "$EVAL" --finding json
+ps_work planned-decision "$EVAL" --finding json --out finding.json
+ps_work planned-decision "$EVAL" --finding html --out finding.html
+```
+
+Use new filenames. Without `--out`, JSON appears in `data` and HTML in
+`data.content`. Export separately from `--save`. A saved detailed report
+does not include the finding. Export before retiring the evaluation.
+Review counts and scope before sharing. Keep the workspace and full
+decision private.
+
+In `portalscope/finding/1`, read `verdict`, `reason` and `next` first.
+More or fewer correct answers describe these runs only. Each method
+needs all matching grades, stable controls and a consistent direction.
+A decline counts as unsuccessful. An unfinished slot, changed control,
+missing grade, mixed movement, identical files, manual or unsupported
+reference, or absence of a pre-edit control makes the finding inconclusive.
+The separate `gate` covers the baseline and edit pair only. For automated
+exit status continue using `regression --gate`.
+
+Run counts include all methods. Source labels summarize recorded fetch
+errors, rows and reported zero totals. Mixed means multiple observations.
+An HTTP error alone cannot establish an empty table.
+`pages` counts attempts with a measured
+HTTP table preview containing retained rows followed by a reply.
+`withPage` counts the correct subset. Neither confirms a particular row
+or support for the answer. Missing measures, including unsupported MCP
+page joins, are unknown. Request charges cover the task phase and can
+differ from HTTP requests sent. Scripted checks have no model cost.
+
 ### Continue after a PortalScope upgrade
 
 Finish an evaluation series before upgrading, including patch releases.

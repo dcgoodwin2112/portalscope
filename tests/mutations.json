@@ -48517,5 +48517,212 @@
     "tests": [
       "tests.test_compatibility.Published.test_archived_regression"
     ]
+  },
+  {
+    "id": "finding-manual",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "result[\"manual\"] or not known",
+    "new": "not known",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-incomplete",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "not result[\"comparison\"][\"complete\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-duplicate",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "if result[\"identical\"]:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-drift",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "if i != unchanged + 1 and",
+    "new": "if False and",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-controls",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "if not unchanged:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-mixed",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "if gained and lost:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-all-slots",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "m[\"common\"] != m[\"planned\"]",
+    "new": "False",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-source",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "q[\"template\"] in questions.TEMPLATES",
+    "new": "True",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-disclosure",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "if count(value) is None:",
+    "new": "if False:",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-boolean",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "type(n) is int and",
+    "new": "isinstance(n, int) and",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-model",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "used.get(\"tokens_recorded\")",
+    "new": "None",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-safety",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "default-src 'none'",
+    "new": "default-src *",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-fallback",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "result[\"finding\"] = None",
+    "new": "result[\"finding\"] = {}",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "finding-save",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "persist or export not in",
+    "new": "False or export not in",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "finding-cli",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "api.planned(a.id, a.save, a.finding)",
+    "new": "api.planned(a.id, a.save)",
+    "tests": [
+      "tests.test_terminal.Terminal.test_comparison_plan"
+    ]
+  },
+  {
+    "id": "finding-no-edit",
+    "file": "src/opendata_agent_check/workspace/planning.py",
+    "old": "change == \"unchanged\" else role",
+    "new": "False else role",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-empty",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "facts.get(\"total_status\") == \"reported\"",
+    "new": "True",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-error",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "observations.add(\"Fetch error\")",
+    "new": "pass",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-shown",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "or c[\"shown\"] is not True",
+    "new": "or False",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-sent",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "or req[\"sent\"] is not True",
+    "new": "or False",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-page",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "observations.add(\"Rows\")",
+    "new": "pass",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-outside",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "extras=required(plan[\"extras\"])",
+    "new": "extras=0",
+    "tests": [
+      "tests.test_finding"
+    ]
+  },
+  {
+    "id": "finding-no-drift",
+    "file": "src/opendata_agent_check/workspace/finding.py",
+    "old": "if no_edit and (gained or lost):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_finding"
+    ]
   }
 ]

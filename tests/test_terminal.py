@@ -1310,6 +1310,13 @@ class Terminal(unittest.TestCase):
         self.call("remove", edited, "--confirm", edited, code=2)
         initial = self.call("planned-decision", eid)
         self.assertTrue(initial["comparison"]["matches"])
+        export_cmd = ("planned-decision", eid, "--finding")
+        partial = self.call(*export_cmd, "json")
+        self.assertEqual(partial["verdict"], "inconclusive")
+        self.assertEqual([r["state"] for r in partial["runs"]], ["finished", "omitted", "finished", "pending"])
+        self.assertEqual((partial["prior"], partial["extras"]), (1, 0))
+        self.call(*export_cmd, "html", "--save", code=2)
+        self.assertEqual(self.call("planned-decision", eid), initial)
         self.assertFalse(initial["comparison"]["complete"])
         self.assertIn("omitted", str(initial["comparison"]))
         self.assertIn("Comparison incomplete", initial["evidence"])
@@ -1342,7 +1349,21 @@ class Terminal(unittest.TestCase):
         with contextlib.closing(Workspace(self.root)) as w:
             api = Actions(w)
             action = api.actions["plannedDecision"]
-            self.assertEqual(action(id=eid)["fingerprint"], checked["fingerprint"])
+            preview = action(id=eid)
+            self.assertEqual(preview["fingerprint"], checked["fingerprint"])
+            self.assertEqual(preview["finding"]["extras"], 1)
+            self.assertEqual(preview["finding"], api.planned(eid, export="json"))
+            self.assertEqual(preview["findingHtml"], api.planned(eid, export="html")["content"])
+            for private in (name, self.url, eid, edited, extra, restored, saved["created"]):
+                self.assertNotIn(private, json.dumps(preview["finding"]) + preview["findingHtml"])
+            with self.assertRaises(Problem):
+                api.planned(eid, persist=True, export="json")
+            with patch("opendata_agent_check.workspace.finding.build", side_effect=KeyError):
+                fallback = action(id=eid)
+                self.assertIsNone(fallback["finding"])
+                self.assertEqual(fallback["gate"], checked["gate"])
+                with self.assertRaises(Problem):
+                    api.planned(eid, export="json")
             with self.assertRaises(Problem):
                 action(id=eid, persist=True, expected=initial["fingerprint"])
             with self.assertRaises(Problem):

@@ -52,6 +52,10 @@ def create(w, id, change, before, restored, min_coverage, max_losses):
         return status(w, updated)
 
 
+def _instruction(change, role):
+    return INSTRUCTIONS["control" if change == "unchanged" else role]
+
+
 def _slot(item, number, role, skipped, nonce):
     digest = studies.digest(["slot/1", item["comparisonDigest"], number, skipped, nonce])
     change = CHANGES[item["comparison"]["options"]["change"]]
@@ -61,7 +65,7 @@ def _slot(item, number, role, skipped, nonce):
         warning = "Starting this step permanently omits " + ", ".join(LABELS[r] for r in omitted) + "."
         if "edited" in omitted:
             warning += " No planned decision will be possible."
-    return dict(number=number, role=role, instruction=INSTRUCTIONS[role], change=change, warning=warning,
+    return dict(number=number, role=role, instruction=_instruction(item["comparison"]["options"]["change"], role), change=change, warning=warning,
                 skipped=skipped, digest=digest)
 
 
@@ -99,7 +103,7 @@ def status(w, item):
         state = "omitted" if number <= last else "pending"
         if row:
             state = row["state"] if row["state"] in ("queued", "running", "stopping", "finished", "stopped", "interrupted") else "failed"
-        slots.append(dict(number=number, role=role, label=LABELS[role], instruction=INSTRUCTIONS[role],
+        slots.append(dict(number=number, role=role, label=LABELS[role], instruction=_instruction(options["change"], role),
                           state=state, run=row["id"] if row else None))
     return dict(**options, label=CHANGES[options["change"]], created=plan["created"],
                 prior=len(previous), extras=extras, slots=slots, notice=NOTICE,

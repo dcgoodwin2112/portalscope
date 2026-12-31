@@ -76,6 +76,10 @@ Before a change, use `workspace plan-comparison` when available to fix
 the agreed controls and limits. Check `workspace evaluations --compact`.
 For a planned step, include the same `--slot N` at preview and launch.
 Check the binding and any skip warning. A repeat without a slot is extra.
+After a scheduled edit, use `workspace planned-decision ID --finding json`
+to check the all-run verdict and next action. Use `--finding html --out finding.html`
+to export a one-page finding. Review it before sharing. An incomplete plan
+can still pass the pairwise gate.
 Use `workspace planned-decision ID --save` and read `data.comparison`
 separately from the gate. Never substitute an extra run for a missing step.
 
