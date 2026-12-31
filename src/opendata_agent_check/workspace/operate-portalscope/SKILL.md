@@ -72,6 +72,10 @@ Read `data.decision` and inspect losses and unmatched attempts per method.
 Add `--save` for a standalone regression report. Use `--gate` only for an
 explicit automation gate.
 
+For an active agent test, use `workspace watch RUN --attach --compact --jsonl`
+on an attached store. Compare the latest `agentProgress` with the final
+`show` snapshot. Never sum snapshots or infer receipt from a write.
+
 Before a change, use `workspace plan-comparison` when available to fix
 the agreed controls and limits. Check `workspace evaluations --compact`.
 For a planned step, include the same `--slot N` at preview and launch.

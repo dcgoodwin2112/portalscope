@@ -249,8 +249,11 @@ def wait_for(api, key, emit, cursor=None):
             r = data["run"]
             cursor = r["seq"]
             view = r.get("view") or {}
-            emit(dict(id=key, state=r["state"], seq=cursor, elapsed=r.get("elapsed"),
-                      recorded=len(view.get("rows", [])), running=view.get("running", []), activity=r.get("activity", "")))
+            event = dict(id=key, state=r["state"], seq=cursor, elapsed=r.get("elapsed"),
+                         recorded=len(view.get("rows", [])), running=view.get("running", []), activity=r.get("activity", ""))
+            if "agentProgress" in r:
+                event.update(agentProgress=r["agentProgress"], recorded=(r["agentProgress"] or {}).get("results"))
+            emit(event)
             if r["state"] not in ACTIVE:
                 return r
         elif data["state"] not in ACTIVE:
@@ -313,7 +316,7 @@ def execute(api, a, emit):
     if not a.compact:
         return dispatch(api, a, emit)
     def progress(data):
-        emit(compact.pick(data, "id", "state", "step", "seq", "elapsed", "recorded"))
+        emit(compact.pick(data, "id", "state", "step", "seq", "elapsed", "recorded", "agentProgress"))
     return compact.result(dispatch(api, a, progress))
 
 

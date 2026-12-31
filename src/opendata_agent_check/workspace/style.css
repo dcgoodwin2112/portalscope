@@ -637,3 +637,12 @@ tr:hover td{background:#1b324b}
 .finding-slots>div{display:grid;align-content:start;gap:5px;padding:14px;border:1px solid var(--e);border-radius:8px;background:var(--base);color:var(--mut);font-size:12px}
 .finding-slots strong{font-size:19px;color:var(--text)}.finding-slots a{font-size:14px;margin-top:6px}
 .finding .finding-next{padding:14px 0;margin:14px 0;border-top:1px solid var(--e);color:var(--text)}
+
+#journey-progress{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--e);border:1px solid var(--e);border-radius:10px;overflow:hidden;margin:14px 0 10px}
+#journey-progress:empty{display:none}
+#journey-progress>div{display:flex;flex-direction:column;justify-content:space-between;padding:12px 14px;gap:5px;background:var(--p)}
+#journey-progress b{font:600 20px/1.2 ui-monospace,monospace;color:var(--text)}
+#journey-progress>div:last-child b{color:var(--a)}
+#journey-seq{color:var(--mut)}
+@media(max-width:1000px){#journey-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){#journey-progress{grid-template-columns:repeat(2,minmax(0,1fr))}#journey-progress>div{padding:8px 10px}#journey-progress b{font-size:16px}}

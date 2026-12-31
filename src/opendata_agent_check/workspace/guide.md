@@ -1015,6 +1015,31 @@ separately (`data.comparison.matches` is false). It cannot fill a gap.
 Counts cover this retained evaluation only. Retiring ends the plan and
 preserves saved snapshots. Use a new evaluation for a different plan.
 
+### Follow an active Journey
+
+Open Journey and select a running agent test. Select an attempt and
+step to keep it in view. Pause display freezes only this view. Resume
+display gets the latest snapshot. Use Stop in the run controls
+to stop execution.
+After a read failure, retry or reopen the saved result.
+
+For a workspace with CLI attachment enabled, use
+`ps_work watch "$RUN" --attach --compact --jsonl`. Compare the final
+`data.run.agentProgress` with `show RUN --compact` after shutdown.
+Each progress event carries cumulative counters for its snapshot
+under `data.agentProgress`. Never sum events. Polling may skip states.
+In agent progress events `recorded` now counts trial results. Other
+checks keep counting check rows.
+
+- `attempts` counts recorded starts. `results` includes unsuccessful trials.
+- `calls` includes errors and refusals. `returned` counts successful tool
+  returns. A successful return can still have no usable rows.
+- `handedOff` counts successful returns passed to the script or included
+  in a later model request. `followedByReply` counts those with a later
+  recorded reply. Neither establishes receipt, understanding or use.
+- Missing or inconsistent recordings can yield null. Inspect skipped
+  and missing attempts in the full run.
+
 ### Forward a comparison finding
 
 Choose a known table and an automatically verifiable question. Before the

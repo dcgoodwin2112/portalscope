@@ -9,6 +9,16 @@ import {pathToFileURL} from "node:url";
 async function smoke(){
   const check=(ok,message)=>{if(!ok)throw Error(message)};
   showSession(true);
+  const bar=$("#activity");
+  put(bar,html`<a href="#runs">Current run</a><button id="stop-active" data-run="one">Stop run</button>`);
+  bar.hidden=false;
+  const stop=$("#stop-active");
+  stop.focus();
+  finishActiveBanner("two","Stopped");
+  check(!stop.disabled&&document.activeElement===stop,"Never disable a different run");
+  finishActiveBanner("one","Finished");
+  check(stop.disabled&&stop.dataset.finished&&document.activeElement===$("a",bar),"Stop focus on completion");
+  bar.hidden=true;bar.replaceChildren();
   const url="https://example.invalid/";
   const scan={id:"a1234567",kind:"check",settings:{url},state:"finished",complete:true,
     pinned:true,started:"2026-02-01",failedChecks:1,label:"<sample>"};
@@ -201,6 +211,80 @@ async function smoke(){
       $("#recording").textContent.includes("No manual review"),"Skipped, missing and incomplete attempts remain distinct");
     agent.view.journeys.pop();
     agent.settings.attempts=1;
+    // Isolate the display loop. No requests, model or real timing.
+    {
+      const savedApi=api, realTimeout=window.setTimeout, realClear=window.clearTimeout;
+      const fresh=(seq,state="running",paths=[path])=>({...agent,seq,state,
+        view:{...agent.view,journeys:paths,tasks:{...agent.view.tasks,trials:[]}},
+        agentProgress:{attempts:paths.length,calls:seq,returned:1,handedOff:1,followedByReply:0,results:0}});
+      let tick=null, output, reads=0, resolve, cursor;
+      const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
+      window.setTimeout=(f,ms)=>{check(!tick,"Only one pending read");tick=f;return 99};
+      window.clearTimeout=id=>{if(id===99)tick=null;else realClear(id)};
+      async function advance(){
+        const f=tick;
+        check(f,"No scheduled read");
+        tick=null;
+        await f();
+      }
+      try{
+        api=async(action,args)=>{
+          check(action==="read","Polling must not control execution");
+          if(args.id===set.id)return {run:source};
+          check(args.id===agent.id,"Wrong attempt target");
+          reads++;
+          cursor=args.cursor;
+          if(output==="defer")return new Promise(r=>resolve=r);
+          if(output==="fail")throw Error("offline");
+          return output;
+        };
+        output={run:fresh(1,"running",[])};
+        await journeyPage(agent.id,null,epoch);
+        const toggle=$("#journey-toggle"), count=()=>$('[data-count="calls"]').textContent;
+        check(!toggle.hidden&&count()==="1"&&!$(".journey-steps"),"Initial waiting state");
+        toggle.click();await flush();
+        check(!tick&&toggle.textContent==="Resume display","Pause before attempts");
+        output={run:fresh(2)};
+        toggle.click();await flush();
+        check(cursor===undefined&&count()==="2"&&tick,"Resume unconditionally");
+        const call=$(".journey-steps button:nth-child(3)");
+        call.focus();call.click();await flush();
+        output={run:fresh(3,"running",[...agent.view.journeys.slice().reverse()])};
+        await advance();
+        check(cursor===2&&document.activeElement.textContent==="Call 3"&&document.activeElement.getAttribute("aria-pressed")==="true"&&$("#journey-attempt").value==="7","Stable identity and keyboard focus");
+        output="defer";const waiting=advance();await flush();
+        toggle.click();await flush();
+        toggle.click();await flush();
+        check(reads===4&&!tick,"One outstanding read");
+        resolve({run:fresh(4,"finished")});await waiting;
+        check(count()==="3"&&tick,"Ignore pre-pause read");
+        output="fail";await advance();
+        check(count()==="3"&&!tick&&toggle.textContent==="Retry update","Preserve stale data");
+        output={run:fresh(5,"running",[{...path,calls:[path.calls[0]]}])};
+        toggle.click();await flush();
+        check(cursor===undefined&&$("#journey-detail").textContent.includes("no longer available"),"Removed step is not replaced");
+        output={seq:5,state:"finished"};await advance();
+        output={run:fresh(6,"stopped",[])};await advance();
+        check(cursor===undefined&&count()==="6"&&toggle.hidden&&$("#journey-state").textContent.includes("Stopped")&&!tick,"Authoritative terminal replay");
+        output={run:fresh(7)};
+        await journeyPage(agent.id,null,epoch);
+        const picker=$("#journey-attempt"), option=picker.options[0];
+        picker.focus();
+        output={run:fresh(8,"running",[path,{...path,trial:99}])};
+        await advance();
+        check(document.activeElement===picker&&picker.options[0]===option&&picker.length===2&&count()==="8",
+          "Picker focus must not stop updates");
+        $("#journey-count a").focus();
+        output={run:fresh(9,"running",[path])};
+        await advance();
+        check(document.activeElement===$("#journey-count a"),"Keep keyboard focus on matrix link");
+        output="defer";const hanging=advance();await flush();
+        epoch++;
+        resolve({run:fresh(8)});await hanging;
+        check(count()==="9"&&!tick,"Invalidate on navigation");
+      }finally{api=savedApi;window.setTimeout=realTimeout;window.clearTimeout=realClear}
+    }
+
     agent.view.tasks.trials[0].reason="manual-review";
     await journeyPage(agent.id,"review",epoch);
     check($(".reveal-review")&&$(".reply").hidden,"Manual review stays private until requested");

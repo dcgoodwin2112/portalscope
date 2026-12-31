@@ -222,6 +222,19 @@ def exercise(binary, platform, *, upgrade=None):
                     assert prior["run"]["kind"] == current["run"]["kind"] == "questions"
                     for field in ("aggregateIds", "evidenceIds"):
                         assert prior["run"].pop(field) == [] and field not in current["run"]
+                for side in ("run", "before"):
+                    if current.get(side, {}).get("kind") == "agent":
+                        # This added projection must be derivable from the original recording.
+                        assert "agentProgress" not in prior[side]
+                        saved = prior[side]["view"]
+                        paths = saved["journeys"]
+                        calls = [(j, c) for j in paths for c in j["calls"]]
+                        returned = [(j, c) for j, c in calls if c["state"] == "returned"]
+                        passed = [(j, c) for j, c in returned if c["shown"]]
+                        assert current[side].pop("agentProgress") == {
+                            "attempts": len(paths), "calls": len(calls), "returned": len(returned),
+                            "handedOff": len(passed), "results": len(saved["tasks"]["trials"]),
+                            "followedByReply": sum(c["turn"] < j["turns"] for j, c in passed)}
                 assert current == prior, (platform, query[0], "0.13.0 evidence changed")
             assert inventory(copy) == frozen == inventory(old), "offline read changed saved file contents"
             print(platform, "offline upgrade preserved evidence and files", flush=True)
