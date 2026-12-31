@@ -4,42 +4,25 @@
 
 ## Current checkpoint
 
-**Planning complete. Cleanup execution and new development are paused.**
-The [cleanup plan](docs/cleanup.md) supersedes the broad 1B benchmark
-assignment and the previous sequence. Work by explicit prompt. Do not
-launch the earlier 1B assignment. The previous 1A work remains a reference
-until its retained changes are selected and verified. No merge, release,
-human sessions, live portal work, inference or staging is implied.
+**Direction agreed. Execution remains paused.** Use the [roadmap](ROADMAP.md) and [cleanup inventory](docs/cleanup.md) for the next assignment. The previous 1A candidate is a reference. The earlier 1B benchmark brief and launcher are superseded. No automatic start, merge, release, site access, model trials or publisher sessions.
 
 ## Active goal
 
-Reduce the maintained product to the capabilities needed to observe,
-verify and reproduce an agent journey. An operator must be able to do
-the work from the CLI. The optional Observatory remains interactive.
-Protect private evidence, general tests and publisher control.
+Verify a known-table task, understand an attempt and retest one controlled change. An operator must be able to work from the CLI alone. The optional Observatory provides interactive investigation. A short finding and structured output must agree on what the evidence supports.
 
-**Next assignment when started** · Fable leads the read-only 1B inventory.
-Use the [disposition tables](docs/cleanup.md#workspace-operation-disposition)
-as hypotheses. Identify each consumer, test, stored format, permission
-and package dependency. Challenge every proposed keep. Return the deletion
-order, blocked cuts, findings register and release decisions. Astra checks
-the inventory against the actual sources and package. Opus challenges
-safety and compatibility. Do not start a new benchmark or redesign.
+### First assignments when authorized
+
+- **Astra** pins 1A and records the cleanup start and review date in the phase record. Bring proposed retained fixes and exclusions to the owner. Keep the draft on hold.
+- **Fable** leads a read-only 1B inventory against those revisions. Return the consumer and dependency map, findings to preserve, immediate cuts, published retirements and blockers. Astra verifies the map. Opus checks the safety and compatibility assumptions.
+- **Astra** may explore the [three interface concepts](ROADMAP.md#explore-the-experience-during-cleanup) from existing sanitized records alongside the inventory. Use sketches to guide cuts. No product changes or participant recruitment in this exercise.
 
 ### Evaluation checks
 
-Phase 1C protects existing behavior before deleting writers or shared
-logic. Use small synthetic cases, independent blind judgments, known
-good and bad results and explicit unknowns. Capture authoritative old
-outputs on the public build. Record differences on the proposed build.
-No broad corpus, production grader redesign or new event schema.
+In 1C, Fable protects existing semantics before shared code or writers are removed. Use small synthetic controls, blind judgments and explicit unknowns. Opus reviews methods. Astra independently reproduces the checks. No new benchmark or instrumentation project. Preserve a safe export path throughout cleanup. The new one-page layout belongs to 2A.
 
 ### Rotation checkpoint
 
-After 1B and 1C check reproducibility, handoff cost, rework and missed
-risks. Preserve independent non-author review of every affected boundary.
-Astra coordinates the later deletion batches. Record the tested revision
-and any unresolved exceptions before the [1F decision](docs/cleanup.md#exit-checks).
+Review [1F readiness](docs/cleanup.md#exit-checks) after two weeks or sooner if ready. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. A notice-period command is still maintained work. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 

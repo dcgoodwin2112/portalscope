@@ -4,9 +4,13 @@
 
 ## Project intent
 
-PortalScope helps open data publishers and developers **follow one question from the agent's starting information to its answer**. See which requests ran, what the portal returned, what evidence was available and where the record ends. Repeat the test to see whether a change helped.
+*See how AI agents use your open data. Understand where they struggle. Verify what makes a difference.*
 
-An agent can do this from the CLI without a browser. A person can use the optional Observatory to launch a run, inspect a step, replay the journey and compare attempts. Both clients should tell the same story from the same evidence. A short, privacy-safe export lets someone else reproduce a problem. A scheduled check should still work for someone who never opens the Observatory.
+PortalScope helps open data publishers and developers test whether an AI agent can answer a real question from their data. Follow the observable steps, check the answer against its source and repeat the task to see whether a change helped. A useful result may be a reason to leave the portal alone.
+
+An agent or operator can run the complete workflow from the CLI. The optional Observatory lets people launch a test, follow a journey and inspect the evidence. Preserve unattended checks and stable machine outputs. Give publishers a one-page finding they can forward with the limits of the evidence and a safe way to reproduce it.
+
+Start with a known table on DKAN or CKAN. Clearly state what the agent was given. General discovery starting with only a portal URL and a question remains a separate goal.
 
 ## What a journey must tell us
 
@@ -23,10 +27,12 @@ For example, a first-page script receives 10 rows and a reported total of 137. I
 - Start with DKAN and CKAN. Ordinary datasets must work through questions, input configuration and shared capabilities. No subject-specific command, prompt branch, field alias or result screen belongs in the default runtime.
 - Preserve the findings from research. Keep the smallest portable test that demonstrates each reusable lesson. Keep experimental runners, private records and presentation stories outside the shipped product.
 - Keep a dependency-free core, explicit authority, bounded read-only access, redaction and private storage. Use disposable copies for interventions. Publishers alone decide whether to deploy or restore a change.
-- Use recommendations only when the evidence supports them. A report is an export from a run. Ranked advice, proposed edits and presentation design are secondary to accurate observation and reproducibility.
+- Keep verification and evidence available in both clients. Export a finding directly from a run or comparison. Keep advice conditional. Never promise an improvement from one example.
 
 These commitments describe the intended product. See the [cleanup plan](docs/cleanup.md) for the limits of today's implementation.
 
 ## Priority rule
 
-First remove work that distracts from a trustworthy journey. Before adding anything, name the recurring user task, show why existing controls are insufficient, and specify what can be simplified or removed. A finding can survive the experiment that produced it.
+Before adding a capability, name a recurring user task. Can it work on two unrelated datasets through configuration alone? Can an agent operate it from the CLI? Does it help reproduce a problem or verify a change? Why do the existing controls fall short?
+
+Prefer the smallest change that completes that task. Preserve distinct evidence, safety and compatibility obligations. Keep a research finding even when its original command goes away.

@@ -56,7 +56,12 @@ verify it against the original version. Keep the final critical audit fresh.
 
 The [cleanup plan](docs/cleanup.md) governs removals. Use the existing
 phase record to document before and after counts, compatibility checks,
-retained findings, risks and rollback. No new feature work before 1F.
+retained findings, risks and rollback. Low-fidelity sketches using existing
+sanitized evidence may inform cleanup. Production feature work waits
+for the owner to accept [1F readiness](docs/cleanup.md#exit-checks).
+Astra tracks published retirements separately. Apply the same safety and
+compatibility checks to each release. Opus independently checks the
+evidence and disclosure claims of the first verification workflow.
 
 ## Working in parallel
 

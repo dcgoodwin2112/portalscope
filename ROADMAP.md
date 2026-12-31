@@ -1,41 +1,70 @@
-# PortalScope roadmap
+# PortalScope · AI Agent Observatory
 
-**31 December 2026 · Cleanup before new development**
+*See how AI agents use your open data. Understand where they struggle. Verify what makes a difference.*
 
-[Project intent](INTENT.md) · [Current status](PLAN.md#current-checkpoint) · [Deletion plan and inventory](docs/cleanup.md) · [Review roles](REVIEWERS.md) · [Release notes](CHANGELOG.md)
+[Intent](INTENT.md) · [Current checkpoint](PLAN.md#current-checkpoint) · [Cleanup inventory](docs/cleanup.md) · [Review roles](REVIEWERS.md)
 
-A publisher should be able to follow one question, inspect the actual exchange with the portal and reproduce a failure. An agent should be able to run the same check unattended. Keep the CLI and optional interactive Observatory focused on those tasks.
+## The next useful outcome
+
+A publisher asks **“Did our change help this agent answer this question?”** An operator can reproduce the check from the CLI, a developer can inspect the journey in the Observatory, and a colleague can act on a one-page finding. All three should be able to tell when the evidence is inconclusive.
+
+Start with a **known table** on DKAN and CKAN. State who chose it. Finding a table independently is a different test. Label scripted checks and real model attempts separately. The first product milestone after cleanup is a repeatable verification workflow. A general claim that an edit improves AI performance requires stronger evidence.
 
 ## Sequence and accountable leads
 
-The first priority is **a smaller installed product**. The next development milestone is locked until 1F passes. These are work phases, independent of release numbering. The plan supersedes the previous calendar and the broad Phase 1B benchmark assignment. It grants no permission to delete, publish, run studies or contact sites.
+Cleanup comes first. Review progress **14 calendar days after the owner starts cleanup**, even if some work remains. Finish earlier if the checks pass. This is a decision point, never an automatic pass or release date. Reuse phase records, fixtures and existing test tools.
 
-| Phase | Driver | First review | Required outcome |
+| Phase | Lead | First review | Deliverable |
 |---|---|---|---|
-| 1A · Freeze the reference | Astra | Fable | Pin the published base, draft and latest local candidate separately. Record remaining acceptance gaps. Keep the draft on hold. |
-| 1B · Map what can go | Fable | Astra | Trace every interface to its consumers, safeguards, stored formats, tests and assets. Preserve one finding per distinct lesson. No product edits. |
-| 1C · Protect meaning | Fable | Opus | Freeze small neutral controls and existing record semantics before removing code. Astra reproduces them independently. No new event system or model benchmark. |
-| 1D · Trim before merging | Astra | Fable | Prepare the smallest safe candidate from the public base. Omit unreleased feature branches, validate the retained fixes and document any published deprecations. |
-| 1E · Delete in batches | Astra | Fable | Remove research execution, redundant interfaces, obsolete assets, scripts and duplicate documentation. Each batch must pass its own compatibility and rollback checks. |
-| 1F · Prove the cuts | Astra | Opus | Publish an internal before/after inventory for the exact candidate. Independent reviewers verify the installed product, previous records and remaining scope. |
+| 1A · Freeze | Astra | Fable | Separate the published base, draft and current candidate. Identify ordinary fixes worth retaining and the unresolved acceptance work. Obtain the owner's scope decision before integration. |
+| 1B · Inventory | Fable | Astra | Account for each entry point, its callers and its evidence role. Mark what can go now, what needs notice and which findings survive. Read-only. |
+| 1C · Safeguards | Fable | Opus | Pin old records, machine outputs and a small set of neutral checks before cutting affected code. Astra reproduces them. |
+| 1D · Trim | Astra | Fable | Prepare a smaller candidate from the public base. Exclude unshipped specialist additions. Keep only independently verified general fixes. |
+| 1E · Remove | Astra | Fable | Cut obsolete code and assets in reversible groups. Give published interfaces an explicit migration path. Record actual removals separately from hidden controls. |
+| 1F · Verify | Astra | Opus | Demonstrate the retained workflow on fresh installs and upgrades. Bring blockers, exceptions and a recommendation to the owner. |
 
-Use the [batch order](docs/cleanup.md#deletion-batches) and [exit checks](docs/cleanup.md#exit-checks). Phase 1B can map dependencies while 1A is held. Begin with a read-only inventory once assigned. Protect shared checks before each deletion. Independent cuts can proceed during a compatibility window. A blocked command cannot justify new feature work.
+The [five deletion groups](docs/cleanup.md#deletion-batches) describe related changes. Work in dependency order. Protect shared checks before their callers disappear. **Keep removing what can safely go during the notice period.** Published commands still owed compatibility are the only execution paths proposed for removal that may remain after 1F. Freeze them, assign owners, name the notice and removal releases, and track them to actual removal.
 
-## What stays usable
+### The two-week decision
 
-- **CLI.** Scan an authorized portal, choose or supply questions, run an approved trial, inspect, repeat, compare, check regressions and export. Keep automation, stable identifiers, permissions and machine-readable errors working.
-- **Observatory.** Keep launch, monitoring, stopping, saved runs and the existing attempt inspector. Move secondary actions into context. Protect users who open existing reports offline. Avoid further report design work.
-- **Evidence.** Tell a scripted check from a real agent. A known table is a supplied starting point. Picking from provided candidates is a different task from discovering a source independently. Preserve these distinctions even when the interface is simplified.
+- **Proceed** only after the [1F checks](docs/cleanup.md#exit-checks) pass and the owner accepts the retained scope. An operator using a short quickstart must be able to run and repeat an ordinary test on both platforms without a dashboard or dataset-specific instructions. Reopen retained records with the existing inspection and offline views.
+- **Narrow** if work is unfinished or a cut is risky. Record the remaining cuts, owners, reasons and next review date. Keep 1F open until the work is finished or the owner explicitly retains an item for a documented general task. Safety and compatibility failures always block.
+- **Stop** for a safety regression, misleading evidence, loss of access to supported records, an unclassified public interface or incompatible automation. The deadline cannot waive these checks.
+
+The proposed 9 root commands and 43 workspace operations measure the eventual reduction. They do not decide readiness. Keep the [published retirement schedule](docs/cleanup.md#compatibility-policy) running alongside later work. A passing checkpoint never authorizes publishing.
+
+## Explore the experience during cleanup
+
+Astra leads a low-fidelity design exercise once assigned. Fable checks task wording and Opus checks attribution. Use the same sanitized recording in all three layouts. No production code, real-time feed, new model runs or portal requests. Sketches inform the work. Selecting a redesign is optional for both 1F and 2A.
+
+| Concept | What to try |
+|---|---|
+| Agent Inspector | Select a step and inspect the call, response, retained evidence and limits. |
+| Live Observatory | Replay recorded events in order. Label playback clearly and leave unobserved steps blank. |
+| Verification Workspace | Put the before/after evidence, retest action and forwardable finding together. |
+
+Start with Inspector plus a compact retest panel as a hypothesis. Use the first-page script as a control. The portal reported 137 rows and returned 10. Can a reader explain why a total was possible and a distinct count was declined, without inventing an access failure? Also try an incomplete recording and a positive control. Never fill gaps for an animation.
+
+Once separately authorized, alternate the order for unfamiliar publishers and CLI operators. Compare with the existing summary. Ask what happened, what is unknown, who should act, what they would retest and what they would forward. Record correctness and unsupported conclusions before preference or speed. Keep the existing frozen acceptance exercises separate.
+
+Prefer the simplest layout that improves correct diagnosis and next steps without increasing false attribution. If readers mistake a script for a model or a write for comprehension, fix the evidence labels first. If the short finding works as well, keep it prominent and make the timeline available on demand. Without reader evidence, the design choice remains provisional.
 
 ## After cleanup
 
-The following order is provisional. Use the smallest working example to decide whether to proceed. None of these items is part of the deletion work.
-
-| Order | Product question | First demonstration |
+| Priority | Lead / review | Evidence to move on |
 |---|---|---|
-| 2A · Replay | Can someone explain a saved run before seeing the grade? | Inspect a known-table attempt on each platform. Show the starting information, sanitized calls, evidence gaps and an incomplete trace. Compare comprehension with the existing summary. |
-| 2B · Follow live | Can the CLI and Observatory follow the same events? | A user pauses the display, catches up and reopens the result. The replay agrees with the completed run. |
-| 2C · Independent discovery | Can an agent find the right data with only an authorized URL and a question? | Test on unfamiliar catalogues with competing sources. Keep supplied-table and connected-tool runs separate. |
-| 2D · Evidence and comparison | Can a publisher reproduce a meaningful difference? | Link evidence to the answer and compare aligned steps, outcomes, costs and unchanged repeats. Include a short issue handoff. |
+| 2A · Verify and replay | Astra / Fable | Complete the known-table workflow below on both platforms. Opus independently checks the comparison and disclosure boundaries. |
+| 2B · Follow live | Astra / Opus | Add live observation only if it helps diagnose an in-progress task. CLI and Observatory agree on events. Pausing the display leaves execution unchanged. Reopening the run reproduces the verified history. |
+| 2C · Test discovery feasibility | Fable / Astra | After an independent operator completes 2A and uses the finding to choose a next action, test a URL and question on unfamiliar catalogues with competing sources. Keep shortlists, supplied identifiers and connected access separate. |
 
-Keep existing regression checks throughout. Reconsider scheduling, network visualization, broader client profiles and ranked advice only when a repeated task warrants them. Reopen real-site observation and staging separately, with explicit authorization. Staging still requires replicated benefit, limits, a willing publisher and tested rollback. A negative study is a valid reason to leave a portal alone.
+### 2A acceptance example
+
+Use the existing inspector and replay where possible. Require a scripted demonstration on each platform. It tests the workflow only. Add model attempts only with separate authorization and limit any claim to that model, configuration, task and data.
+
+1. Choose a known table and task. Before looking at results, specify the primary outcome, attempts per condition, comparison rule, limits and treatment of missing attempts. Include unchanged controls. A single repeat gap is descriptive.
+2. Reopen an attempt without sending requests. Show what the portal returned, any confirmed write to a later model request and what remains unknown. For scripts, mark model delivery and model cost inapplicable.
+3. Have the authorized operator change one thing on a disposable local fixture. Repeat under matched conditions. Verify restoration before reuse or document disposal. Keep failed and missing attempts visible.
+4. Demonstrate a known positive control, an unchanged case with no gain and an inconclusive case. Compare answer support, source, coverage and cost. If evidence cannot sustain the declared comparison, **inconclusive is the correct result**. No improvement is required to pass.
+5. Produce consistent machine-readable output and a **one-page finding** from the same record. Include scope, evidence, verdict, limitations, next action or reason to wait, responsible party if known and safe reproduction instructions. Check the finding offline without exposing private text, paths or credentials.
+
+Keep basic comparison and the finding in 2A. No separate report center or comparison project. Preserve unattended regression checks. Defer advanced visualization, scheduling, ranked advice, new platforms and new studies until a recurring user task warrants them. Live observation of external sites and staging each require separate permission. Staging still requires replicated benefit, a willing publisher, request limits and rehearsed rollback.
