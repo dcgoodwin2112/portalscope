@@ -1632,3 +1632,5 @@ readers for historical comparisons. No portal changes are required.
   pre-upgrade copy and retain the newer workspace separately.
 
 - **2026-12-29. Show comparison status before the pairwise check.** A passing pair can appear beside an unfinished plan. Keep the gate unchanged and test planning separately from the released starter. Reverse by reverting the presentation and observer materials together. Saved reports remain snapshots.
+
+- **2026-12-31. Narrow cleanup to verified cuts.** Start from public main. Retain the published contract while the owner reviews the [retirement proposals](docs/cleanup-dependencies.md). Keep missing evidence distinct from zero. Describe CKAN verification limits and choose ordinary aggregate fields in schema order. Keep the earlier selection rule for registered cases. Preserve study findings and their pinned code, remove the four isolated research helpers and condense historical plans. Revert the corresponding [batch](phases/verified-core.md) if a retained dependency surfaces. Leave original records and authorization checks intact.

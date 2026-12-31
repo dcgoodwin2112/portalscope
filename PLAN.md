@@ -4,21 +4,18 @@
 
 ## Current checkpoint
 
-**Cleanup in progress.** Review the [phase record](phases/verified-core.md), [dependency register](docs/cleanup-dependencies.md) and [findings](docs/experiment-findings.md). Start from public main. The previous 1A candidate remains a separate reference. Keep the draft on hold. No automatic merge, release, live studies or publisher sessions.
+**Cleanup narrowed at the published compatibility boundary.** The [local candidate](phases/verified-core.md) uses public main at `37665fd`. See the [dependency register](docs/cleanup-dependencies.md) and [preserved findings](docs/experiment-findings.md). Leave the previous 1A builds and draft PR 72 separate. No automatic merge, release, live studies or publisher sessions.
 
 ## Active goal
 
 Verify a known-table task, understand an attempt and retest one controlled change. An operator must be able to work from the CLI alone. The optional Observatory provides interactive investigation. A short finding and structured output must agree on what the evidence supports.
 
-### Active assignments
+### Cleanup status
 
-- **Astra** pins 1A and records readiness evidence in the phase record. Bring proposed retained fixes and exclusions to the owner. Keep the draft on hold.
-- **Fable** leads a read-only 1B inventory against those revisions. Return the consumer and dependency map, findings to preserve, immediate cuts, published retirements and blockers. Astra verifies the map. Opus checks the safety and compatibility assumptions.
-- **Astra** may explore the [three interface concepts](ROADMAP.md#explore-the-experience-during-cleanup) from existing sanitized records alongside the inventory. Use sketches to guide cuts. No product changes or participant recruitment in this exercise.
-
-### Evaluation checks
-
-In 1C, Fable protects existing semantics before shared code or writers are removed. Use small synthetic controls, blind judgments and explicit unknowns. Opus reviews methods. Astra independently reproduces the checks. No new benchmark or instrumentation project. Preserve a safe export path throughout cleanup. The new one-page layout belongs to 2A.
+- **1A–1C** · The baseline, caller audit and safeguards for these cuts are in place. Recheck each affected reader, writer and authorization path before further removal.
+- **1D** · The local candidate excludes three unreleased operations. It corrects CKAN wording and removes grant-specific field preferences from ordinary question generation.
+- **1E** · Four checkout tools, three presentation artifacts and five old planning histories have left the working tree. No published execution path has closed. Some historical reports require an [exact earlier checkout](phases/0.11-validation.md#archived-research).
+- **1F remains open.** The owner decides which of the [16 proposals](docs/cleanup-dependencies.md#decision-and-common-contract) should receive notice and in which releases. Astra owns the cut list and migration tests, Fable checks operator continuity and Opus checks evidence, permissions and compatibility. Keep the current tasks working until each decision and notice period are complete.
 
 ### Readiness checkpoint
 

@@ -5,6 +5,9 @@ Python environment, local Docker with Compose v2 and the provisioned
 private snapshot. They are independent of the installed workspace.
 A fresh clone alone has no data, passwords or portal volumes.
 
+For archived reports, start with the [matching study revision and offline commands](../phases/0.11-validation.md#archived-research).
+The report workflow needs saved evidence only. The stack operations below are separate.
+
 ## Switch or stop
 
 From the repository root, run **one command at a time**. Wait for the
