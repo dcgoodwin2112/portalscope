@@ -73,6 +73,8 @@ the [source](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450
 and [offline tests](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tests/test_catalogue_calibration.py).
 Its source matches the original `8e39211` study. The private JSONL output
 used `catalogue-calibration/1`. The launcher had no saved-log reader.
+The original `catalogue_cases.freeze()` digest is
+`fe851f65cbbf1d0aa016fe2081f81ba73d41d87539da1a9d34a73b5eba16553d`.
 For offline reproduction, use an isolated copy of that Git tree and run
 `PYTHONPATH=src:. python -m unittest tests.test_catalogue_calibration`.
 These rehearsals use a scripted model and grant no permission for a new run.

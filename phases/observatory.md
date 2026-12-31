@@ -202,7 +202,7 @@ test. Verify that CLI totals match the accessible table and Present view.
 | Phase | Deliverable | Done when |
 |---|---|---|
 | 3a · Guidance visibility | Implemented locally in Journey, Evidence and Present. New traces can measure an example in table or dataset fetch results. | The [guidance cases](#guidance-visibility) distinguish a missing note, a late note and an incorrect answer after delivery. The CLI and viewer agree on unknowns. |
-| 3b · Source evidence | Implemented locally for the invented grant table in [fed_sample.py](../tools/fed_sample.py). The [walkthrough](../README.md#why-202-awards-have-200-distinct-amounts) links the independent source to the recorded requests. | Reproduce 202 awards and 200 distinct amounts. Identify both duplicate pairs outside the first page. A different source version, unknown row order or insufficient evidence suppresses row highlighting and explains why. |
+| 3b · Source evidence | Implemented locally for the invented grant table in [fed_sample.py](../tools/fed_sample.py). The [walkthrough](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/README.md#why-202-awards-have-200-distinct-amounts) links the independent source to the recorded requests. | Reproduce 202 awards and 200 distinct amounts. Identify both duplicate pairs outside the first page. A different source version, unknown row order or insufficient evidence suppresses row highlighting and explains why. |
 | 4 · Compare changes | Implemented locally for [saved before, after and repeat runs](../docs/reference.md#compare-saved-runs). Show changed findings separately from coverage, common completed pairs beside scheduled trials, and whether the changed guidance arrived in time. | CLI and UI agree on comparable pairs and exclusions. A stale question, changed sample, different model and unread change each get the appropriate explanation. A viewer can switch between model runs without a claim of improvement across models. |
 | 4a · Data visibility | DKAN minimum and [CKAN maximum](../docs/reference.md#ckan-maximum-digital-twin) demos available locally. [Capture, validation and presentation](#4a--data-visibility) implemented locally. | A viewer can distinguish a short page, a clipped preview and an unsent result with evidence for each. |
 | 4b · Aggregate readiness | [Local operation inventory](../docs/reference.md#aggregate-inventory), [agent paths](../docs/aggregate-paths.md) and [reporting](../docs/reference.md#present-aggregate-paths) implemented locally. | Show native support, tool availability, selection, delivery and verified outcome separately. |
@@ -745,7 +745,7 @@ runtime dependencies, real portal snapshots or changes to the grading path.
 
 [Compare saved runs](../docs/reference.md#compare-saved-runs) uses one
 Python projection for the terminal, script-free text and interactive view.
-[Run the stakeholder rehearsal](../README.md#show-a-portal-change-to-stakeholders)
+[Run the stakeholder rehearsal](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/README.md#show-a-portal-change-to-stakeholders)
 with the synthetic fixture. A conditional test double implements the same
 rule on all three runs. The example does not establish a model effect.
 
