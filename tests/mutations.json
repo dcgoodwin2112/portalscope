@@ -26858,7 +26858,7 @@
   {
     "id": "operator-progress",
     "file": "src/opendata_agent_check/workspace/terminal.py",
-    "old": "emit(compact.pick(data, \"id\", \"state\", \"step\", \"seq\", \"elapsed\", \"recorded\"))",
+    "old": "emit(compact.pick(data, \"id\", \"state\", \"step\", \"seq\", \"elapsed\", \"recorded\", \"agentProgress\"))",
     "new": "emit(data)",
     "tests": [
       "tests.test_terminal.Terminal.test_compact"
