@@ -357,10 +357,22 @@ class Limits_(Case):
                       findings["catalogue.native"]["summary"])
         self.assertIn("**Nothing was requested.**", results.report(document))
 
-    def test_no_description_is_said_once(self):
-        document, _ = self.run_on(self.portal("ckan"))
-        self.assertEqual(self.by_id(document)["api.description"]["summary"],
-                         "The portal publishes no machine-readable description of its API.")
+    def test_ckan_description_scope(self):
+        portal = self.portal("ckan")
+        home = fixtures._page("CKAN", "<h1>CKAN</h1>", '<link rel="service-desc" href="/description.json">')
+        portal.routes["/"] = (200, {"Content-Type": "text/html"}, home)
+        portal.routes["/description.json"] = (200, {"Content-Type": "application/json"}, b'{"openapi":"3.0.0"}')
+        document, _ = self.run_on(portal)
+        findings = self.by_id(document)
+        self.assertEqual(findings["access.api-link"]["status"], "pass")
+        result = findings["api.description"]
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(result["evidence"]["description"], "none")
+        self.assertEqual(result["summary"],
+                         "The CKAN adapter did not verify an API description. Check any homepage link separately.")
+        self.assertEqual(result["items"][0]["detail"], "The CKAN adapter did not request an API description document.")
+        self.assertEqual(result["requests"], [])
+        self.assertEqual(portal.count("/description.json"), 0)
 
     def test_budget_exhaustion(self):
         portal = self.portal("dkan")

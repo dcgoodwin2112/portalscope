@@ -1732,7 +1732,7 @@ Why each check is there, and how strong the evidence for it is: [checks.md](chec
 | 3 Dataset pages | `pages.content` | without JavaScript, every sampled page has a title, the start of the dataset's description and a link to one of its distributions (a criterion the metadata cannot supply is skipped) |
 | | `pages.json-ld` | every sampled page carries schema.org `Dataset` JSON-LD |
 | 4 Data API | `api.platform` | the portal answers as DKAN or CKAN; the version is recorded where exposed |
-| | `api.description` | the portal publishes a machine-readable API description (DKAN's OpenAPI). CKAN publishes none; one written by this tool is never counted |
+| | `api.description` | the portal publishes a machine-readable API description (DKAN's OpenAPI). the CKAN adapter does not request this document, so check homepage links separately; one written by this tool is never counted |
 | | `api.metadata` | every sampled dataset's metadata is readable without a key |
 | | `api.datastore` | every sampled distribution can be queried, not only downloaded. Where the portal's metadata puts every one of them outside the datastore, the summary says so once and no query is made |
 | | `api.pagination` | an offset returns the row it should and the answer gives a total; evidence: the row limit where published |

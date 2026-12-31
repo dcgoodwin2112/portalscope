@@ -51384,5 +51384,23 @@
     "tests": [
       "tests.test_decision.Decision.test_mixed_methods"
     ]
+  },
+  {
+    "id": "ckan-description-summary",
+    "file": "src/opendata_agent_check/checks/api.py",
+    "tests": [
+      "tests.test_run.Limits_.test_ckan_description_scope"
+    ],
+    "old": "The CKAN adapter did not verify an API description. Check any homepage link separately.",
+    "new": "The portal publishes no machine-readable description of its API."
+  },
+  {
+    "id": "ckan-description-detail",
+    "file": "src/opendata_agent_check/adapters/ckan.py",
+    "tests": [
+      "tests.test_run.Limits_.test_ckan_description_scope"
+    ],
+    "old": "The CKAN adapter did not request an API description document.",
+    "new": "CKAN publishes no machine-readable description of its API"
   }
 ]
