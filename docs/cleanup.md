@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Current checkpoint](../PLAN.md#current-checkpoint) · [Review rules](../REVIEWERS.md)
 
-**Planning baseline · 31 December 2026. No removal has been made.** A capability needs a named operator task, an evidence or safety obligation, or a time-limited compatibility reason to stay. Otherwise schedule its removal. Being useful in an experiment is sufficient reason to preserve the finding.
+**Original planning baseline · 31 December 2026.** See the [dependency register](cleanup-dependencies.md), [preserved findings](experiment-findings.md) and [cleanup record](../phases/verified-core.md) for progress. A capability needs a named operator task, an evidence or safety obligation, or a time-limited compatibility reason to stay. Otherwise schedule its removal. Being useful in an experiment is sufficient reason to preserve the finding.
 
 ## Baselines
 
@@ -130,7 +130,7 @@ If an old record changes meaning, a denial becomes a success, a private field es
 
 ## Exit checks
 
-**1F decides whether the retained product is ready for development.** Use this checklist in the existing phase record. At the [two-week review](../ROADMAP.md#the-two-week-decision), Astra brings results for the exact revision, Fable checks the operator workflow and Opus assesses exclusions, measurement and safeguards. Apply [risk-based review](../AGENTS.md#development-workflow) to each affected boundary. Record pending human acceptance separately.
+**1F decides whether the retained product is ready for development.** Use this checklist in the existing phase record. At the [readiness review](../ROADMAP.md#the-readiness-decision), Astra brings results for the exact revision, Fable checks the operator workflow and Opus assesses exclusions, measurement and safeguards. Apply [risk-based review](../AGENTS.md#development-workflow) to each affected boundary. Record pending human acceptance separately.
 
 - [ ] Classify every public entry point. Remove the excluded candidate additions. Finish the safe cuts within the agreed scope. Show actual removed code, assets and interfaces separately from hidden, frozen and retained items. Record the reason and owner for each change of scope.
 - [ ] Preserve a verified reference, limitations and a neutral control or explicit reason for each removed study. No private research data in the distribution.
@@ -157,4 +157,4 @@ Astra retained interactive launch and stop under the same permission checks as t
 
 ### Verification roadmap review
 
-Claude Fable 5.2 and Claude Opus 5.6 independently proposed revisions and then reviewed the roadmap draft. Both recommended separating published retirement timing from readiness, keeping 1F open for unresolved cuts, and declaring comparison rules in advance. Astra retained the cleanup-first checkpoint, moved minimal comparison and the shareable finding into 2A and made live observation conditional. The two-week review is a scope decision. It cannot waive safety or evidence checks. These were static reviews of screened planning material. No user preference or release acceptance is implied.
+Claude Fable 5.2 and Claude Opus 5.6 independently proposed revisions and then reviewed the roadmap draft. Both recommended separating published retirement timing from readiness, keeping 1F open for unresolved cuts, and declaring comparison rules in advance. Astra retained the cleanup-first checkpoint, moved minimal comparison and the shareable finding into 2A and made live observation conditional. The owner replaced the calendar checkpoint with a readiness decision. It cannot waive safety or evidence checks. These were static reviews of screened planning material. No user preference or release acceptance is implied.

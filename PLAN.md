@@ -4,15 +4,15 @@
 
 ## Current checkpoint
 
-**Direction agreed. Execution remains paused.** Use the [roadmap](ROADMAP.md) and [cleanup inventory](docs/cleanup.md) for the next assignment. The previous 1A candidate is a reference. The earlier 1B benchmark brief and launcher are superseded. No automatic start, merge, release, site access, model trials or publisher sessions.
+**Cleanup in progress.** Review the [phase record](phases/verified-core.md), [dependency register](docs/cleanup-dependencies.md) and [findings](docs/experiment-findings.md). Start from public main. The previous 1A candidate remains a separate reference. Keep the draft on hold. No automatic merge, release, live studies or publisher sessions.
 
 ## Active goal
 
 Verify a known-table task, understand an attempt and retest one controlled change. An operator must be able to work from the CLI alone. The optional Observatory provides interactive investigation. A short finding and structured output must agree on what the evidence supports.
 
-### First assignments when authorized
+### Active assignments
 
-- **Astra** pins 1A and records the cleanup start and review date in the phase record. Bring proposed retained fixes and exclusions to the owner. Keep the draft on hold.
+- **Astra** pins 1A and records readiness evidence in the phase record. Bring proposed retained fixes and exclusions to the owner. Keep the draft on hold.
 - **Fable** leads a read-only 1B inventory against those revisions. Return the consumer and dependency map, findings to preserve, immediate cuts, published retirements and blockers. Astra verifies the map. Opus checks the safety and compatibility assumptions.
 - **Astra** may explore the [three interface concepts](ROADMAP.md#explore-the-experience-during-cleanup) from existing sanitized records alongside the inventory. Use sketches to guide cuts. No product changes or participant recruitment in this exercise.
 
@@ -20,9 +20,9 @@ Verify a known-table task, understand an attempt and retest one controlled chang
 
 In 1C, Fable protects existing semantics before shared code or writers are removed. Use small synthetic controls, blind judgments and explicit unknowns. Opus reviews methods. Astra independently reproduces the checks. No new benchmark or instrumentation project. Preserve a safe export path throughout cleanup. The new one-page layout belongs to 2A.
 
-### Rotation checkpoint
+### Readiness checkpoint
 
-Review [1F readiness](docs/cleanup.md#exit-checks) after two weeks or sooner if ready. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. A notice-period command is still maintained work. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
+Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. A notice-period command is still maintained work. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 

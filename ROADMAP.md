@@ -12,7 +12,7 @@ Start with a **known table** on DKAN and CKAN. State who chose it. Finding a tab
 
 ## Sequence and accountable leads
 
-Cleanup comes first. Review progress **14 calendar days after the owner starts cleanup**, even if some work remains. Finish earlier if the checks pass. This is a decision point, never an automatic pass or release date. Reuse phase records, fixtures and existing test tools.
+Cleanup comes first. Review the retained scope as soon as the evidence is ready or a material blocker requires a decision. Track progress by verified removals, preserved evidence and safe upgrades. No calendar deadline grants a pass or authorizes a release. Reuse phase records, fixtures and existing test tools.
 
 | Phase | Lead | First review | Deliverable |
 |---|---|---|---|
@@ -25,11 +25,11 @@ Cleanup comes first. Review progress **14 calendar days after the owner starts c
 
 The [five deletion groups](docs/cleanup.md#deletion-batches) describe related changes. Work in dependency order. Protect shared checks before their callers disappear. **Keep removing what can safely go during the notice period.** Published commands still owed compatibility are the only execution paths proposed for removal that may remain after 1F. Freeze them, assign owners, name the notice and removal releases, and track them to actual removal.
 
-### The two-week decision
+### The readiness decision
 
 - **Proceed** only after the [1F checks](docs/cleanup.md#exit-checks) pass and the owner accepts the retained scope. An operator using a short quickstart must be able to run and repeat an ordinary test on both platforms without a dashboard or dataset-specific instructions. Reopen retained records with the existing inspection and offline views.
-- **Narrow** if work is unfinished or a cut is risky. Record the remaining cuts, owners, reasons and next review date. Keep 1F open until the work is finished or the owner explicitly retains an item for a documented general task. Safety and compatibility failures always block.
-- **Stop** for a safety regression, misleading evidence, loss of access to supported records, an unclassified public interface or incompatible automation. The deadline cannot waive these checks.
+- **Narrow** if work is unfinished or a cut is risky. Record the remaining cuts, owners, reasons and evidence needed to resume. Keep 1F open until the work is finished or the owner explicitly retains an item for a documented general task. Safety and compatibility failures always block.
+- **Stop** for a safety regression, misleading evidence, loss of access to supported records, an unclassified public interface or incompatible automation. These checks cannot be waived.
 
 The proposed 9 root commands and 43 workspace operations measure the eventual reduction. They do not decide readiness. Keep the [published retirement schedule](docs/cleanup.md#compatibility-policy) running alongside later work. A passing checkpoint never authorizes publishing.
 
