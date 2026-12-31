@@ -53,7 +53,7 @@ with the fallback available in 20 seconds on the event equipment.
 - The three extracted reports opened in Chrome offline. After inserting
   the recorded-demo label, all three installed CLI exports matched the
   handouts byte for byte. The reports omit individual preview details,
-  so the [standalone briefing](../docs/publisher-demo.html) carries
+  so the [standalone briefing](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/publisher-demo.html) carries
   that example. It fit without horizontal overflow at 320, 390, 1024
   and 1280 pixels and each example fit the two projector viewports.
   In a separate drill Codex stopped the server during CKAN inspection
@@ -78,7 +78,7 @@ shasum -a 256 -c Handoff.sha256
 ./install/bin/python -IB c/check.py
 ```
 
-The [presenter card](../docs/demo-presenter.md) is the operator path.
+The [presenter card](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/demo-presenter.md) is the operator path.
 Allow a human to drive once without coaching on the event equipment.
 Measure from the opening sentence to the closing question. In a separate
 drill, time the switch to the briefing from a stalled example. If a

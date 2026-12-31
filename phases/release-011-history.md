@@ -15,8 +15,8 @@ unavailable. Keep the demo build independent of a package release.
 | [0.15b](../phases/observatory-design.md) | Publisher experience · Implemented and checked locally | Open the latest scan, inspect failures by layer, review a filtered set and its trial plan, name an evaluation and find the next test in a report. |
 | [0.15c](../phases/demo-handoff.md) | Walkthrough and handoff · Technical checks passed | Fresh operator choices, scripted replay, installed CLI and offline failover checked. Human rehearsal on the event equipment remains. |
 
-Next, use the [presenter card](../docs/demo-presenter.md) and
-[offline briefing](../docs/publisher-demo.html) for a timed rehearsal.
+Next, use the [presenter card](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/demo-presenter.md) and
+[offline briefing](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/publisher-demo.html) for a timed rehearsal.
 Confirm the event date before freezing the kit two days beforehand.
 Limit changes after the freeze to blockers.
 
