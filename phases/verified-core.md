@@ -87,4 +87,51 @@ Code and tests at `c7e98f6`, based on `dfc4a50`. These changes share parser, act
 | Browser | Automated checks covered the empty store, retained tasks, archive comparisons, keyboard trial inspection, saving and offline reopening. Repeated the installed handoff at 1,280 pixels on DKAN and 375 pixels on CKAN with reduced motion. |
 | Independent operator | A fresh Codex session used the first rebuilt candidate on disposable fixtures. It observed 4/5 and 5/5 sampled datasets respectively, incomplete scans and one refused question candidate per portal. All four scripted attempts paired on each portal with no gains or losses. The operator reopened both reports after shutdown. No real model, public site or human acceptance. |
 
-**Next cut.** Start with the remaining specialized trial options in question generation, saved evaluations and repeat. Separate the calculation and disclosure checks from the fixture vocabulary before deleting writers. Keep the ability to inspect what reached the agent. Recheck offline report access before simplifying navigation. No approval for publication or a live pilot follows from these local results.
+## Scope review
+
+**Recommendation.** Accept the smaller interface and retain [these four boundaries](../docs/cleanup-dependencies.md#retained-boundaries) for the next milestone. Keep owner acceptance open. The scripted checks establish that an operator can inspect, repeat and compare a known task. They do not establish a benefit for a model, explain an agent's reasoning or measure human usability.
+
+### What changed since 7f2f39b
+
+| Local commit | Intent and result |
+|---|---|
+| `a2ea5cc` | Removed eight study options and seven demo options. Removed dormant launch implementations, fixed walkthroughs and uncalled grant-specific prose grading. Kept historical evidence and the ordinary grader. Runs, Journey and Compare replace the six primary destinations. |
+| `44dc61e` | Removed three obsolete checkout launchers, kept shared checks in two modules and moved three research readers out of the package. Removed the unused catalogue sample. Added the call-to-request join to the CLI guide and help. |
+| `b383851` | Separated read-only assessment from trial setup. Preserved previous pins, rejected retired starts early and displayed planned versus recorded attempts, including missing questions. |
+
+Roll back in reverse dependency order on a separate branch if necessary. Use a copy of the original store with the matching writer. Keep the newer data separate. Recover study implementations from [0.13.0](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md) and [the findings index](../docs/experiment-findings.md). No store migration, private research or model download is part of this cut.
+
+| Measure | Before | After |
+|---|---:|---:|
+| Root commands / workspace operations | 9 / 43 | 9 / 43 |
+| Registered workspace API actions | 39 | 39 |
+| Application files / Python modules | 211 / 132 | 180 / 118 |
+| JavaScript / CSS / HTML files | 19 / 10 / 5 | 12 / 4 / 2 |
+| Tools / test paths | 214 / 216 | 216 / 209 |
+| Uncompressed application bytes | 2,858,733 | 2,381,084 |
+| Development wheel bytes | 882,073 | 754,380 |
+
+Application source shrank by 6,646 lines net, including the three moves. The checkout has two more tool files because a move out of the package is different from deletion. The earlier batch removed 16 commands and five repeat options. This batch removes 15 more options. It adds no commands or browser launch actions. The earlier batch reduced registered API actions from 49 to 39.
+
+### Independent checks and fixes
+
+Astra integrated the candidate. Separate Codex sessions worked on the offline viewer, browser navigation, orphan modules and procurement cut. Fable 5.2 and Opus 5.6 independently reviewed selected technical descriptions and code excerpts. Their reviews were static. Local tests and operator sessions supplied the execution evidence.
+
+- Both reviewers flagged approval drift. The old preview contains two inactive defaults and the named pin contains three. Golden hashes matched. A separate check matched 144 combinations of serialized settings against the old writer, including omitted and explicit booleans. These are serialization checks, including combinations that are invalid for launch.
+- A fresh review reproduced broken regression actions for archived named evaluations. A launch guard also blocked offline decisions. The fix uses the original settings for offline checks and applies the guard before current setup. A synthetic prior-build named study with a model double reproduced its regression verdict, fingerprint, methods, pairwise comparison, saved and regenerated reports. Six attempts to reuse retired settings failed. The reviewer who reproduced the issue independently rechecked offline assessment and refused launches. All 22 file hashes stayed unchanged.
+- Opus identified the missing denominator on Journey. Fable flagged ambiguous review links, active settings on invalid plans and the order of the launch check. Tested partial and unmapped attempts, no manual review, malformed controls and early refusal. A missing or different run kind still fails the finished-agent check.
+- The first upgrade check detected two obsolete empty menus on the ordinary question set. It now requires the old `aggregateIds` and `evidenceIds` to be empty and the new fields absent. All remaining fields in seven offline responses per platform matched the 0.13.0 writer. Saved file hashes matched on originals and copies.
+- A fresh operator followed the installed CLI guide on disposable DKAN and CKAN fixtures. They generated 14 and 15 questions respectively, with one refused source each. Two scripted questions per method passed on both baselines and repeats, at full matched coverage and zero permitted losses. All 16 trace-free calls joined to sent HTTP 200 requests. Both comparison and both regression reports reopened byte-for-byte after shutdown.
+- Installed workspace, 0.12.0 publisher upgrade, task, MCP and validation exercises passed. All 180 application files matched the checkout, installation and source distribution. Both entry points rejected the removed commands and options. Automated Chrome checks covered 320 and 1,280 pixels. Keyboard handoff from CLI to Journey and back to offline reports passed on DKAN at 1,280 pixels and CKAN at 375 pixels with reduced motion.
+
+### Verification at `b383851`
+
+- The validation-enabled suite passed all 2,586 tests. The bare run passed with 12 optional skips. The 73 CLI tests passed again after editing the reference. The runtime, tests, tools and packaging matched the isolated test copy.
+- The full suite and 466 named test groups passed before mutation. All 5,364 reversals were detected. Each ID matched the manifest in order. Compared with `7f2f39b`, 5,175 were unchanged, 166 were retargeted or moved, 288 retired with their code and 23 were added.
+- Checked 568 relative links, local headings and pinned references across 55 changed Markdown paths since `37665fd`. All resolved locally.
+
+### Remaining scope decision
+
+Keep the four application boundaries above. Separately, the checkout still contains research tools. The [tool audit](../docs/cleanup-dependencies.md#disposition-after-rehearsal) identifies shared validators and missing replay inputs. Before another cut, recover the inputs and demonstrate that the selected reports can still be verified without the launcher. These scripts have no place in the installed operator workflow.
+
+No live sites, provisioned portals, real models, human acceptance, publication or release. No claim of compatibility with every possible historical record.

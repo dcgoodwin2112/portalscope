@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**Early-development cleanup.** Removed five root commands and eleven workspace operations from the [local candidate](phases/verified-core.md). Review the [breaking changes](docs/reference.md#changes-to-supported-commands), [original dependencies](docs/cleanup-dependencies.md) and [findings](docs/experiment-findings.md). The owner accepts direct retirement. Leave both 1A builds and draft PR 72 separate. No automatic merge, release, live studies or publisher sessions.
+**Cleanup candidate ready for scope review.** Use the [verified core record](phases/verified-core.md#scope-review), [breaking changes](docs/reference.md#changes-to-supported-commands) and [experiment findings](docs/experiment-findings.md). Keep the draft and earlier 1A work separate. No publication, live studies or human sessions are scheduled.
 
 ## Active goal
 
@@ -13,9 +13,9 @@ Verify a known-table task, understand an attempt and retest one controlled chang
 ### Cleanup status
 
 - **1A–1C** · The baseline, caller audit and safeguards for these cuts are in place. Recheck each affected reader, writer and authorization path before further removal.
-- **1D** · The local candidate excludes three unreleased operations. It corrects CKAN wording and removes grant-specific field preferences from ordinary question generation.
-- **1E** · Removed the 16 specialist entry points across the CLI, workspace and browser. Retired four checkout tools, three presentation artifacts and five old histories. Historical studies are read-only. Use the [matching source for replay](phases/0.11-validation.md#archived-research).
-- **1F remains open.** Verify the remaining shared experiment flags and readers, the offline viewer and report navigation before approving the retained scope. No deprecation cycle. Prioritize cuts that simplify the known-table workflow.
+- **1D** · Trimmed the public base. Kept the CKAN wording fix and selected fields consistently across portals.
+- **1E** · Removed five root commands, eleven workspace operations and twenty options on retained commands. The CLI and Observatory use the same trial rules. Runs, Journey and Compare are the main destinations.
+- **1F** · Review whether to keep the [remaining readers and controls](docs/cleanup-dependencies.md#retained-boundaries). Owner acceptance is open. The next product increment is [2A](ROADMAP.md#2a-acceptance-example) once the scope is accepted.
 
 ### Readiness checkpoint
 

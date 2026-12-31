@@ -4,7 +4,7 @@ Source audit at public 0.13.0 (`9f66f2c`). Main at `37665fd` has the same src, t
 
 ## Decision and common contract
 
-**Direct removal approved and implemented locally.** The two tables below record the original callers at 0.13.0. They explain the boundaries of each cut. Use the [current operator reference](reference.md#changes-to-supported-commands) for supported tasks. There are no transitional aliases or scheduled releases. Revert the integration commit to recover the previous interface on a separate copy.
+**Direct removal approved and implemented locally.** The two tables below record the original callers at 0.13.0. They explain the boundaries of each cut. Use the [current operator reference](reference.md#changes-to-supported-commands) for supported tasks. There are no transitional aliases or scheduled releases. Use the matching tagged build on a separate copy to reproduce the old interface.
 
 * Both installed entry points in `pyproject.toml` use `cli.main`. Published results use schema 0.5. The bounded reader in `compare.parse` accepts 0.1 through 0.5 and validates the task protocol separately. File questions and traces use `opendata-agent-check/questions/1` and `opendata-agent-check/trace/1`. Keep optional trace disclosure and the private, exclusive HTML writer. Preserve root command exit codes and stderr independently of workspace JSON.
 * Workspace requests use `portalscope/workspace/1`. Record both JSON and JSONL, including compact output, status and errors. A successful command normally exits 0, failed outcomes 1, invalid requests 2 and busy stores 3. See `terminal.main`. Unversioned inner snapshots have no invented schema. Preserve old examples by producing revision. Retire commands before reading input, opening `--out`, attaching or constructing a workspace. At 0.13.0 `terminal.main` processed files and destinations before dispatch. `engine.Workspace.__init__` takes a lease and marks active records interrupted on open. A refusal inside dispatch would be too late.
@@ -36,6 +36,23 @@ Source audit at public 0.13.0 (`9f66f2c`). Main at `37665fd` has the same src, t
 | `optimize` | `management.execute` uses ordinary `read` and `publisher.recommendation` on checks, source tests and studies. `--candidate` emits a study recipe. `source.js` and `discovery.js` show publisher advice. | Preserve observed findings on ordinary scans and generic recipe export. Refuse removed proposal steps on reuse. Test `test_optimization`. |
 | `performance` | `performance.assess` joins a repeat, scan and private profile. `evaluations.js` can save a snapshot. | Preserve stored profile and evaluation access and the distinction between coverage and performance. Check `test_performance` and installed handoff. |
 | `starter` | `terminal.resource` bypasses owner attachment. `starter.py` emits a tool-versioned synthetic example or HTML after stage. API and `starter.js` expose both stages. | `starter.js` also owns `welcomePage()` for the empty store in `app.js:105`. Rehome it first. Preserve frozen exercise and a neutral offline install check. See `test_starter`, `tools/wheel_publisher_check.py` and `tools/wheel_workspace_check.py`. |
+
+## Retained boundaries
+
+The following applies to the trimmed checkout. The tables above and consolidation notes below describe the original dependencies.
+
+| Keep for now | Current caller and reason | Next removal test |
+|---|---|---|
+| Historical grant versions and delivery checks | `experiments.restore` and `reports.provenance` use `tasks/shown.py` and `workspace/calculation.py`. Old recorded calls, retries and missing evidence must remain distinguishable. | Reopen original attempts and compare delivery and unknown states before replacing a version decoder. |
+| Discovery and payment readers | `engine`, `payment_live`, `discovery` and `publisher` still validate saved assignments, resolve fixture labels and produce comparisons. `payment_reader` reads `payment_fixtures.json`. The unrelated bundled catalogue snapshot and its loader are gone. | Isolate the minimal receipt schema and compare all historical versions, including partial records. Do not infer missing rows from the fixture. |
+| Boolean page and count guidance | The ordinary workflow can request a next offset for extrema or explain MCP counts. Both are optional, use registered local sites and retain their restrictions. | Keep the untreated comparison, consent checks, per-call evidence and delivery limits if the controls are combined. |
+| Saved comparisons and reporting | Regression checks use recorded settings. Named launch, scheduling, export and rebaseline validate current settings. Reports remain available on results and from the library under Runs. | Check frozen pins, incompatible pairs, missing attempts, start refusal and offline snapshots on both platforms. |
+
+Astra owns these follow-ups. Fable checks operator access and Opus checks attribution. Removing the pinned readers without equivalents would break a retained task.
+
+Three checkout-only readers moved to `tools/grant_paths.py`, `tools/grant_evidence.py` and `tools/source_impact.py`. They serve the grouped replay and source schedule. The installed CLI imports none of them. Use `PYTHONPATH=src python -m tools.replay_grouped_study --help` in a checkout for historical replay instructions. Test mutations moved with the readers.
+
+The three procurement runners could enter a control or access a portal before discovering that an experimental flag was unavailable. Removed the launchers. Checkout tests and reports still use `procurement_study.py` and `procurement_schedules.py`. Ordinary report verification uses a dry run. Specialist exports require the [matching source](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tools/run_procurement.py) to reconstruct their original approvals. A stored digest alone does not prove the study settings.
 
 ## Consolidation boundaries
 

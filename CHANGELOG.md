@@ -13,10 +13,14 @@
 * Use `workspace example` for an offline installation check. It prints a
   study template. It makes no requests and does not simulate an evaluation.
 
-* Generated calculations on ordinary tables now use the first eligible fields.
-  Columns named `amount_usd` and `award_type` only get priority on the
-  registered grant fixture. Check new question sets before comparing them
-  with older ones. Saved questions retain their selected columns.
+* **Breaking change.** Retired [eight trial options and seven offline viewer
+  options](docs/reference.md#changes-to-supported-commands). Historical trials
+  remain available for inspection and comparison. Start new tests independently.
+* In the Observatory, open **Journey** for a recorded attempt. Open a run or
+  comparison to generate a report, or **Runs → Saved reports** to read one.
+* Generated calculations use the first eligible fields in table order on every
+  site. This can change the default grouping on former study tables. Saved
+  questions retain the fields they used.
 * CKAN checks now distinguish an unverified API description from a missing
   document. Existing grades, recorded checks and requests are unchanged.
 

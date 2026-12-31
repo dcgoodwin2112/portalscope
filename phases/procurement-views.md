@@ -1,5 +1,7 @@
 # Procurement views · matched local trial
 
+> Historical procedure. The launch commands below require the [0.13.0 checkout](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/procurement-views.md). See the [retained readers](../docs/cleanup-dependencies.md#retained-boundaries).
+
 18 December 2026 · Driver: Codex · Follow-up to the [raw ledger study](procurement.md)
 
 ## Question and comparison

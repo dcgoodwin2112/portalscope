@@ -23,7 +23,7 @@ Cleanup comes first. Review the retained scope as soon as the evidence is ready 
 | 1E · Remove | Astra | Fable | Cut obsolete code and assets in reversible groups. Give published interfaces an explicit migration path. Record actual removals separately from hidden controls. |
 | 1F · Verify | Astra | Opus | Demonstrate the retained workflow on fresh installs and upgrades. Bring blockers, exceptions and a recommendation to the owner. |
 
-The [five deletion groups](docs/cleanup.md#deletion-batches) describe related changes. Work in dependency order. During early development remove obsolete commands directly, document the break and keep old evidence accessible. The [operator reference](docs/reference.md#changes-to-supported-commands) records the 16 cuts in the current checkout.
+The [five deletion groups](docs/cleanup.md#deletion-batches) describe related changes. Work in dependency order. During early development remove obsolete commands directly, document the break and keep old evidence accessible. The [operator reference](docs/reference.md#changes-to-supported-commands) lists the 16 commands and 20 options removed. The [current review](phases/verified-core.md#scope-review) covers the installed CLI, archived results and the optional Runs, Journey and Compare views. Journey follows a recorded attempt. Live inspection stays in 2B.
 
 ### The readiness decision
 

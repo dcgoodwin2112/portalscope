@@ -131,13 +131,15 @@ If an old record changes meaning, a denial becomes a success, a private field es
 
 ## Exit checks
 
+See the [scope review](../phases/verified-core.md#scope-review) for actual cuts, validation and exceptions. Use the [retained dependency list](cleanup-dependencies.md#retained-boundaries) for remaining work. The checks below apply to local runtime `b383851`.
+
 **1F decides whether the retained product is ready for development.** Use this checklist in the existing phase record. At the [readiness review](../ROADMAP.md#the-readiness-decision), Astra brings results for the exact revision, Fable checks the operator workflow and Opus assesses exclusions, measurement and safeguards. Apply [risk-based review](../AGENTS.md#development-workflow) to each affected boundary. Record pending human acceptance separately.
 
-- [ ] Classify every public entry point. Remove the excluded candidate additions. Finish the safe cuts within the agreed scope. Show actual removed code, assets and interfaces separately from hidden, frozen and retained items. Record the reason and owner for each change of scope.
-- [ ] Preserve a verified reference, limitations and a neutral control or explicit reason for each removed study. No private research data in the distribution.
-- [ ] Install a clean artifact and upgrade a disposable copy of 0.13.0 data. Check exit codes, JSON and JSONL, old records, offline exports, and rejection of removed commands and stale recipes. No regrading, altered originals, implied permissions or unexpected network activity.
-- [ ] On disposable DKAN and CKAN fixtures, a fresh operator using a short quickstart can run a headless check, trial, repeat, comparison and export without study-specific instructions. Confirm regression behavior, cancellation and consent. Inspect retained results in the existing Observatory and reopen them offline. Verify the reverse CLI handoff and neutral controls, including missing evidence.
-- [ ] Run the applicable full suites with and without the validation extra, mutation checks, installed package and asset checks, operator tests and documentation checks on the trimmed revision. Resolve safety, compatibility, privacy and misleading-evidence defects. Record human checks truthfully.
+- [x] Classify every public entry point. Remove the excluded candidate additions. Finish the safe cuts within the agreed scope. Show actual removed code, assets and interfaces separately from hidden, frozen and retained items. Record the reason and owner for each change of scope.
+- [x] Preserve a verified reference, limitations and a neutral control or explicit reason for each removed study. No private research data in the distribution.
+- [x] Install a clean artifact and upgrade a disposable copy of 0.13.0 data. Check exit codes, JSON and JSONL, old records, offline exports, and rejection of removed commands and stale recipes. No regrading, altered originals, implied permissions or unexpected network activity.
+- [x] On disposable DKAN and CKAN fixtures, a fresh operator using a short quickstart can run a headless check, trial, repeat, comparison and export without study-specific instructions. Confirm regression behavior, cancellation and consent. Inspect retained results in the existing Observatory and reopen them offline. Verify the reverse CLI handoff and neutral controls, including missing evidence.
+- [x] Run the applicable full suites with and without the validation extra, mutation checks, installed package and asset checks, operator tests and documentation checks on the trimmed revision. Resolve safety, compatibility, privacy and misleading-evidence defects. Record human checks truthfully.
 - [ ] The owner accepts the retained scope. Document any remaining specialist internals, their callers and the next removal test. No calendar or compatibility window is required.
 
 Reject new dataset-specific production logic. Apply the [product inclusion test](../INTENT.md#priority-rule) before expanding the surface.
