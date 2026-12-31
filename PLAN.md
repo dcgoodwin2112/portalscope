@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**Cleanup narrowed at the published compatibility boundary.** The [local candidate](phases/verified-core.md) uses public main at `37665fd`. See the [dependency register](docs/cleanup-dependencies.md) and [preserved findings](docs/experiment-findings.md). Leave the previous 1A builds and draft PR 72 separate. No automatic merge, release, live studies or publisher sessions.
+**Early-development cleanup.** Removed five root commands and eleven workspace operations from the [local candidate](phases/verified-core.md). Review the [breaking changes](docs/reference.md#changes-to-supported-commands), [original dependencies](docs/cleanup-dependencies.md) and [findings](docs/experiment-findings.md). The owner accepts direct retirement. Leave both 1A builds and draft PR 72 separate. No automatic merge, release, live studies or publisher sessions.
 
 ## Active goal
 
@@ -14,18 +14,18 @@ Verify a known-table task, understand an attempt and retest one controlled chang
 
 - **1A–1C** · The baseline, caller audit and safeguards for these cuts are in place. Recheck each affected reader, writer and authorization path before further removal.
 - **1D** · The local candidate excludes three unreleased operations. It corrects CKAN wording and removes grant-specific field preferences from ordinary question generation.
-- **1E** · Four checkout tools, three presentation artifacts and five old planning histories have left the working tree. No published execution path has closed. Some historical reports require an [exact earlier checkout](phases/0.11-validation.md#archived-research).
-- **1F remains open.** The owner decides which of the [16 proposals](docs/cleanup-dependencies.md#decision-and-common-contract) should receive notice and in which releases. Astra owns the cut list and migration tests, Fable checks operator continuity and Opus checks evidence, permissions and compatibility. Keep the current tasks working until each decision and notice period are complete.
+- **1E** · Removed the 16 specialist entry points across the CLI, workspace and browser. Retired four checkout tools, three presentation artifacts and five old histories. Historical studies are read-only. Use the [matching source for replay](phases/0.11-validation.md#archived-research).
+- **1F remains open.** Verify the remaining shared experiment flags and readers, the offline viewer and report navigation before approving the retained scope. No deprecation cycle. Prioritize cuts that simplify the known-table workflow.
 
 ### Readiness checkpoint
 
-Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. A notice-period command is still maintained work. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
+Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 
 The [phase record](phases/comparison-planning.md) covers the development
-build and automated checks. The [published starter](docs/first-use.md)
-is ready for independent observations. The [0.13.0 exercise](docs/publisher-development.md)
+build and automated checks. The [original starter](docs/first-use.md)
+requires its historical build. The [0.13.0 exercise](docs/publisher-development.md)
 covers planning and upgrades separately.
 
 | Increment | Acceptance |

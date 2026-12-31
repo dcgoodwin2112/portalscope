@@ -23,7 +23,7 @@ Counts come from the parsers and tracked trees. They measure surface area, not u
 
 Fable owns the inventory. Astra traces integration and reproduces the baseline. Opus challenges hidden dependencies. No runtime edits during inventory.
 
-Use the tables below as the starting decisions. For each removal, record the operator job, public or unreleased status, known callers and unknown external use, input and output versions, files, shared checks, retained test, replacement or **none**, owner, target release and rollback commit. Count an unknown published consumer as a compatibility obligation. Document any exception with a reason and expiry.
+Use the tables below as the starting decisions. For each removal, record the operator job, public or unreleased status, known callers and unknown external use, input and output versions, files, shared checks, retained test, replacement or **none**, owner, tested revision and rollback commit. Count an unknown published consumer as a compatibility obligation. Document any exception with a reason and expiry.
 
 Trace each entry through help, capabilities, CLI parsing, API actions, UI routes, worker, saved plans, repeat, import, approval, storage, rendering, tests, documentation and packaging. Include secondary flags, templates, browser links, skill instructions and scripts. A hidden route still counts as shipped.
 
@@ -41,12 +41,12 @@ Trace each entry through help, capabilities, CLI parsing, API actions, UI routes
 | Keep | `workspace` `serve` | Headless operation and optional interactive client. |
 | Keep file workflows | `check` `questions` `tasks` `access` `compare` | Preserve standalone automation. Check actual arguments and output shape before claiming equivalence with workspace operations. |
 | Consolidate | `observe` `trace` | Retain offline inspection and safe rendering. Remove bespoke presentation paths. Preserve the existing entry points until parity is demonstrated. |
-| Sunset | `recover-format` `recover-grants` `agent-paths` `aggregates` | Retire grant-specific execution. Generic evidence of retries, calculations and source support survives. |
-| Sunset | `suggest` | Remove specialized draft generation from diagnostics. Preserve observed readiness findings. No automatic replacement. |
+| Removed | `recover-format` `recover-grants` `agent-paths` `aggregates` | Retire grant-specific execution. Generic evidence of retries, calculations and source support survives. |
+| Removed | `suggest` | Remove specialized draft generation from diagnostics. Preserve observed readiness findings. No automatic replacement. |
 
 ### Workspace operation disposition
 
-Each of the 57 candidate operations appears once. **Keep** protects a user task. **Consolidate** targets duplicate implementation where equivalent behavior already exists. **Sunset** removes the public execution path under the release policy. **Exclude** keeps an unreleased addition out of the next candidate.
+Each of the 57 candidate operations appears once. **Keep** protects a user task. **Consolidate** targets duplicate implementation where equivalent behavior already exists. **Removed** records a direct retirement in the development checkout. **Exclude** keeps an unreleased addition out of the next candidate.
 
 | Action | Operations | Decision |
 |---|---|---|
@@ -57,13 +57,13 @@ Each of the 57 candidate operations appears once. **Keep** protects a user task.
 | Consolidate · configuration | `configure` `plan` `run` `export` `example` | Keep one recipe validator and permission path. Here export means a study recipe. Never reinterpret it as a report. Remove obsolete presets. |
 | Consolidate · controls | `variation` `intervention` `decision` `plan-comparison` `planned-decision` | Keep the distinct calculations, coverage requirements and authorization. Remove duplicate orchestration and decision layouts. Retire a verb only after equivalent invocation and result checks. |
 | Consolidate · suitability | `suitability` `profiles` `save-profile` `delete-profile` | Keep reusable requirements only where used by repeatable checks. Otherwise sunset profile creation and retain safe access and removal of stored profiles. |
-| Sunset · grant research | `discover` `claims` `guidance` `grant-case` `compare-three` | Registered grant workflows. Preserve reusable source, guidance, claim and repeat evidence. No equivalent generic discovery command exists today. |
-| Sunset · ledgers | `procurement` `payments` | Remove study launch, registered ledgers, inspection variants and fixed-model menus. |
-| Sunset · study outputs | `impact` `optimize` `performance` | Retire specialized title blocks, proposal routing and profile-to-trial joins. Keep underlying observations and reproducible generic checks. |
-| Sunset · bundled demo | `starter` | Remove the hardwired study path after retaining an offline installation check and preserving the frozen first-use protocol at its original version. |
+| Removed · grant research | `discover` `claims` `guidance` `grant-case` `compare-three` | Registered grant workflows. Preserve reusable source, guidance, claim and repeat evidence. No equivalent generic discovery command exists today. |
+| Removed · ledgers | `procurement` `payments` | Remove study launch, registered ledgers, inspection variants and fixed-model menus. |
+| Removed · study outputs | `impact` `optimize` `performance` | Retire specialized title blocks, proposal routing and profile-to-trial joins. Keep underlying observations and reproducible generic checks. |
+| Removed · bundled demo | `starter` | Remove the hardwired study path after retaining an offline installation check and preserving the frozen first-use protocol at its original version. |
 | Exclude · candidate only | `metadata-plan` `summary-plan` `search-check` | Omit the proposed description workflow, annual publication design and separate two-phrase workflow. Preserve fixed-search assertions as tests. |
 
-Based on the proposed cuts, the eventual target is **9 active root commands and 43 active workspace operations**, down from 14 and 57. These are planning estimates, not release criteria. That removes 5 published root commands, 11 published workspace operations and 3 proposed additions. Further consolidation requires proof of equivalence. The 15 primary operations describe the introductory workflow, not a claim that 42 operations disappeared. Count compatibility stubs separately.
+The development build now has **9 root commands and 43 workspace operations**. The published baseline had 14 and 54. Five root commands and eleven workspace operations were removed directly. Three additional operations existed only in a draft. No refusal handlers are installed. See [observed changes](reference.md#changes-to-supported-commands).
 
 ### Preserve a lesson before deleting a study
 
@@ -101,16 +101,17 @@ Retest the exact trimmed revision on disposable DKAN and CKAN installations. Inc
 
 ### Compatibility policy
 
-1. **Unshipped** — omit immediately from the proposed merge after preserving the finding. Verify no documented consumer is being broken.
-2. **Published** — announce the affected command, flag, recipe or action in one owner-approved release while it still works. Name the removal release and replacement or explicitly state none. Keep normal machine output stable. Check scripts that parse stderr too.
-3. **Removal** — in the next designated release remove execution. A minimal refusal for one release returns a tested nonzero exit with migration text on stderr and no success payload. API and plan requests fail through their existing error contracts before any write, grant, contact or job. Never silently ignore a flag or redirect to a different experiment.
-4. **Expiry** — delete refusal-only stubs in the following release. Record a named owner and version for each. If no version is agreed, the removal is blocked. Never count a warning or a hidden control as deletion.
+PortalScope is in early development. The owner accepts breaking changes. Remove approved obsolete entry points directly in the development checkout and record the break in the changelog. Skip warning releases, replacement aliases, refusal stubs and expiry schedules. Keep versioned instructions for reproducing earlier work. No release is implied.
+
+- Verify the retained task before cutting an interface. Remove launch, retry, worker, recipe, permission, UI, help and packaging hooks together. Keep requests, grading and disclosure under the existing checks.
+- Unknown commands and stale operations must fail through normal error contracts. Check the entire recipe before dispatch. Never drop a step, substitute another method or spend a grant to explain a rejection.
+- Keep prior results inspectable. Test synthetic records, negative controls and real installed artifacts. Record what was removed and which dependencies still serve a task. Revert the specific change if a retained path breaks.
 
 Previously supported results remain readable offline, with their original uncertainty. Prefer the existing generic reader. Retain only the minimum schema-specific validation required. Old plans cannot grant authority or restart retired work. Unknown versions fail explicitly without altering originals. Never delete or rewrite user workspaces, evidence or research history in a cleanup batch.
 
 ## Deletion batches
 
-**1E · One reversible change per dependency group.** The rows below are independent where their dependencies permit. Prioritize unshipped cuts, obsolete material and duplication affecting the ordinary workflow. Continue published retirements on the release calendar. Use the release policy for public interfaces. Capture the old example, isolate the reader and exercise shared protections before removing the writer. In the same change strip registration, help, capabilities, options, dispatch, launch and retry paths, permissions used only by the retired action, UI, templates, assets and stale tests. Keep cross-cutting protections and mutation coverage. Do not create a second supported product under an archive directory.
+**1E · One reversible change per dependency group.** The rows below are independent where their dependencies permit. Prioritize unshipped cuts, obsolete material and duplication affecting the ordinary workflow. Apply the early-development compatibility policy. Capture the old example, isolate the reader and exercise shared protections before removing the writer. In the same change strip registration, help, capabilities, options, dispatch, launch and retry paths, permissions used only by the retired action, UI, templates, assets and stale tests. Keep cross-cutting protections and mutation coverage. Do not create a second supported product under an archive directory.
 
 | Order | Remove from the maintained product | Check before closing |
 |---|---|---|
@@ -124,7 +125,7 @@ Inspect `workspace/api.py` and `studies.py` before removing modules. They import
 
 ### Evidence required for each change
 
-Record the base and tested tip, expected and actual reductions, surviving callers, approved sunset, old-file sample, checks, owner and rollback. Count active public commands, executable API actions, options, shipped assets, runtime modules, research tools and maintained documentation separately. Compare the installed file list and sizes with the previous build. List removals, stubs and moved code separately. Retain or increase coverage of shared behavior. A smaller test count alone is never a win.
+Record the base and tested tip, expected and actual reductions, surviving callers, approved removal, old-file sample, checks, owner and rollback. Count active public commands, executable API actions, options, shipped assets, runtime modules, research tools and maintained documentation separately. Compare the installed file list and sizes with the previous build. List removals, stubs and moved code separately. Retain or increase coverage of shared behavior. A smaller test count alone is never a win.
 
 If an old record changes meaning, a denial becomes a success, a private field escapes, or a generic result changes unexpectedly, stop that batch. Revert its commit on the integration branch, preserve the failing example and isolate the dependency. Continue independent work. Do not reset repository history or restore retired authority to read a record.
 
@@ -134,18 +135,10 @@ If an old record changes meaning, a denial becomes a success, a private field es
 
 - [ ] Classify every public entry point. Remove the excluded candidate additions. Finish the safe cuts within the agreed scope. Show actual removed code, assets and interfaces separately from hidden, frozen and retained items. Record the reason and owner for each change of scope.
 - [ ] Preserve a verified reference, limitations and a neutral control or explicit reason for each removed study. No private research data in the distribution.
-- [ ] Install a clean artifact and upgrade a disposable copy of 0.13.0 data. Check exit codes, JSON and JSONL, old records, offline exports, and continued operation of published commands still under notice. No regrading, altered originals, implied permissions or unexpected network activity.
+- [ ] Install a clean artifact and upgrade a disposable copy of 0.13.0 data. Check exit codes, JSON and JSONL, old records, offline exports, and rejection of removed commands and stale recipes. No regrading, altered originals, implied permissions or unexpected network activity.
 - [ ] On disposable DKAN and CKAN fixtures, a fresh operator using a short quickstart can run a headless check, trial, repeat, comparison and export without study-specific instructions. Confirm regression behavior, cancellation and consent. Inspect retained results in the existing Observatory and reopen them offline. Verify the reverse CLI handoff and neutral controls, including missing evidence.
 - [ ] Run the applicable full suites with and without the validation extra, mutation checks, installed package and asset checks, operator tests and documentation checks on the trimmed revision. Resolve safety, compatibility, privacy and misleading-evidence defects. Record human checks truthfully.
-- [ ] The owner accepts the retained scope and the outstanding retirement schedule. Every outstanding execution cut is now solely a published compatibility obligation with a named owner, notice release, removal release and migration guidance. Freeze it except for safety and compatibility fixes. Unclassified or unfinished internal cuts keep 1F open until resolved under the roadmap decision rules.
-
-### Complete each published retirement
-
-After 1F, Astra tracks the remaining published retirements alongside authorized development. Approval to develop does not authorize a release. Continue the [compatibility policy](#compatibility-policy) and repeat applicable checks on the exact release artifact. Never retire execution before upgrade verification.
-
-- Before removal, test old synthetic records and active automation against the notice release. Keep the command usable through that release. Preserve documented migration paths.
-- At removal, confirm the writer, job, recipe, retry, UI and permission paths are gone. Unsupported requests fail before side effects. Read supported evidence offline. A refusal stub counts as compatibility code.
-- At expiry, verify the stub and obsolete assets are absent from the installed package. Close each item only after checking the supplied old files and new artifact. Report any variance from the 9/43 projection.
+- [ ] The owner accepts the retained scope. Document any remaining specialist internals, their callers and the next removal test. No calendar or compatibility window is required.
 
 Reject new dataset-specific production logic. Apply the [product inclusion test](../INTENT.md#priority-rule) before expanding the surface.
 

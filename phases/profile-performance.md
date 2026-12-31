@@ -47,7 +47,7 @@ extra portal or model requests are made during comparison. Start from
 **Evaluations → Compare suitability and answers** or a paired suitability
 result. The terminal operation is
 `workspace performance REPEAT --scan RESCAN --profile PROFILE --save`.
-The installed [guide](../src/opendata_agent_check/workspace/guide.md#compare-suitability-and-answers)
+The installed [guide](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/src/opendata_agent_check/workspace/guide.md#compare-suitability-and-answers)
 covers the setup and report boundaries.
 
 The assessment checks the current targeted selection receipts and scan

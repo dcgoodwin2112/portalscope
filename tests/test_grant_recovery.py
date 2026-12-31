@@ -8,7 +8,6 @@ from opendata_agent_check import aggregates
 from opendata_agent_check.tasks import model, paths, recovery, shown
 
 from . import test_aggregates
-from .test_cli import run
 
 
 class Replies(model.Model):
@@ -45,15 +44,12 @@ class Recovery(unittest.TestCase):
         self.calls.clear()
         before = dict(grade="wrong", facts=False, format=True, protocol=fmt, accepted=False, evidence="no-call")
         self.model = Replies(replies)
-        args = ["recover-grants", "recording", "--attempt", "1", "--platform", platform, "--model", "gemma"]
         with patch.dict(aggregates.ORIGINS, {platform: f"http://localhost:{self.portal.port}"}), \
                 patch.object(recovery, "original", return_value=before), \
                 patch.object(recovery, "LocalModel", return_value=self.model) as maker:
-            rc, out, err = run(args)
-        self.assertEqual((rc, err), (code, ""), out)
+            report = recovery.run("recording", platform, "gemma", 1, None)
         self.assertEqual(maker.call_args.kwargs["retries"], 0)
-        self.assertNotIn("Competitive", out)
-        report = json.loads(out)
+        self.assertNotIn("Competitive", json.dumps(report))
         self.assertEqual(report["before"], before)
         self.assertEqual(report["recovered"], code == 0)
         self.assertLessEqual(len(self.model.requests), 2)
@@ -161,11 +157,10 @@ class Eligibility(unittest.TestCase):
 
     def test_reject_before_network(self):
         with patch.object(recovery, "Fetcher") as fetch:
-            for model, attempt in [("gpt-oss", "1"), ("gemma", "2"), ("gemma", "0")]:
-                code, out, err = run(["recover-grants", "ignored", "--platform", "dkan",
-                                      "--model", model, "--attempt", attempt])
-                self.assertEqual((code, out), (2, ""))
-                self.assertNotIn("never replay", err)
+            for model, attempt in [("gpt-oss", 1), ("gemma", 2), ("gemma", 0)]:
+                with self.assertRaises(ValueError) as error:
+                    recovery.run("ignored", "dkan", model, attempt, None)
+                self.assertNotIn("never replay", str(error.exception))
             fetch.assert_not_called()
 
 

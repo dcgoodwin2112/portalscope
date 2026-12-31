@@ -2,9 +2,10 @@
 
 For Codex, Claude Code and human operators
 
-Try the [offline publisher example](../src/opendata_agent_check/workspace/guide.md#try-a-publisher-change-offline)
-with `portalscope workspace starter` on builds that include it. This is
-a synthetic exercise. Start a real scan only for an approved target.
+Check the installation offline with `portalscope workspace example`.
+It prints a study template. Start a scan only for an approved target.
+Check [command changes](reference.md#changes-to-supported-commands)
+before reusing an older script.
 
 Use this guide to run the tool. For changes to the tool itself, read
 [AGENTS.md](../AGENTS.md). These commands work without `portalscope serve`.
@@ -30,10 +31,9 @@ Read the [retest instructions](../src/opendata_agent_check/workspace/guide.md#ve
 before collecting a new scan. For repeat use, [save a requirements profile](../src/opendata_agent_check/workspace/guide.md#save-and-reuse-requirements)
 with `workspace save-profile NAME --format csv --access api`. Use
 `workspace suitability RUN --profile ID` on each chosen scan.
-For [suitability and answers](../src/opendata_agent_check/workspace/guide.md#compare-suitability-and-answers),
-use `workspace performance REPEAT --scan RESCAN --profile ID --save` on a
-named repeat after a targeted rescan. Show correct out of planned alongside
-matched scores and missing attempts. A match alone predicts no grade.
+Measure answers separately with `workspace compare BASELINE REPEAT --compact`.
+Report correct out of planned, matched scores and missing attempts by method.
+Suitability alone predicts no grade.
 
 For saved work, use the [publisher workspace commands](../src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace).
 Find question sets with `workspace list --kind questions --compact` and
@@ -137,11 +137,11 @@ the installed command's guide so exported copies need no separate runbook.
 
 The remaining examples use the independent file-based tools. Keep them for
 hosted providers, custom MCP profiles or existing result directories. Use `workspace` for
-dashboard run IDs, Discovery matrices, managed reports and private grading.
+dashboard run IDs, named evaluations, managed reports and private grading.
 For [local MCP trials](../src/opendata_agent_check/workspace/guide.md#run-local-mcp-trials),
 use owner registration and `trials SET --with-mcp --dry-run`. Review
 the resolved profile, target, tools and budget before approving.
-A Guided task and a Discovery Guided trial have different input and tools.
+Check the recorded tools and instructions before comparing Guided results.
 
 ### Run a readiness check
 

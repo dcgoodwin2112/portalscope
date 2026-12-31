@@ -83,9 +83,6 @@ class Scope(unittest.TestCase):
         self.assertIn("procurement scope guidance", a.api.read(other, first, models=True)["delta"]["why"])
         self.assertTrue(a.api.read(other, repeat, models=True)["delta"]["comparable"])
         self.assertIn("scope guidance changed", str(a.api.read(current, first)["delta"]["coverage"]))
-        with self.assertRaises(Problem):
-            a.api.actions["repeatComparison"](baseline=first, repeat=repeat, id=current)
-        self.assertTrue(a.api.actions["repeatComparison"](baseline=current, repeat=repeat, id=first)["methods"])
 
     def test_guidance(self):
         a, fake = previous.Verified.workspace(self)

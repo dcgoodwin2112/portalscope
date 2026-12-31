@@ -14,14 +14,11 @@ from .imports import unique
 from .engine import Problem, Workspace, allowed_sites
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/starter.js": ("starter.js", "text/javascript"),
           "/suitability.js": ("suitability.js", "text/javascript"),
           "/evidence.js": ("evidence.js", "text/javascript"),
-          "/discovery.js": ("discovery.js", "text/javascript"),
           "/grading.js": ("grading.js", "text/javascript"),
           "/imports.js": ("imports.js", "text/javascript"),
           "/builder.js": ("builder.js", "text/javascript"),
-          "/guidance.js": ("guidance.js", "text/javascript"),
           "/source.js": ("source.js", "text/javascript"),
           "/evaluations.js": ("evaluations.js", "text/javascript"),
           "/agents.js": ("agents.js", "text/javascript"),
@@ -74,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError
             operation = payload.pop("action")
-            if importing != (operation in ("previewImport", "checkImport", "stageGrading", "studyPlan", "sourceImpact")):
+            if importing != (operation in ("previewImport", "checkImport", "stageGrading", "studyPlan")):
                 raise ValueError
             if operation == "unlock":
                 token = self.server.unlock(payload.get("code"))

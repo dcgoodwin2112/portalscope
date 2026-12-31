@@ -11,8 +11,6 @@ from opendata_agent_check.tasks import paths, evidence, quality, shown
 from tools import replay_grouped_study as study
 
 from .aggregate_paths import record
-from .test_cli import run
-from .test_observatory import payload
 
 
 def event(**changes):
@@ -154,25 +152,14 @@ class Captures(unittest.TestCase):
             step["data"] = json.dumps(doc)
         self.assertFalse(self.changed("dkan", "native", wrong_limit)["decision"]["accepted"])
 
-    def test_cli_review_exit_and_export(self):
+    def test_correct_grade_without_trace_is_unverified(self):
         for platform in paths.TABLES:
             folder = self.runs[platform, "json"]["tools"]
-            args = ["agent-paths", "--tools", str(folder), "--require-evidence", "--json"]
-            out = self.root / (platform + ".html")
-            code, text, err = run(args + ["--out", str(out)])
-            self.assertEqual((code, err), (0, ""))
-            self.assertEqual(payload(out.read_text())["operations"], json.loads(text))
-            self.assertIn("Evidence replay", out.read_text())
-            self.assertNotIn(paths.TABLES[platform], out.read_text())
             with tempfile.TemporaryDirectory() as tmp:
                 (Path(tmp) / "results.json").write_bytes((folder / "results.json").read_bytes())
-                args[2] = tmp
-                code, text, err = run(args)
-                self.assertEqual((code, err), (1, ""))
-                row = json.loads(text)["trials"][5]
+                row = paths.analyze({"tools": tmp})["trials"][5]
                 self.assertFalse(row["decision"]["accepted"])
                 self.assertEqual(row["grade"], "correct")
-                self.assertEqual(run(args[:3])[0], 0)
 
 
 class Study(unittest.TestCase):

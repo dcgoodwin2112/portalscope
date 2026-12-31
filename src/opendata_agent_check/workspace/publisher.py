@@ -143,29 +143,10 @@ def recommendation(record):
                           noOffer=v["starts"]-v["offered"], unsupported=v["evidence"]-v["supported"],
                           incomplete=v["incomplete"]))
     files.sort(key=lambda x:(-x["missed"],-x["unsupported"],x["file"]))
-    proposals = []
-    for target in PROPOSALS.get(current,()):
-        if s["version"]!=live.VERSION:
-            break
-        step = {k:s[k] for k in live.DEFAULTS}
-        step.update(op="procurement",catalogues=[target],baseline=record["id"])
-        proposals.append(dict(profile=target,title=reader.PROFILES.get(target) or inspections.PROFILES[target],
-                              edits=edits(current,target),step=step))
-    if s["version"]!=live.VERSION:
-        message = "Repeat this baseline with the current protocol before measuring a metadata change."
-    elif not proposals:
-        message = "Compare this result with a matching original run to measure the edit."
-    elif not files[0]["missed"]:
-        message = "All starts received evidence. Check answer quality before testing further metadata changes."
-    elif current=="inspections":
-        message = "Test titles that name the visit, date and possible outcomes. Keep the year and description fixed."
-    elif current=="specific":
-        message = "Hold the titles fixed and test short summaries that distinguish transactions from ledger events."
-    else:
-        message = "Test subject-first titles that distinguish the ledger from its payment view. Separately test naming the ledger in the four repeated descriptions, or compare concise summaries after the title change."
+    message = "Read-only study. Compare with a matching original run to measure the edit."
     if any(f["incomplete"] for f in files):
         message += " Incomplete first passes are included. Check diagnostics before attributing misses to metadata."
-    return dict(kind="study",profile=current,message=message,files=files,proposals=proposals)
+    return dict(kind="study",profile=current,message=message,files=files)
 
 
 def impact(before,after,delta):
@@ -218,7 +199,7 @@ def lines(run,delta):
             out.extend(edit_lines(change["edits"]))
     if not advice:
         return out
-    if not change or not change["matched"] or advice.get("proposals"):
+    if not change or not change["matched"]:
         out.append(advice["message"])
     for x in advice.get("actions",[]):
         out.append(f'- {x["check"]} · {x["proof"]} · {x["title"]}. {x["action"]}')
@@ -226,8 +207,4 @@ def lines(run,delta):
         out.append(f'- Review · {x["title"]} · {x["proof"]} · {x["action"]}')
     for x in advice.get("files",[]):
         out.append(f'- {x["file"]} · {x["missed"]} of {x["starts"]} missed evidence · {x["unsupported"]} received evidence without a supported first answer')
-    for p in advice.get("proposals",[]):
-        out.append("### Candidate · "+p["title"])
-        out.append("Temporary local publication only. Description maps to DKAN description and CKAN notes. All affected records are shown.")
-        out.extend(edit_lines(p["edits"]))
     return out

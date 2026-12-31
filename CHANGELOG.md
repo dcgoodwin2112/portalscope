@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* **Breaking change.** Removed [five file commands and eleven workspace
+  operations](docs/reference.md#changes-to-supported-commands), including the
+  synthetic starter and specialized discovery studies. Both command names
+  use the smaller interface. Discovery-only repeat options are gone.
+* Check `workspace capabilities` before reusing automation. The workspace
+  and study envelopes remain at version 1. Their operation lists changed.
+  Plans with retired steps fail before launch. Saved discovery and procurement
+  results remain available for inspection, comparison and reporting.
+* Use `workspace example` for an offline installation check. It prints a
+  study template. It makes no requests and does not simulate an evaluation.
+
 * Generated calculations on ordinary tables now use the first eligible fields.
   Columns named `amount_usd` and `award_type` only get priority on the
   registered grant fixture. Check new question sets before comparing them

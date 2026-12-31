@@ -4,18 +4,14 @@ Source audit at public 0.13.0 (`9f66f2c`). Main at `37665fd` has the same src, t
 
 ## Decision and common contract
 
-Keep all published execution working pending an owner-approved notice. No equivalent replacement is established for any of the 16 proposed retirements. Partial alternatives below cover only the stated task. Astra owns each cut and rollback, Fable checks operator parity, Opus checks old records and permissions. Notice, removal and expiry releases remain unassigned. They are three successive designated releases. Record exact versions before notice.
-
-**Decision requested, no notice issued.** For each approved row in the two tables below, propose 0.14.0 for working notice, 0.15.0 for withdrawal with a nonzero refusal and 0.16.0 for refusal expiry. Keep all other commands working. Apply the [compatibility policy](cleanup.md#compatibility-policy) to flags, API actions, saved plans and worker routes as well. Check every retained task and old reader before advancing. A version number alone cannot retire a path.
-
-Roll back each batch by reverting its own integration commit and checking against its tested parent. Never downgrade or overwrite a user's data to recover a command.
+**Direct removal approved and implemented locally.** The two tables below record the original callers at 0.13.0. They explain the boundaries of each cut. Use the [current operator reference](reference.md#changes-to-supported-commands) for supported tasks. There are no transitional aliases or scheduled releases. Revert the integration commit to recover the previous interface on a separate copy.
 
 * Both installed entry points in `pyproject.toml` use `cli.main`. Published results use schema 0.5. The bounded reader in `compare.parse` accepts 0.1 through 0.5 and validates the task protocol separately. File questions and traces use `opendata-agent-check/questions/1` and `opendata-agent-check/trace/1`. Keep optional trace disclosure and the private, exclusive HTML writer. Preserve root command exit codes and stderr independently of workspace JSON.
-* Workspace requests use `portalscope/workspace/1`. Record both JSON and JSONL, including compact output, status and errors. A successful command normally exits 0, failed outcomes 1, invalid requests 2 and busy stores 3. See `terminal.main`. Unversioned inner snapshots have no invented schema. Preserve old examples by producing revision. Retire commands before reading input, opening `--out`, attaching or constructing a workspace. Today `terminal.main` processes files and destinations before dispatch. `engine.Workspace.__init__` takes a lease and marks active records interrupted on open. A refusal inside dispatch would be too late.
-* `terminal.options`, `management.register`, `terminal.dispatch`, `api.SPECIALISTS`, `api.Actions.actions`, `owner.ALLOWED` and `tests/test_terminal.py::Terminal.scenarios` cover different surfaces. All 11 workspace retirements except `starter` appear in the owner allowlist. Update the installed guide and skill, `docs/reference.md`, browser routes, prompts, aliases, help, scripts, wheel checks and both package formats with each change. Guard both server routes and attached CLI. A UI label or removed launch button cannot disable a saved plan.
+* Workspace requests use `portalscope/workspace/1`. Record both JSON and JSONL, including compact output, status and errors. A successful command normally exits 0, failed outcomes 1, invalid requests 2 and busy stores 3. See `terminal.main`. Unversioned inner snapshots have no invented schema. Preserve old examples by producing revision. Retire commands before reading input, opening `--out`, attaching or constructing a workspace. At 0.13.0 `terminal.main` processed files and destinations before dispatch. `engine.Workspace.__init__` takes a lease and marks active records interrupted on open. A refusal inside dispatch would be too late.
+* `terminal.options`, `management.register`, `terminal.dispatch`, `api.SPECIALISTS`, `api.Actions.actions`, `owner.ALLOWED` and `tests/test_terminal.py::Terminal.scenarios` cover different surfaces. All 11 workspace retirements except `starter` appeared in the owner allowlist. Update the installed guide and skill, `docs/reference.md`, browser routes, prompts, aliases, help, scripts, wheel checks and both package formats with each change. Guard both server routes and attached CLI. A UI label or removed launch button cannot disable a saved plan.
 * Keep `engine.py` restore for discovery, procurement, source, questions and agent records. Keep report snapshots in `api._snapshot`, `report`, `delete_report` and `reports.py`. Protect named evaluations, active, imported and in-use records in `Actions.remove`. Agent directories can contain `trace.jsonl`, `review.json`, `conclusions.json` and `procurement-proof.json`. Removing a writer alone must not strand files, loosen validation or permit deleting a dependency.
 
-## File commands proposed for retirement
+## Removed file commands
 
 | Job and entry point | Observed dependencies and version | Keep or prove before cutting |
 |---|---|---|
@@ -25,7 +21,7 @@ Roll back each batch by reverting its own integration commit and checking agains
 | Probe fixed operations, `aggregates` | `cli.py:363`, `aggregates.run` returns text or `portalscope/aggregate-inventory/1` for a local fixture. Shared readers include discovery API and grant portals, paths, recovery, workspace operations and claims. | Separate the command from bounded reads, validation and evidence errors. Check `test_aggregates` and `test_workspace_aggregates`. |
 | Draft crawler documents, `suggest` | Top-level import in `cli.py:11`, dispatch at 407. `suggest.read` requires current results schema. Platform and base path select routes. Drafts use the shared `results.publish` writer. | Keep readiness checks, URL validation and no overwrite. Preserve `test_suggest` constraints independently wherever shared. No auto-publication. |
 
-## Workspace operations proposed for retirement
+## Removed workspace operations
 
 | Operation | Observed flow and artifact | Safeguard and test |
 |---|---|---|

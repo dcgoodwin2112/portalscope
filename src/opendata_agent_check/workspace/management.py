@@ -23,26 +23,11 @@ def register(add):
             cmd.add_argument("--verify", action="store_true", help="read the portal to verify selected rows")
         if op != "grade":
             cmd.add_argument("--private", action="store_true", help="include verified portal references")
-    for op in ("review", "claims"):
-        cmd = add(op, "id")
-        cmd.add_argument("trial", type=int)
-        cmd.add_argument("--private", action="store_true", required=True)
-        if op == "review":
-            cmd.add_argument("--decision", choices=("accepted", "needs-work", "pending"),
-                             help="record a CLI assessment separately from human reviews")
-        else:
-            cmd.add_argument("--kind", choices=("rows", "distinct", "maximum", "minimum", "duplicate"))
-            cmd.add_argument("--value", type=int)
-    add("guidance", "id").add_argument("--private", action="store_true", required=True)
-    add("grant-case")
-    cmd = add("optimize", "id")
-    cmd.add_argument("--candidate", help="Export a proposed retest as a study plan.")
-    cmd = add("payments")
-    cmd.add_argument("--id")
-    for key in ("model", "site", "ledger"):
-        cmd.add_argument("--"+key, default="")
-    cmd.add_argument("--matched", action="store_true", help="Require all selected conditions per case")
-    add("compare-three", "baseline", "repeat", "id")
+    cmd = add("review", "id")
+    cmd.add_argument("trial", type=int)
+    cmd.add_argument("--private", action="store_true", required=True)
+    cmd.add_argument("--decision", choices=("accepted", "needs-work", "pending"),
+                     help="record a CLI assessment separately from human reviews")
     add("configure", "id", "name")
     cmd = add("edit", "id")
     cmd.add_argument("--label")
@@ -167,28 +152,6 @@ def execute(api, a, emit):
             return actions["review"](id=a.id, trial=a.trial)
         actions["assess"](a.id, a.trial, a.decision)
         return dict(id=a.id, trial=a.trial, actor="cli", decision=a.decision)
-    if a.op == "claims":
-        if (a.kind is None) != (a.value is None):
-            raise Problem("Provide both a claim kind and value.")
-        return actions["checkClaims"](id=a.id, trial=a.trial, kind=a.kind, value=a.value)
-    if a.op == "guidance":
-        return actions["guidanceReview"](id=a.id)
-    if a.op == "optimize":
-        advice = api.read(a.id)["run"].get("publisher")
-        if not advice:
-            raise Problem("Choose a finished portal check, source test or supported native discovery study.")
-        if a.candidate is None:
-            return dict(id=a.id,publisher=advice)
-        for p in advice.get("proposals",[]):
-            if p["profile"]==a.candidate:
-                return dict(id=a.id,plan=studies.recipe(p["step"]))
-        raise Problem("Choose a proposed profile from this baseline.")
-    if a.op == "payments":
-        return actions["paymentStudy"](id=a.id, model=a.model, site=a.site, ledger=a.ledger, matched=a.matched)
-    if a.op == "grant-case":
-        return actions["grantCase"]()
-    if a.op == "compare-three":
-        return actions["repeatComparison"](id=a.id, baseline=a.baseline, repeat=a.repeat)
     if a.op == "saved-report":
         return dict(report_id=a.id, content=api.report(a.id)[a.format])
     if a.op == "configure":

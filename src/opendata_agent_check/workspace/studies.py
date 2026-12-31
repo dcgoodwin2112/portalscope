@@ -5,7 +5,7 @@ import json
 from .. import __version__
 from .. import netpolicy
 from ..tasks import providers, questions, solver
-from . import discovery, experiments, payment_live, selection, source_choice
+from . import experiments, selection, source_choice
 from .engine import Problem, Settings, scan_diagnostic, target_url
 
 FORMAT = "portalscope/study/1"
@@ -13,10 +13,9 @@ SCANS = dict(sample=5, budget=60, interval=1, baseline="", reuse=False, datasets
 TRIALS = dict(source="@questions", selected=1, model="scripted", conditions=["fetch", "fetch-guided"],
               attempts=1, guidance="adapter", budget=120, interval=1, tokens=100000, seconds=600, trace=False,
               baseline="", aggregates=False, scope_guide=False, evidence="off", digest="")
-DEFAULTS = {"find-source": source_choice.DEFAULTS, "procurement": payment_live.DEFAULTS, "scan": SCANS, "questions": dict(sample=5, budget=120, interval=1, originRun="", finding="",
+DEFAULTS = {"find-source": source_choice.DEFAULTS, "scan": SCANS, "questions": dict(sample=5, budget=120, interval=1, originRun="", finding="",
                                           per_template=questions.PER_TEMPLATE, sample_seed=0, use_selection=False),
-            "trials": dict(TRIALS, page_guidance=False, count_guidance=False), "discover": dict(models=[], sites=[], cases=[], arms=[], workers=1,
-                timeout=120, reply_tokens=discovery.study.DEFAULT_REPLY_TOKENS, trial_seconds=360, baseline="")}
+            "trials": dict(TRIALS, page_guidance=False, count_guidance=False)}
 
 
 def recipe(*steps):
@@ -30,10 +29,10 @@ def digest(value):
 def export(w, id):
     row = w.lookup(id)
     kind = row.get("kind", "check")
-    op = {"source": "find-source", "check": "scan", "questions": "questions", "agent": "trials", "discovery": "discover", "procurement": "procurement"}[kind]
+    op = {"source": "find-source", "check": "scan", "questions": "questions", "agent": "trials"}.get(kind)
+    if op is None:
+        raise Problem("This saved run is read-only. Use show, compare or report.")
     settings = row["settings"]
-    if op == "discover":
-        settings = dict(settings, reply_tokens=discovery.reply_limit(settings))
     if kind == "questions" and "parent" in settings:
         raise Problem("Use the saved question revision as a trial source.")
     step = {k: settings[k] for k in DEFAULTS[op] if k in settings}
@@ -42,11 +41,19 @@ def export(w, id):
     return recipe(dict(op=op, **step))
 
 
-def validate(w, plan, target=""):
-    """Resolve grants locally. This never starts a job, reveals a key or calls a provider."""
+def check_operations(plan):
+    """Check the whole recipe before opening a workspace or resolving a grant."""
     if (type(plan) is not dict or set(plan) != {"format", "steps"} or plan["format"] != FORMAT
             or type(plan["steps"]) is not list or not 1 <= len(plan["steps"]) <= 8):
         raise Problem("Expected a portalscope/study/1 plan with 1–8 steps.")
+    for step in plan["steps"]:
+        if type(step) is not dict or type(step.get("op")) is not str or step["op"] not in DEFAULTS:
+            raise Problem("Unknown study operation.")
+
+
+def validate(w, plan, target=""):
+    """Resolve grants locally. This never starts a job, reveals a key or calls a provider."""
+    check_operations(plan)
     steps, recipients, bounds = [], set(), []
     limits = solver.Limits()
     addresses = set()
@@ -54,8 +61,6 @@ def validate(w, plan, target=""):
     changes = []
     targeted_size = 0
     for step in plan["steps"]:
-        if type(step) is not dict or step.get("op") not in DEFAULTS:
-            raise Problem("Unknown study operation.")
         op = step["op"]
         if set(step) - {"op", *DEFAULTS[op]}:
             raise Problem("Unsupported study field. Grants and consent must be supplied separately.")
@@ -119,28 +124,6 @@ def validate(w, plan, target=""):
             bounds.append(dict(step=len(steps)+1, trials=1, maximum=False, trace=False, protocol=s["protocol"],
                                max_model_requests=3 if real else 0, max_turns_per_trial=3, reply_tokens=source_choice.TOKENS,
                                max_tool_calls_per_trial=2, call_seconds=60, model_seconds=source_choice.SECONDS, model=s["model"]))
-        elif op == "procurement":
-            cfg = payment_live.settings(**{k: v for k, v in s.items() if k != "op"},
-                                        options=payment_live.capabilities(w))
-            addresses.update(discovery.ORIGINS[site] for site in cfg["sites"])
-            recipients.update(payment_live.reader.MODELS[m] for m in cfg["models"])
-            trials = len(payment_live.planned(cfg))
-            bounds.append(dict(step=len(steps)+1, trials=trials, maximum=False, synthetic=True, trace=False,
-                               protocol=payment_live.VERSION, tokens_per_trial=payment_live.reader.TOKENS,
-                               reply_tokens=4096, trial_seconds=payment_live.reader.SECONDS, call_seconds=120,
-                               max_model_requests=trials*limits.turns, max_tool_calls_per_trial=limits.tool_calls,
-                               max_turns_per_trial=limits.turns))
-        elif op == "discover":
-            cfg = discovery.settings(**{k: v for k, v in s.items() if k != "op"},
-                                     options=discovery.capabilities(w))
-            addresses.update(discovery.ORIGINS[site] for site in cfg["sites"])
-            recipients.update(cfg["models"])
-            trials = sum(1 for _ in discovery.jobs(cfg))
-            bounds.append(dict(step=len(steps)+1, trials=trials, maximum=False, synthetic=True, trace=False,
-                               tokens_per_trial=discovery.study.TRIAL_TOKENS, reply_tokens=s["reply_tokens"],
-                               trial_seconds=s["trial_seconds"], call_seconds=s["timeout"],
-                               max_model_requests=trials*limits.turns, max_tool_calls_per_trial=limits.tool_calls,
-                               max_turns_per_trial=limits.turns))
         elif op == "trials":
             generated = s["source"] == "@questions"
             if generated:
@@ -201,12 +184,10 @@ def validate(w, plan, target=""):
         if s.get("baseline"):
             old = w.lookup(s["baseline"])
             if (old["state"] != "finished" or old.get("kind", "check") !=
-                    {"find-source": "source", "scan": "check", "trials": "agent", "discover": "discovery", "procurement": "procurement"}[op]
-                    or op not in ("discover", "procurement") and old["settings"]["url"] != (s["url"] if op == "scan" else address)):
+                    {"find-source": "source", "scan": "check", "trials": "agent"}[op]
+                    or old["settings"]["url"] != (s["url"] if op == "scan" else address)):
                 raise Problem("Choose a compatible finished baseline.")
             prior = DEFAULTS[op] | old["settings"]
-            if op == "discover":
-                prior["reply_tokens"] = discovery.reply_limit(old["settings"])
             if op == "scan" and s["reuse"] and (old.get("selection") or {}).get("targeted"):
                 targeted_size = s["sample"] = len(selection.pin(old)["items"])
                 # A repeat pins the same resolved selection. Its transport fields

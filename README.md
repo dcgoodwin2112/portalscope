@@ -30,18 +30,19 @@ portalscope --version
 portalscope workspace --help
 ```
 
-Alternatively, download the [0.13.0 preview wheel and checksums](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.13.0).
-In the download directory verify `SHA256SUMS` with `shasum -a 256 -c SHA256SUMS`
-on macOS or `sha256sum -c SHA256SUMS` on Linux. In a fresh environment,
-install with `python -m pip install --no-index ./portalscope-0.13.0-py3-none-any.whl`.
+The [0.13.0 preview wheel](https://github.com/dcgoodwin2112/portalscope/releases/tag/v0.13.0)
+predates this cleanup. Follow its [versioned instructions](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/README.md)
+for that release. See [changes to supported commands](docs/reference.md#changes-to-supported-commands)
+before upgrading scripts or opening an existing workspace.
 Avoid installing the legacy distribution alongside PortalScope. The
 `opendata-agent-check` command remains available for existing scripts.
 
 ## Run from a terminal or an agent session
 
-For a quick offline check, run `portalscope workspace starter`. It simulates
-a homepage change. The API link check improves and the scripted answer stays
-the same. No site or model is contacted. This example stays out of your history.
+Run `portalscope workspace example` to check the installation offline.
+Look for `data.plan.format` equal to `portalscope/study/1` and three steps
+for a scan, question generation and scripted trials. This prints a template
+without opening a workspace, contacting a site or running a model.
 
 For a complete local rehearsal, start a disposable fixture in the checkout.
 Use `ckan` instead of `dkan` to try the other platform.

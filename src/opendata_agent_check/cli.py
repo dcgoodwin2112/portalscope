@@ -8,7 +8,6 @@ import sys
 
 from . import __version__
 from . import compare as compare_runs
-from . import suggest as suggestions
 from . import dcatus, jsonio, tracepage
 from .checks.access import WAIVABLE
 from .fetcher import PACING_FLOOR, Fetcher, Limits
@@ -25,8 +24,8 @@ from .tasks import questions as task_questions
 
 MAX_RESULTS_BYTES = 20 * 1024 * 1024
 
-USAGE_ERROR = ("portalscope: invalid arguments. Usage: portalscope check URL [options], "
-               "portalscope questions URL [options], portalscope tasks URL --questions FILE --provider P --model M [options], portalscope aggregates PLATFORM, portalscope agent-paths [options], portalscope access RUN, portalscope compare RUN_A RUN_B, portalscope suggest RUN, portalscope trace RUN_DIR, or portalscope observe [--checks DIR] [--tasks DIR] --out FILE. Run portalscope check --help for the options.")
+USAGE_ERROR = ("portalscope: invalid arguments. Run portalscope --help for commands "
+               "or portalscope COMMAND --help for options.")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -53,29 +52,6 @@ def build_parser():
     serve.add_argument("--import-check", action="append", default=[], metavar="DIR", help="register saved portal checks read-only")
     serve.add_argument("--port", type=int, default=0, help="loopback port (default automatic)")
     serve.add_argument("--ca-file", help="additional PEM authority for registered local sites only")
-    repair = commands.add_parser("recover-format", help="reformat a verified grouped reply in local LM Studio without portal access")
-    repair.add_argument("run", metavar="RUN", help="original single-question local grant recording with trace")
-    repair.add_argument("--platform", required=True, choices=("dkan", "ckan"))
-    repair.add_argument("--model", required=True, choices=("gemma", "gpt-oss"))
-    repair.add_argument("--attempt", required=True, type=int, help="one-based original attempt")
-    recover = commands.add_parser("recover-grants", help="retry one no-call grant attempt using local LM Studio")
-    recover.add_argument("run", metavar="RUN", help="original single-question local grant recording with trace")
-    recover.add_argument("--platform", required=True, choices=("dkan", "ckan"))
-    recover.add_argument("--model", required=True, choices=("gemma", "gpt-oss"))
-    recover.add_argument("--attempt", required=True, type=int, help="one-based original attempt")
-    recover.add_argument("--ca-file", help="PEM authority for the local fixture")
-    paths = commands.add_parser("agent-paths", help="measure aggregate choices in saved local grant trials")
-    for setup, description in (("native", "fetch alone"), ("guided", "guided fetch"),
-                               ("tools", "guided fetch plus named aggregate operations")):
-        paths.add_argument("--" + setup, metavar="RUN", help="recording made with " + description)
-    paths.add_argument("--require-evidence", action="store_true",
-                       help="Return 1 if any scheduled grouped grant answer is held for review. Requires grouped questions.")
-    paths.add_argument("--json", action="store_true", help="include the ordered calls and measurement details")
-    paths.add_argument("--out", metavar="FILE", help="write a private Journey and Compare page without trace excerpts")
-    inventory = commands.add_parser("aggregates", help="verify six native operations on a local FY 2025 grant fixture")
-    inventory.add_argument("platform", choices=("dkan", "ckan"), help="local fixture, loopback only")
-    inventory.add_argument("--ca-file", help="PEM authority for the local fixture")
-    inventory.add_argument("--json", action="store_true", help="print the machine-readable inventory")
     check = commands.add_parser("check", help="run the checks against one portal")
     check.add_argument("url", help="the portal's home page URL")
     check.add_argument("--out", default="oac-results", help="directory for results.json, requests.jsonl and report.md")
@@ -200,13 +176,6 @@ def build_parser():
     compare.add_argument("--common-with", action="append", default=[], metavar="RUN",
                          help="for task runs: count only the question-and-attempt pairs this run completed too (may be repeated, "
                               f"up to {compare_runs.MAX_ALSO} times). It must be comparable with the first run")
-    suggest = commands.add_parser("suggest", help="draft robots.txt lines and an llms.txt from a check run, for its operator to edit")
-    suggest.add_argument("run", help="a check run: its results.json, or the directory holding it")
-    suggest.add_argument("--out", default="oac-suggest", help=f"directory for {suggestions.ROBOTS_DRAFT} and {suggestions.LLMS_DRAFT}")
-    suggest.add_argument("--platform", choices=sorted(suggestions.ROUTES),
-                         help="the portal's platform, for a run that could not detect it (with --base-path)")
-    suggest.add_argument("--base-path", metavar="PATH",
-                         help="the path the platform is installed under, / for the root of the host (with --platform)")
     observe = commands.add_parser("observe", allow_abbrev=False, help="present saved checks or agent tests offline")
     observe.add_argument("--checks", metavar="DIR", help="portal check results")
     observe.add_argument("--tasks", metavar="DIR", action="append", help="task results, or a baseline for each model")
@@ -317,58 +286,6 @@ def main(argv=None) -> int:
     if args.command == "serve":
         from .workspace.server import serve
         return serve(args)
-    if args.command == "recover-format":
-        import json
-        from .tasks import format_recovery
-        try:
-            report = format_recovery.run(args.run, args.platform, args.model, args.attempt)
-        except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):
-            say("portalscope: expected a matching local grant attempt with confirmed correct counts and invalid format", sys.stderr)
-            return 2
-        print(json.dumps(report, indent=2))
-        return 0 if report["recovered"] else 1
-    if args.command == "recover-grants":
-        import json
-        from . import aggregates
-        from .tasks import recovery
-        try:
-            report = recovery.run(args.run, args.platform, args.model, args.attempt, args.ca_file)
-        except aggregates.EvidenceError:
-            say("portalscope: the local grant source could not be verified", sys.stderr)
-            return 2
-        except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):
-            say("portalscope: check the original no-call grant attempt, model, fixture and certificate", sys.stderr)
-            return 2
-        print(json.dumps(report, indent=2))
-        return 0 if report["recovered"] else 1
-    if args.command == "agent-paths":
-        from .tasks import paths
-        try:
-            report = paths.analyze({key: getattr(args, key) for key in paths.SETUPS if getattr(args, key) is not None})
-            decisions = [r["decision"] for r in report["trials"] if "decision" in r]
-            if args.require_evidence and not decisions:
-                say("portalscope: --require-evidence needs grouped grant attempts", sys.stderr)
-                return 2
-            if args.out:
-                from . import observatory
-                tracepage.write(args.out, observatory.render({"operations": report}))
-            print(paths.render(report, args.json))
-        except FileExistsError:
-            say("portalscope: choose a new --out file", sys.stderr)
-            return 2
-        except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):
-            say("portalscope: give matching local grant recordings with --native, --guided or --tools", sys.stderr)
-            return 2
-        return 1 if args.require_evidence and any(not d["accepted"] for d in decisions) else 0
-    if args.command == "aggregates":
-        from . import aggregates
-        try:
-            report = aggregates.run(args.platform, args.ca_file)
-        except (OSError, ValueError):
-            say("portalscope: could not configure the local fixture or its certificate", sys.stderr)
-            return 2
-        print(aggregates.render(report, args.json))
-        return 0 if all(row["status"] == "verified" for row in report["operations"]) else 1
     if args.command == "access":
         import json
         from . import access, observatory
@@ -403,25 +320,6 @@ def main(argv=None) -> int:
         # Statuses and reasons come from fixed lists (the schema); ids and keys are free text.
         for line in compare_runs.render(result, clean=lambda value: redactor.text(value, limit=140)):
             print(line.encode("utf-8", "replace").decode("utf-8"))
-        return 0
-    if args.command == "suggest":
-        try:
-            files, notes = suggestions.drafts(suggestions.read(args.run), args.platform, args.base_path)
-            if files:
-                suggestions.write(args.out, files)
-        except suggestions.SuggestError as exc:
-            say(f"portalscope: {exc}", sys.stderr)
-            return 2
-        except FileExistsError as exc:
-            say(f"portalscope: {exc}", sys.stderr)
-            return 2
-        except OSError:
-            say("portalscope: the drafts could not be written", sys.stderr)
-            return 2
-        for note in notes:  # fixed sentences of this tool
-            say(note)
-        say(f"Wrote {' and '.join(files)} to {args.out}. They are drafts: read and edit them before anything is published."
-            if files else "Nothing was drafted.")
         return 0
     if args.command == "observe":
         from . import observatory

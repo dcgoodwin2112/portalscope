@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from opendata_agent_check import aggregates
-from opendata_agent_check.workspace import calculation, claims, study
+from opendata_agent_check.workspace import calculation, claims
 from opendata_agent_check.workspace.engine import Problem
 from . import test_workspace_aggregates as grants
 from .ckan_guidance import sample
@@ -52,18 +52,6 @@ class ClaimChecks(unittest.TestCase):
         results = claims.reply_checks(claims.amounts(), text)
         self.assertEqual([(x["kind"], x["supported"]) for x in results],
                          [("rows", True), ("distinct", True), ("duplicate", False)])
-
-    def test_archive_requires_source_and_order(self):
-        case = claims.maximum_case()
-        self.assertEqual([p["offset"] for p in case["pages"]], list(range(0, 80, 10)))
-        self.assertEqual((case["observedRow"], case["answer"]), (14, 977000))
-        self.assertEqual(case["maximum"]["rows"], [88])
-        self.assertEqual(case["maximum"]["observed"], 991500)
-        for bad in ((), claims.AWARDS[::-1], claims.AWARDS[:-1] + ((1, 0),)):
-            with patch.object(claims, "AWARDS", bad):
-                self.assertEqual(claims.maximum_case(), {"available": False})
-        with patch.object(study, "PAGES", tuple(reversed(study.PAGES))):
-            self.assertEqual(claims.maximum_case(), {"available": False})
 
     def mixed(self):
         fixture = grants.GrantOperations()
@@ -160,7 +148,7 @@ class ClaimChecks(unittest.TestCase):
         key = row["id"]
 
         def history():
-            return a.api.actions["checkClaims"](id=key, trial=1)["submissions"]
+            return claims.inspect(a.w, id=key, trial=1)["submissions"]
 
         self.assertEqual(history()[0]["proposal"]["form"], "paired")
         tasks = a.w.lookup(key)["view"]["tasks"]
@@ -198,7 +186,7 @@ class ClaimChecks(unittest.TestCase):
                 key = row["id"]
                 self.assertEqual(row["view"]["tasks"]["manual_prompt"], f"grant-{mode}/" + ("5" if use else "6"))
                 prompts.append(json.loads(fake.requests[0][2])["messages"][0]["content"])
-                proof = a.api.actions["checkClaims"](id=key, trial=1)
+                proof = claims.inspect(a.w, id=key, trial=1)
                 self.assertTrue(proof["proposal"]["passed"])
                 self.assertTrue(proof["consistencyReview"])
                 self.assertEqual([s["proposal"]["form"] for s in proof["submissions"]], ["paired", "labeled-pair"])
@@ -209,7 +197,7 @@ class ClaimChecks(unittest.TestCase):
                 a.w.close()
                 a.open()
                 a.w.wiring = wiring
-                self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1), proof)
+                self.assertEqual(claims.inspect(a.w, id=key, trial=1), proof)
             self.assertEqual(prompts[0] + skeleton, prompts[1])
 
     def test_separate_objects(self):
@@ -253,7 +241,7 @@ class ClaimChecks(unittest.TestCase):
             fake.script[:] = [openai_reply(draft), openai_reply(final or good), openai_reply(good)]
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
             key = row["id"]
-            proof = a.api.actions["checkClaims"](id=key, trial=1)
+            proof = claims.inspect(a.w, id=key, trial=1)
             self.assertTrue(proof["available"])
             self.assertEqual(proof["consistencyReview"], bool(final))
             self.assertEqual(proof["retry"], bool(final))
@@ -281,13 +269,13 @@ class ClaimChecks(unittest.TestCase):
                 a.w.close()
                 a.open()
                 a.w.wiring = wiring
-                self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1), proof)
+                self.assertEqual(claims.inspect(a.w, id=key, trial=1), proof)
                 path = a.root / key / "conclusions.json"
                 saved = json.loads(path.read_text())
                 saved["1"][0].update(method="amount_usd", status="contradicted",
                                      reconciled=False, complete=False)
                 path.write_text(json.dumps(saved))
-                self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1)["submissions"], [])
+                self.assertEqual(claims.inspect(a.w, id=key, trial=1)["submissions"], [])
 
     def test_non_null_field_conflict(self):
         values = claims.amounts()
@@ -551,14 +539,12 @@ class ClaimChecks(unittest.TestCase):
             self.assertEqual(stats["after"], stats["supplied"])
             with patch.dict(run["view"]["journeys"][0], sent=False):
                 self.assertFalse(reports.visibility(run)["attempts"][0]["automatic"])
-            proof = a.api.actions["checkClaims"](id=run["id"], trial=1)
+            proof = claims.inspect(a.w, id=run["id"], trial=1)
             self.assertTrue(proof["proposal"]["passed"])
             self.assertEqual(len(proof["submissions"]), 1 + int(gap))
             if gap:
                 self.assertIn("Include losses and total_loss", str(json.loads(fake.requests[-1][2])))
                 self.assertEqual([s["gap"] for s in proof["submissions"]], ["missing", "verified"])
-                flags = a.api.actions["guidanceReview"](id=run["id"])["checks"]["1"]
-                self.assertTrue(flags["gap"] and flags["losses"])
             report = a.api.preview(run["id"])["markdown"]
             self.assertNotIn("439250", report)
             self.assertNotIn("total_loss", report)
@@ -603,7 +589,7 @@ class ClaimChecks(unittest.TestCase):
             mode = "execute-align-skeleton-" + source
             run = a.trial(evidence=mode, **settings)
             self.assertEqual(run["view"]["tasks"]["manual_prompt"], shown.GRANT_MODES[mode])
-            self.assertTrue(a.api.actions["checkClaims"](id=run["id"], trial=1)["proposal"]["passed"])
+            self.assertTrue(claims.inspect(a.w, id=run["id"], trial=1)["proposal"]["passed"])
             sent[source] = json.loads(fake.requests[0][2])
             self.assertNotIn("Do not forward", str(sent[source]))
             self.assertEqual(run["view"]["journeys"][0]["metadata"], dict(source=source, enhanced=True))
@@ -613,8 +599,6 @@ class ClaimChecks(unittest.TestCase):
             self.assertFalse(visible["requested"])
             self.assertEqual(visible["after"], visible["supplied"])
             self.assertTrue(visible["verified"])
-            checks = a.api.actions["guidanceReview"](id=run["id"])
-            self.assertEqual(checks["checks"]["1"], dict(complete=True, correct=True, consistent=True, passed=True))
             self.assertNotIn("G-2025", json.dumps(run))
             self.assertNotIn("passed", json.dumps(run["visibility"]))
         before = sent["observe"]
@@ -751,7 +735,7 @@ class ClaimChecks(unittest.TestCase):
             mode = "execute-align-skeleton" + suffix
             run = a.trial(evidence=mode, **settings)
             self.assertEqual(run["view"]["tasks"]["manual_prompt"], shown.GRANT_MODES[mode])
-            self.assertTrue(a.api.actions["checkClaims"](id=run["id"], trial=1)["proposal"]["passed"])
+            self.assertTrue(claims.inspect(a.w, id=run["id"], trial=1)["proposal"]["passed"])
             requests.append(json.loads(fake.requests[0][2]))
             report = a.api.preview(run["id"])["markdown"]
             self.assertEqual("Portal guide ·" in report, bool(suffix))
@@ -883,7 +867,7 @@ class ClaimChecks(unittest.TestCase):
                 self.assertEqual(len(fake.requests), 3)
                 requests.append(json.loads(fake.requests[0][2]))
                 key = row["id"]
-                proof = a.api.actions["checkClaims"](id=key, trial=1)
+                proof = claims.inspect(a.w, id=key, trial=1)
                 first, last = proof["submissions"]
                 self.assertFalse(first["proposal"]["delivered"])
                 self.assertFalse(first["proposal"]["passed"])
@@ -899,7 +883,7 @@ class ClaimChecks(unittest.TestCase):
                 a.w.close()
                 a.open()
                 a.w.wiring = wiring
-                self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1), proof)
+                self.assertEqual(claims.inspect(a.w, id=key, trial=1), proof)
             guide = " " + shown.GRANT_LOOKUP_GUIDE.format(arguments=json.dumps(args))
             self.assertIn("first action", guide)
             self.assertIn("duplicate_amounts", guide)
@@ -920,7 +904,7 @@ class ClaimChecks(unittest.TestCase):
             fake.script[:] = [openai_reply(calls=[call], stop="tool_calls"),
                               openai_reply(self.split_reply(field="amount_usd")), openai_reply(self.split_reply())]
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
-            proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+            proof = claims.inspect(a.w, id=row["id"], trial=1)
             self.assertEqual(len(proof["submissions"]), 2)
             self.assertTrue(proof["proposal"]["passed"])
             self.assertEqual(proof["consistencyReview"], mode.endswith("-align"))
@@ -980,7 +964,7 @@ class ClaimChecks(unittest.TestCase):
             key = row["id"]
             self.assertEqual(row["view"]["tasks"]["manual_prompt"], f"grant-{mode}/1")
             self.assertIn("award_count", json.loads(fake.requests[0][2])["messages"][0]["content"])
-            proof = a.api.actions["checkClaims"](id=key, trial=1)
+            proof = claims.inspect(a.w, id=key, trial=1)
             self.assertTrue(proof["proposal"]["passed"], proof)
             self.assertEqual(proof["retry"], not fixed)
             self.assertEqual(len(proof["submissions"]), 1 if fixed else 2)
@@ -995,17 +979,17 @@ class ClaimChecks(unittest.TestCase):
             a.w.close()
             a.open()
             a.w.wiring = wiring
-            self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1), proof)
+            self.assertEqual(claims.inspect(a.w, id=key, trial=1), proof)
             path = a.root / key / "conclusions.json"
             data = json.loads(path.read_text())
             if not fixed:
                 data["1"][0]["fields"]["rows"] = "verified"
                 path.write_text(json.dumps(data))
-                self.assertFalse(a.api.actions["checkClaims"](id=key, trial=1)["submissions"])
+                self.assertFalse(claims.inspect(a.w, id=key, trial=1)["submissions"])
                 data["1"][0]["fields"]["rows"] = "unsupported"
             data["1"][0]["fields"]["pair"] = "unexpected"
             path.write_text(json.dumps(data))
-            self.assertFalse(a.api.actions["checkClaims"](id=key, trial=1)["submissions"])
+            self.assertFalse(claims.inspect(a.w, id=key, trial=1)["submissions"])
 
     def test_passing_first_answer_is_final(self):
         from opendata_agent_check.tasks import shown
@@ -1023,7 +1007,7 @@ class ClaimChecks(unittest.TestCase):
             fake.script[:] = [openai_reply(calls=[call], stop="tool_calls"), openai_reply(good),
                               openai_reply("I lost the evidence.")]
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
-            proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+            proof = claims.inspect(a.w, id=row["id"], trial=1)
             self.assertTrue(proof["preserved"])
             self.assertFalse(proof["retry"])
             self.assertEqual(len(proof["submissions"]), 1)
@@ -1032,7 +1016,7 @@ class ClaimChecks(unittest.TestCase):
             self.assertEqual(a.api.actions["review"](id=row["id"], trial=1)["reply"], good)
             fake.script[:] = [openai_reply(good), openai_reply("No lookup.")]
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
-            proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+            proof = claims.inspect(a.w, id=row["id"], trial=1)
             self.assertTrue(proof["retry"])
             self.assertFalse(proof["preserved"])
 
@@ -1134,7 +1118,7 @@ class ClaimChecks(unittest.TestCase):
                 self.assertFalse(calculation.matches_trial(mode, dict(j, turns=0), stopped, 1))
                 self.assertIn("for manual review", a.api.preview(key)["markdown"])
                 self.assertNotIn("shared completions", a.api.preview(key)["markdown"])
-                proof = a.api.actions["checkClaims"](id=key, trial=1)
+                proof = claims.inspect(a.w, id=key, trial=1)
                 self.assertTrue(proof["proposal"]["passed"], proof)
                 self.assertEqual(proof["challenge"], dict(draft=dict(context["draft"], actual=actual), feedback=feedback))
                 self.assertEqual(proof["evidence"], "provided")
@@ -1146,10 +1130,10 @@ class ClaimChecks(unittest.TestCase):
                 stored = a.w.records[key]["view"]["journeys"][0]
                 stored["draftResult"] = not feedback
                 self.assertEqual(a.api.read(key)["run"]["reviewEvidence"]["1"], "unknown")
-                self.assertFalse(a.api.actions["checkClaims"](id=key, trial=1)["available"])
+                self.assertFalse(claims.inspect(a.w, id=key, trial=1)["available"])
                 stored["draftResult"] = feedback
                 del stored["fixedEvidence"]
-                self.assertFalse(a.api.actions["checkClaims"](id=key, trial=1)["available"])
+                self.assertFalse(claims.inspect(a.w, id=key, trial=1)["available"])
             self.assertEqual(*prompts)
         values = claims.amounts()
         for name in ("fetch", "maximum"):
@@ -1160,7 +1144,7 @@ class ClaimChecks(unittest.TestCase):
         fake.requests.clear()
         fake.script[:] = [openai_reply("I called duplicate_amounts. " + good)]
         row = a.trial(evidence="fix-field", selected=a.settings["selected"][1:], aggregates=False)
-        proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+        proof = claims.inspect(a.w, id=row["id"], trial=1)
         self.assertFalse(proof["proposal"]["passed"])
         self.assertFalse(proof["citations"][0]["attempted"])
         self.assertEqual(len(fake.requests), 1)
@@ -1270,14 +1254,14 @@ class ClaimChecks(unittest.TestCase):
         row = a.trial(evidence="fix-total-result", selected=a.settings["selected"][1:], aggregates=False)
         self.assertEqual(row["view"]["tasks"]["manual_prompt"], "grant-fix-total-result/4")
         key = row["id"]
-        proof = a.api.actions["checkClaims"](id=key, trial=1)
+        proof = claims.inspect(a.w, id=key, trial=1)
         self.assertTrue(proof["proposal"]["passed"])
         self.assertEqual(proof["proposal"]["form"], "inline")
         self.assertEqual(proof["submissions"][0]["proposal"], proof["proposal"])
         self.assertNotIn("predicted", a.api.preview(key)["markdown"])
         a.w.close()
         a.open()
-        self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1), proof)
+        self.assertEqual(claims.inspect(a.w, id=key, trial=1), proof)
 
     def test_safe_calculation_layouts(self):
         plan = dict(operation="count", field="award_id", predicted=202)
@@ -1336,7 +1320,7 @@ class ClaimChecks(unittest.TestCase):
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
             key = row["id"]
             self.assertEqual(row["view"]["tasks"]["manual_prompt"], "grant-" + mode + "/5")
-            proof = a.api.actions["checkClaims"](id=key, trial=1)
+            proof = claims.inspect(a.w, id=key, trial=1)
             self.assertTrue(proof["proposal"]["passed"], proof)
             first, final = [x["proposal"] for x in proof["submissions"]]
             self.assertFalse(first["passed"])
@@ -1362,23 +1346,23 @@ class ClaimChecks(unittest.TestCase):
             a.w.close()
             a.open()
             a.w.wiring = wiring
-            self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1), proof)
+            self.assertEqual(claims.inspect(a.w, id=key, trial=1), proof)
             saved = json.loads(path.read_text())
             raw = (a.root / key / "review.json").read_text()
             (a.root / key / "review.json").write_text(raw.replace("Count award_id", "Count amount_usd"))
-            self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1)["submissions"], [])
+            self.assertEqual(claims.inspect(a.w, id=key, trial=1)["submissions"], [])
             (a.root / key / "review.json").write_text(raw)
             del saved["1"][0]["proposal"]["form"]
             path.write_text(json.dumps(saved))
-            self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1)["submissions"], [])
+            self.assertEqual(claims.inspect(a.w, id=key, trial=1)["submissions"], [])
             saved["1"][0]["proposal"]["form"] = "fenced"
             saved["1"][0]["proposal"]["passed"] = True
             path.write_text(json.dumps(saved))
-            self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1)["submissions"], [])
+            self.assertEqual(claims.inspect(a.w, id=key, trial=1)["submissions"], [])
             saved["1"][0]["proposal"]["passed"] = False
             saved["1"][0]["proposal"]["calculation"]["actual"] = 42
             path.write_text(json.dumps(saved))
-            self.assertEqual(a.api.actions["checkClaims"](id=key, trial=1)["submissions"], [])
+            self.assertEqual(claims.inspect(a.w, id=key, trial=1)["submissions"], [])
             a.api.remove(key)
         self.assertEqual(*prompts)
 
@@ -1387,7 +1371,7 @@ class ClaimChecks(unittest.TestCase):
         text = "Count award_id.\n" + json.dumps(dict(operation="count", field="award_id", predicted=202))
         fake.script[:] = [openai_reply(text, stop="content_filter")]
         row = a.trial(evidence="execute", selected=a.settings["selected"][1:], aggregates=False)
-        proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+        proof = claims.inspect(a.w, id=row["id"], trial=1)
         self.assertIsNone(proof["proposal"]["calculation"])
         self.assertFalse(proof["submissions"])
 
@@ -1399,7 +1383,7 @@ class ClaimChecks(unittest.TestCase):
             reply = "Count award_id.\n" + json.dumps(dict(plan, field=field), ensure_ascii=False)
             fake.script[:] = [openai_reply(reply)] * 2
             row = a.trial(evidence="execute", selected=a.settings["selected"][1:], aggregates=False)
-            proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+            proof = claims.inspect(a.w, id=row["id"], trial=1)
             self.assertEqual(len(fake.requests), 2)
             self.assertFalse(proof["proposal"]["passed"])
             self.assertEqual(bool(proof["proposal"]["calculation"]), field == "award_id")
@@ -1420,7 +1404,7 @@ class ClaimChecks(unittest.TestCase):
         row = a.trial(evidence="reconcile")
         key = row["id"]
         self.assertEqual(row["view"]["tasks"]["manual_prompt"], "grant-reconcile/1")
-        proof = a.api.actions["checkClaims"](id=key, trial=2)
+        proof = claims.inspect(a.w, id=key, trial=2)
         self.assertTrue(proof["retry"])
         self.assertTrue(proof["reconciled"], proof)
         first, final = proof["submissions"]
@@ -1444,9 +1428,9 @@ class ClaimChecks(unittest.TestCase):
         self.assertNotIn(bad, saved.read_text())
         a.w.close()
         a.open()
-        self.assertEqual(a.api.actions["checkClaims"](id=key, trial=2)["submissions"], [first, final])
+        self.assertEqual(claims.inspect(a.w, id=key, trial=2)["submissions"], [first, final])
         saved.write_text(json.dumps({"2": [first, dict(final, method="unknown text")]}))
-        self.assertEqual(a.api.actions["checkClaims"](id=key, trial=2)["submissions"], [])
+        self.assertEqual(claims.inspect(a.w, id=key, trial=2)["submissions"], [])
         other = saved.with_name("unrelated.txt")
         other.write_text("Keep this file")
         with self.assertRaises(Problem):
@@ -1513,7 +1497,7 @@ class ClaimChecks(unittest.TestCase):
             fake.script[:] = [openai_reply(calls=[call], stop="tool_calls"), openai_reply(answer),
                               openai_reply(answer)]
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
-            proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+            proof = claims.inspect(a.w, id=row["id"], trial=1)
             self.assertEqual(proof["retry"], mode == "reconcile")
             self.assertTrue(proof["sufficient"], proof)
             self.assertFalse(proof["reconciled"])
@@ -1525,7 +1509,7 @@ class ClaimChecks(unittest.TestCase):
                   "$439,250 on G-2025-0108 and G-2025-0173.")
         fake.script[:] = [openai_reply(answer)] * 2
         row = a.trial(evidence="reconcile", selected=a.settings["selected"][1:], aggregates=False)
-        proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+        proof = claims.inspect(a.w, id=row["id"], trial=1)
         self.assertTrue(proof["retry"])
         self.assertEqual(len(fake.requests), 2)
         self.assertFalse(proof["reconciled"])
@@ -1542,7 +1526,7 @@ class ClaimChecks(unittest.TestCase):
         row = a.trial(evidence="required")
         self.assertEqual(row["state"], "finished")
         self.assertEqual(row["view"]["tasks"]["manual_prompt"], "grant-required/1")
-        proof = a.api.actions["checkClaims"](id=row["id"], trial=2)
+        proof = claims.inspect(a.w, id=row["id"], trial=2)
         self.assertTrue(proof["sufficient"], proof)
         self.assertTrue(proof["retry"])
         self.assertEqual(proof["support"], "verified")
@@ -1556,12 +1540,12 @@ class ClaimChecks(unittest.TestCase):
         self.assertNotIn("G-2025-0108", a.api.preview(row["id"])["markdown"])
         a.w.close()
         a.open()
-        self.assertTrue(a.api.actions["checkClaims"](id=row["id"], trial=2)["sufficient"])
+        self.assertTrue(claims.inspect(a.w, id=row["id"], trial=2)["sufficient"])
         stored = a.w.lookup(row["id"])
         with patch.dict(stored["view"]["journeys"][1]["calls"][0], {"requests": [1, 2, 3]}):
-            self.assertEqual(a.api.actions["checkClaims"](id=row["id"], trial=2), {"available": False})
+            self.assertEqual(claims.inspect(a.w, id=row["id"], trial=2), {"available": False})
         with patch.dict(stored["settings"], {"evidence": "optional"}):
-            self.assertEqual(a.api.actions["checkClaims"](id=row["id"], trial=2), {"available": False})
+            self.assertEqual(claims.inspect(a.w, id=row["id"], trial=2), {"available": False})
 
     def test_same_answer_without_evidence(self):
         a, fake = self.mixed()
@@ -1570,7 +1554,7 @@ class ClaimChecks(unittest.TestCase):
             fake.script[:] = [openai_reply(text)] * attempts
             row = a.trial(evidence=mode, selected=a.settings["selected"][1:], aggregates=False)
             self.assertEqual(row["state"], "finished")
-            proof = a.api.actions["checkClaims"](id=row["id"], trial=1)
+            proof = claims.inspect(a.w, id=row["id"], trial=1)
             self.assertFalse(proof["sufficient"])
             self.assertEqual(proof["retry"], mode == "required")
             self.assertTrue(proof["pairCited"])
@@ -1645,7 +1629,7 @@ class ClaimChecks(unittest.TestCase):
         key = row["id"]
         hits = len(a.portal.hits)
         api = a.api.actions
-        result = api["checkClaims"](id=key, trial=2, kind="duplicate", value=439250)
+        result = claims.inspect(a.w, id=key, trial=2, kind="duplicate", value=439250)
         self.assertTrue(result["available"])
         self.assertTrue(result["probe"]["supported"])
         self.assertEqual(result["evidence"], "no-call")
@@ -1659,37 +1643,29 @@ class ClaimChecks(unittest.TestCase):
         self.assertEqual(a.api.read(key)["run"]["seq"], row["seq"])
         for bad in (0, 1, True, 3):
             with self.assertRaises(Problem):
-                api["checkClaims"](id=key, trial=bad)
+                claims.inspect(a.w, id=key, trial=bad)
         view = a.w.lookup(key)["view"]
         for target, changes in ((view, {"platform": "unknown"}), (view["questions"][-1], {"sentence": "Other"})):
             with patch.dict(target, changes):
-                self.assertEqual(api["checkClaims"](id=key, trial=2), {"available": False})
+                self.assertEqual(claims.inspect(a.w, id=key, trial=2), {"available": False})
         with patch.object(aggregates, "SOURCE", "other"):
-            self.assertEqual(api["checkClaims"](id=key, trial=2), {"available": False})
+            self.assertEqual(claims.inspect(a.w, id=key, trial=2), {"available": False})
         for name in ("requests.jsonl", "results.json", "questions.json"):
             path = a.root/key/name
             saved = path.read_bytes()
             path.write_bytes(saved.replace(b"offset=100", b"offset=101") if name == "requests.jsonl" else saved + b" ")
-            self.assertEqual(api["checkClaims"](id=key, trial=2), {"available": False})
+            self.assertEqual(claims.inspect(a.w, id=key, trial=2), {"available": False})
             path.write_bytes(saved)
 
-    def test_repeat_configuration_and_manual_exclusion(self):
+    def test_saved_configuration(self):
         a, fake = self.mixed()
         fake.script[:] = [openai_reply(answer) for n in (202, 200, 202) for answer in (f"ANSWER: {n}", "Private")]
         first, repeat, current = [a.trial()["id"] for _ in range(3)]
-        args = dict(baseline=first, repeat=repeat, id=current)
-        self.assertEqual(a.api.actions["repeatComparison"](**args)["methods"],
-                         [dict(method="fetch", shared=1, correct=[1, 0, 1], flips=1)])
-        with self.assertRaises(Problem):
-            a.api.actions["repeatComparison"](**(args | {"repeat": first}))
-        with patch.dict(a.w.lookup(repeat)["settings"], {"selected": []}):
-            with self.assertRaises(Problem):
-                a.api.actions["repeatComparison"](**args)
         a.api.configuration(first, "Grant questions")
         a.w.close()
         a.open()
         self.assertEqual(a.api.read(first)["run"]["configuration"], "Grant questions")
-        self.assertTrue(a.api.actions["checkClaims"](id=first, trial=2)["available"])
+        self.assertTrue(claims.inspect(a.w, id=first, trial=2)["available"])
         self.assertNotIn("Grant questions", a.api.preview(first)["markdown"])
         a.api.configuration(first, "")
         self.assertEqual(a.api.read(first)["run"]["configuration"], "")

@@ -112,49 +112,6 @@ class Publisher(unittest.TestCase):
                 live.restore(saved(pending))
         self.assertEqual(live.results(s,[],site="dkan",pending=batches[0])["readiness"]["unknown"],1)
 
-    def test_storage(self):
-        w = SimpleNamespace(lock=RLock(),records={"k":dict(seq=0)},cancel=Event(),ca_file=None,active="k")
-        def publish(record):
-            if record["state"]=="running" and record["view"]["running"]:
-                raise OSError
-            w.records["k"] = record
-        w._publish = publish
-        with patch.object(reader,"admit",return_value={}), patch.object(reader,"trial") as trial:
-            live.work("k",w,profile())
-        trial.assert_not_called()
-        self.assertEqual(w.records["k"]["state"],"failed")
-        self.assertEqual(w.records["k"]["view"]["running"],[])
-        with patch.object(reader,"admit",side_effect=EvidenceError),patch.object(reader,"trial") as trial:
-            live.work("k",w,profile())
-        trial.assert_not_called()
-        report = " ".join(live.summary(w.records["k"]|dict(id="k",settings=profile())))
-        self.assertNotIn("Verified native",report)
-        self.assertIn("verification unconfirmed",report)
-
-    def test_partial_submit(self):
-        class Pool(live.ThreadPoolExecutor):
-            count = 0
-
-            def submit(self,*args,**kwargs):
-                self.count += 1
-                if self.count>1:
-                    raise RuntimeError
-                return super().submit(*args,**kwargs)
-
-        s = profile(sites=["ckan","dkan"],workers=2)
-        records = {"k":dict(seq=0,settings=s)}
-        w = SimpleNamespace(lock=RLock(),records=records,cancel=Event(),ca_file=None,active="k",
-                            _publish=lambda record:records.update(k=record))
-        r,_ = run(PREFIX+[[TARGET],GOOD],EDIT)
-        with patch.object(reader,"admit",return_value={}),patch.object(reader,"trial",return_value=r), \
-             patch.object(live,"ThreadPoolExecutor",Pool):
-            live.work("k",w,s)
-        record = records["k"]
-        live.restore(record)
-        self.assertEqual(record["error"],live.ERRORS["worker"])
-        self.assertEqual(record["view"]["rows"],[r])
-        self.assertEqual(record["view"]["running"][0]["site"],"dkan")
-
     def test_partial(self):
         s = profile(rounds=2)
         first = run(PREFIX+[EARLY,[TARGET],GOOD],EDIT)[0]

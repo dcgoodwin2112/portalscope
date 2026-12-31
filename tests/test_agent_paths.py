@@ -11,7 +11,6 @@ from opendata_agent_check import tracepage
 from opendata_agent_check.tasks import paths
 
 from .aggregate_paths import record
-from .test_cli import run
 
 
 class AgentPaths(unittest.TestCase):
@@ -54,28 +53,23 @@ class AgentPaths(unittest.TestCase):
                     self.assertIs(row["direct"], setup != "guided" and not retry)
                     self.assertEqual(row["grade"], "correct")
 
-    def test_cli_gives_only_bounded_facts(self):
-        for platform, dirs in self.dirs.items():
-            flags = [word for k, path in dirs.items() for word in ("--" + k, str(path))]
-            code, text, err = run(["agent-paths", *flags, "--json"])
-            self.assertEqual((code, err), (0, ""))
-            self.assertEqual(json.loads(text), self.reports[platform])
+    def test_render_gives_only_bounded_facts(self):
+        for platform, report in self.reports.items():
+            text = paths.render(report, True)
+            self.assertEqual(json.loads(text), report)
             for token in (paths.TABLES[platform], "127.0.0.1", "amount_usd", "991500", "SELECT ", "ANSWER:", "/api/"):
                 self.assertNotIn(token, text)
-            code, out, err = run(["agent-paths", *flags])
-            self.assertIn("scripted", out)
-            self.assertIn("unknown", out)
-            self.assertIn("maximum", out)
-            self.assertIn("sum", out)
+            out = paths.render(report)
+            for term in ("scripted", "unknown", "maximum", "sum"):
+                self.assertIn(term, out)
 
     def test_rejects_mismatched_setups(self):
         a, b = self.dirs.values()
-        for flags in ([], ["--native", "private-value"], ["--guided", a["tools"]],
-                      ["--guided", a["guided"], "--tools", a["guided"]],
-                      ["--guided", a["guided"], "--tools", b["tools"]]):
-            code, out, err = run(["agent-paths", *map(str, flags)])
-            self.assertEqual((code, out), (2, ""))
-            self.assertNotIn("private-value", err)
+        for runs in ({}, {"native": "private-value"}, {"guided": a["tools"]},
+                     {"guided": a["guided"], "tools": a["guided"]},
+                     {"guided": a["guided"], "tools": b["tools"]}):
+            with self.assertRaises(ValueError):
+                paths.analyze(runs)
 
     def test_scripted_origin_must_be_a_loopback_origin(self):
         source = self.dirs["ckan"]["native"] / "results.json"

@@ -84,7 +84,7 @@ categories before drawing conclusions about other datasets or models.
   A new conversation received the requested format, the fixed category
   names and the prior submission as one quoted, untrusted data field.
   It received no independent answer key. The model generated freely.
-- The [command](reference.md#recover-a-submission-format) requires the
+- The [command](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#recover-a-submission-format) requires the
   original trace, matching model and protocol, a complete verified result
   delivered before submission, and agreement between recorded and newly
   checked facts and format. The same correction code handled the four

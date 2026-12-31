@@ -10,7 +10,7 @@ both and retained all 43 correctly formatted answers with matching facts.
 CKAN produced no well-formed wrong answer in this sample.
 
 For a walkthrough, open **Group counts → Acceptance** in an
-[agent paths report](reference.md#verified-grouped-answers). Ask whether
+[agent paths report](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#verified-grouped-answers). Ask whether
 the application should use a readable answer. Reveal the portal receipt,
 then check each count before showing the decision. A hold sends the answer
 to review. No model gets a second try automatically.

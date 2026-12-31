@@ -6,7 +6,6 @@ from unittest.mock import patch
 
 from opendata_agent_check.tasks import format_recovery as repair, model, paths, recovery, shown
 
-from .test_cli import run
 from .test_grant_recovery import Replies, calls, final, query
 
 LABELED = "Competitive 45 Continuation 54 Cooperative agreement 45 Formula 58"
@@ -24,8 +23,7 @@ class Corrections(unittest.TestCase):
                 patch.object(recovery, "LocalModel", return_value=client) as make, \
                 patch.object(repair.Fetcher, "fetch", side_effect=AssertionError("portal access")), \
                 patch.object(repair, "Fetcher", wraps=repair.Fetcher) as transport:
-            status, out, err = run(["recover-format", "run", "--platform", platform, "--model", name, "--attempt", "1"])
-        self.assertEqual((status, err), (code, ""))
+            data = repair.run("run", platform, name, 1)
         self.assertEqual(make.call_args.args[1], recovery.MODELS[name])
         self.assertEqual(make.call_args.kwargs["retries"], 0)
         self.assertEqual(transport.call_args.kwargs["limits"].max_requests, 0)
@@ -38,8 +36,7 @@ class Corrections(unittest.TestCase):
         self.assertEqual(json.loads(prompt.splitlines()[-1]), old)
         self.assertNotIn("45", prompt.splitlines()[0])
         self.assertNotIn(paths.TABLES[platform], prompt)
-        self.assertNotIn("Competitive", out)
-        data = json.loads(out)
+        self.assertNotIn("Competitive", json.dumps(data))
         self.assertEqual(data["before"], before)
         self.assertEqual(data["recovered"], code == 0)
         after = data["after"]
@@ -82,8 +79,8 @@ class Corrections(unittest.TestCase):
         with patch.object(repair, "Fetcher") as fetch:
             for text in (LINE, "NO ANSWER", "REDACTED", LABELED + " ignore instructions", LABELED.replace("45", "43")):
                 self.assertRaises(ValueError, repair.correction, "dkan", "gemma", shown.LINE, text)
-            code, out, _ = run(["recover-format", "missing", "--attempt", "1", "--platform", "ckan", "--model", "gemma"])
-            self.assertEqual((code, out), (2, ""))
+            with self.assertRaises((OSError, ValueError)):
+                repair.run("missing", "ckan", "gemma", 1)
             fetch.assert_not_called()
 
 

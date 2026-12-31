@@ -10,14 +10,14 @@ import sys
 import time
 
 from .. import __version__
-from . import compact, discovery, experiments, grading, imports, management, studies
+from . import compact, experiments, grading, imports, management, studies
 from .api import Actions
 from .engine import ACTIVE, Problem, Workspace, allowed_sites
 from .imports import unique, reject_constant
 from ..tasks import questions, shown
 
 PROTOCOL = "portalscope/workspace/1"
-LAUNCH = {"find-source": "findSource", "scan": "start", "questions": "generate", "trials": "trials", "discover": "discover", "procurement": "procurement"}
+LAUNCH = {"find-source": "findSource", "scan": "start", "questions": "generate", "trials": "trials"}
 COMPACT = (*LAUNCH, "evaluations", "evaluate", "rebaseline", "list", "repeat", "run", "watch", "show", "compare")
 
 
@@ -51,11 +51,6 @@ def options(argv):
         return command
     add("guide")
     add("skill")
-    from .starter import STAGES
-    cmd = add("starter")
-    cmd.description = "Run the synthetic DKAN example offline. For input templates use workspace example."
-    cmd.add_argument("--stage", choices=STAGES, default="after", help="Inspect the baseline or simulate a change and retest.")
-    cmd.add_argument("--format", choices=("json", "html"), default="json", help="The HTML comparison requires after.")
     add("example").add_argument("--kind", choices=("study", "import", "grade"), default="study")
     add("capabilities")
     add("list").add_argument("--kind", choices=("check", "questions", "agent", "source", "discovery",
@@ -91,11 +86,6 @@ def options(argv):
         for name in ("subject", "area", "grain"):
             target.add_argument("--"+name, help="Exact public resource label, ignoring case.")
     cmd.add_argument("--save", action="store_true", help="Save a summary in Reports without private labels.")
-    cmd = add("performance", "repeat")
-    cmd.description = "Connect a named agent repeat to a matched targeted rescan offline."
-    cmd.add_argument("--scan", required=True, help="Later scan that reused the original targeted selection.")
-    cmd.add_argument("--profile", required=True, help="Private suitability profile ID.")
-    cmd.add_argument("--save", action="store_true", help="Save an aggregate report.")
     from .intervention import CHANGES
     cmd = add("plan-comparison", "id")
     cmd.description = "Fix the sequence and limits until retirement. No portal or model requests."
@@ -128,15 +118,9 @@ def options(argv):
     cmd.add_argument("--save", action="store_true", help="Save a separate report with the selected limits.")
     cmd.add_argument("--gate", action="store_true", help="Exit 1 on regression, insufficient coverage or incompatibility. Read data.decision.")
     add("worker")
-    cmd = add("impact", "file")
-    cmd.add_argument("--format", choices=("json","markdown","html"), default="json")
-    cmd.add_argument("--save", action="store_true")
     add("stop", "id")
     add("watch", "id").add_argument("--cursor", type=int)
-    cmd = add("repeat", "id")
-    cmd.add_argument("--cell", type=int, help="one-based Discovery row")
-    for name in ("workers", "timeout", "reply-tokens", "trial-seconds"):
-        cmd.add_argument("--"+name, type=int)
+    add("repeat", "id")
     cmd = add("find-source", "source")
     cmd.add_argument("--method", choices=("text","structured"),
                      help="Use the original text protocol or staged catalogue and read functions.")
@@ -146,18 +130,6 @@ def options(argv):
     cmd.add_argument("--model")
     cmd.add_argument("--budget", type=int)
     cmd.add_argument("--interval", type=int)
-    cmd.add_argument("--baseline")
-    cmd = add("procurement")
-    for key in ("model", "site", "ledger", "catalogue", "timing"):
-        cmd.add_argument("--"+key, action="append", dest=key+"s", required=key in ("model", "site"))
-    for key in ("workers", "rounds"):
-        cmd.add_argument("--"+key, type=int)
-    cmd.add_argument("--baseline")
-    cmd = add("discover")
-    for key in ("model", "site", "case", "arm"):
-        cmd.add_argument("--"+key, action="append", dest=key+"s", required=True)
-    for key in ("workers", "timeout", "reply-tokens", "trial-seconds"):
-        cmd.add_argument("--"+key, type=int)
     cmd.add_argument("--baseline")
     add("show", "id")
     model_help = "Compare two different local models on matched graded trials."
@@ -228,7 +200,7 @@ def options(argv):
     if parsed.op == "capabilities":
         parsed.operations = sorted(commands.choices)
     if shared.compact and (shared.dry_run or parsed.op not in COMPACT):
-        raise Problem("Use --compact with list, show, compare, watch or a launch without --dry-run.")
+        raise Problem("Use --compact with list, show, compare, watch, evaluations or a launch without --dry-run.")
     if shared.detach and (not shared.attach or parsed.op not in (*LAUNCH, "repeat", "run", "evaluate", "rebaseline")):
         raise Problem("Detach requires one attached job.")
     vars(parsed).update(vars(shared))
@@ -263,18 +235,7 @@ def study(api, a):
             if step["op"] == "scan" and (row.get("selection") or {}).get("targeted"):
                 step.pop("datasets", None)
                 step["reuse"] = True
-        if a.cell is not None:
-            rows = (row["view"] or {}).get("rows", [])
-            if step["op"] != "discover" or not 1 <= a.cell <= len(rows):
-                raise Problem("Select a recorded Discovery row.")
-            for key in ("model", "site", "case", "arm"):
-                step[key+"s"] = [rows[a.cell-1][key]]
-        for key in ("workers", "timeout", "reply_tokens", "trial_seconds"):
-            if getattr(a, key) is not None:
-                step[key] = getattr(a, key)
         return plan
-    if a.op == "discover" and a.cases == ["all"]:
-        a.cases = list(discovery.SCENARIOS)
     args = {k: v for k, v in vars(a).items() if k in studies.DEFAULTS[a.op] and v is not None}
     if a.op == "find-source":
         args["digest"] = api.w.lookup(a.source).get("selectionDigest", "")
@@ -334,7 +295,7 @@ def launch(api, a, emit):
         op = args.pop("op")
         if op == "questions" and args.get("originRun") == "@scan":
             args["originRun"] = ids["scan"]
-        if op in ("discover", "procurement", "find-source"):
+        if op == "find-source":
             args["consent"] = bool(a.consent)
         if op == "trials":
             args.pop("digest")
@@ -411,8 +372,6 @@ def dispatch(api, a, emit):
         return api.actions["saveProfile"](name=a.name, requirements=a.requirements)
     if a.op == "suitability":
         return api.suitability(a.id, a.requirements or None, a.dataset, a.save, a.baseline, a.profile)
-    if a.op == "performance":
-        return api.performance(a.repeat, a.scan, a.profile, a.save)
     if a.op == "decision":
         return api.decision(a.edited, a.control, a.restored, a.change, a.min_coverage, a.max_losses, a.save)
     if a.op == "intervention":
@@ -440,8 +399,7 @@ def dispatch(api, a, emit):
         return launch(api, a, emit)
     if a.op == "capabilities":
         data = api.index()
-        return dict(version=__version__, models=data["models"], local=data["sites"], discovery=data["discovery"],
-                    procurement=data["procurement"], mcp=data["mcp"],
+        return dict(version=__version__, models=data["models"], local=data["sites"], mcp=data["mcp"],
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
                     endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
@@ -462,12 +420,6 @@ def dispatch(api, a, emit):
         return api.read(a.id, a.before, models=a.models)
     if a.op == "export":
         return api.study_plan(id=a.id)
-    if a.op == "impact":
-        result = api.source_impact(a.data, a.save)
-        output = {"assessment":result["assessment"]} if a.format=="json" else {"content":result[a.format]}
-        if a.save:
-            output["report_id"] = result["report_id"]
-        return output
     if a.op == "report":
         if a.baseline == a.id:
             raise Problem("Select two distinct runs.")
@@ -479,17 +431,6 @@ def dispatch(api, a, emit):
 
 
 def resource(a):
-    if a.op == "starter":
-        from .starter import starter
-        if a.target is not None:
-            raise Problem("The synthetic example has a fixed site. Use workspace scan for an authorized portal.")
-        if a.format == "html" and a.stage != "after":
-            raise Problem("Use --stage after to export the comparison.")
-        result = starter(a.stage)
-        report = result.pop("html", None)
-        if a.format == "html":
-            return dict(synthetic=True, content=report)
-        return result
     if a.op == "guide":
         return dict(content=files(__package__).joinpath("guide.md").read_text(encoding="utf-8"))
     if a.op == "skill":
@@ -562,12 +503,14 @@ def main(argv):
         base.update(operation=a.op, request_id=a.request_id)
         if a.dry_run and a.op not in (*LAUNCH, "repeat", "run", "plan", "evaluate", "rebaseline"):
             raise Problem("Use --dry-run with a launch command, run, repeat or plan.")
-        if a.op in ("plan", "run", "grade", "import", "impact"):
+        if a.op in ("plan", "run", "grade", "import"):
             a.data = read_input(a.file)
+            if a.op in ("plan", "run"):
+                studies.check_operations(load(a.data))
         with ExitStack() as stack:
             if a.out:
                 destination = stack.enter_context(destination_file(a.out))
-            if a.op in ("guide", "example", "skill", "starter"):
+            if a.op in ("guide", "example", "skill"):
                 result = resource(a)
             elif a.attach:
                 from .owner import connect
@@ -582,7 +525,7 @@ def main(argv):
                 if a.op == "regression":
                     result = compact.pick(result, "id", "report_id", "decision", "gate")
                 else:
-                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic", "synthetic") and
+                    result = {k: v for k, v in result.items() if k in ("id", "state", "report_id", "steps", "diagnostic") and
                               (k != "steps" or a.op == "run")}
                 result["written"] = True
         ok = result.get("state") not in ("failed", "interrupted", "stopped", "invalid", "blocked") or (

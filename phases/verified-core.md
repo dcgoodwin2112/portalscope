@@ -2,6 +2,8 @@
 
 Started 31 December 2026. Readiness and the owner's scope decision govern the next phase. Base 37665fde, identical product tree to published 0.13.0 at 9f66f2c. [Cleanup plan](../docs/cleanup.md) · [Caller inventory](../docs/cleanup-dependencies.md) · [Preserved findings](../docs/experiment-findings.md).
 
+**Current status.** The [direct removal](#direct-removal) supersedes the earlier compatibility proposal.
+
 ## Scope and ownership
 
 Astra integrates a local candidate. Independent Codex sessions traced callers, preserved evidence and rehearsed reversible developer-tool cuts. Claude Fable 5.2 reviewed the preservation plan and controls. Claude Opus 5.6 reviewed compatibility, failure modes and attribution. Both reviewed screened material without repository access. Treat installed artifacts, shared behavior and grading as separate review boundaries. No permission, network, model or grading change is planned. Keep draft PR 72 on hold. Do not pass an unreleased workspace to a released binary. Opening an active record can mark it interrupted.
@@ -26,13 +28,13 @@ The published code passed 2,724 tests with validation. Each installed scripted D
 - Build each tree separately. Run tools/wheel_workspace_check.py with the candidate bin directory alone and again with the old bin directory as second argument. The second run uses the old writer, stops the fixture and worker, then reads a disposable copy using the candidate. Check selected JSON records, saved exports and file contents. This does not certify arbitrary migrations, uninterrupted execution or external consumers.
 - Verify source and package membership separately. Keep the two source-transfer JSON controls, assets, original report readers, task approvals and offline paths. No removal credit for unmerged features or hidden menu items.
 
-## Candidate disposition
+## Initial candidate disposition
 
 Use public main as the starting point. Exclude the three unshipped operations and their pages, draft-only search links, description completeness flags, specialized delivery instrumentation, grant comparisons, extra report branches and layouts. Do not backport the grant workflow. Keep published selection receipts, access limits, generic coverage and deletion guards. The unmerged question coverage and next-step presentation changes remain separate pending a demonstrated general gap. Retain historical measurements from their original revision.
 
-Keep all 16 published execution paths functional until a working notice release and explicit removal and expiry versions are agreed. No notice is issued here. Old studies, licensed inputs and supported readers remain available. Roll back any failed group by reverting just that commit and rerun its compatibility controls. No integration with main, release or human acceptance is implied.
+The initial proposal to maintain all 16 paths through a notice period was superseded by the owner’s early-development decision. Old studies, licensed inputs and supported readers remain available. Roll back any failed group by reverting just that commit and rerun its compatibility controls. No integration with main, release or human acceptance is implied.
 
-## Results and rollback
+## Pre-retirement results and rollback
 
 **Narrow. Keep 1F open.** Tested application and test sources at `867afe6`. Documentation cleanup at `621171c` reproduced every file in both distributions. Changes below are local. Revert the named group if its retained task breaks, then rerun the contract and upgrade checks against its parent.
 
@@ -55,8 +57,18 @@ From `37665fd` to `621171c`, tracked tools went from 218 to 214, test paths from
 - On the candidate, automated browser checks covered the CLI handoff, keyboard inspection, report reopening and return to the CLI at desktop DKAN and narrow CKAN widths with reduced motion. These checks do not establish human usability, a real model effect or acceptance on provisioned installations.
 - The [archived reports](0.11-validation.md#archived-research) required the exact earlier source. Replayed 24 reports and verification and reporting for two closeouts. In an isolated temporary directory with only 17,607 traced inputs, all 28 outputs matched by SHA-256 with network, writes and child processes blocked during reporting. The later checkout refused the column study as expected. This does not certify independent backup or arbitrary lab recovery.
 
-### Decision needed
+### Previous recommendation
 
-Astra recommends retaining the published readers and deferring further execution cuts until the owner selects the notice cohort and versions in the [register](../docs/cleanup-dependencies.md#decision-and-common-contract). Fable and Opus reviewed screened constraints and changes, including preserving the original calibration digest, offline recovery and the historical link checks. Both supported the bounded documentation cut. They did not approve a release.
+Astra originally recommended a staged deprecation cycle. The owner chose direct removal. Fable and Opus reviewed screened constraints and changes, including preserving the original calibration digest, offline recovery and the historical link checks. Both supported the bounded documentation cut. They did not approve a release.
 
-Keep the specialist grant and ledger workflows, experiment controls, launch surfaces, exports and report access working during notice. Before changing navigation, identify a tested home for every retained action. Keep the archived CMS and catalogue dependencies under the [recovery conditions](../docs/cleanup-dependencies.md#disposition-after-rehearsal). Leave the draft and active stores untouched. No new development, publisher deployment or publication follows from these checks.
+Before changing navigation, identify a tested home for every retained action. Keep the archived CMS and catalogue dependencies under the [recovery conditions](../docs/cleanup-dependencies.md#disposition-after-rehearsal). Leave the draft and active stores untouched. No new development, publisher deployment or publication follows from these checks.
+
+## Direct removal
+
+The owner confirmed that the development project has no users and accepts breaking changes. No calendar or transition releases. Use [supported commands](../docs/reference.md#changes-to-supported-commands) and the [original caller map](../docs/cleanup-dependencies.md) together.
+
+- **Entry points.** Removed five root commands and eleven workspace operations. Both installed names expose nine root commands and 43 workspace operations. No aliases or refusal handlers replace the retired commands. Removed the five Discovery overrides on repeat. The protocol envelope identifiers remain unchanged. Determine supported tasks from capabilities, never from the envelope version.
+- **Enforcement.** Removed registrations, action keys, owner permissions, retired job entry points and proposal steps. Study validation checks every operation before resolving grants. A local CLI plan is checked before output creation, owner attachment or workspace initialization. Named evaluations require a finished agent run. Workers host the retained actions. No persistent execution queue exists. Opening an active record can still mark it interrupted, so test only copies.
+- **Evidence.** Saved discovery and procurement runs support inspection, comparisons and reports. They cannot be exported as new recipes, repeated or saved as agent baselines. An archive contains no new authority. Existing incomplete recordings retain their limits. Reuse only the matching version for an original experiment.
+- **What remains.** Keep discovery and payment readers for restoration and comparison. The payment grouping and procurement checks still serve existing agent tasks. The claim grader is also used by journey verification. Keep shared paths for offline trace projection and research tools. Experimental trial flags, dormant file helpers, offline viewer stories and report navigation are separate cleanup work. The historical CMS replay still needs its recorded source and local inputs.
+- **Review.** Fable 5.2 and Opus 5.6 reviewed the plan and screened implementation excerpts independently without access to private artifacts. They supported local integration and raised questions about stale plans, old settings, capabilities, hidden launch paths and saved repeats. Follow-up tests cover the whole recipe, unsupported baseline fields, filtering of archived settings, explicit worker permissions, and both archived kinds. Manual review still requires explicit private access. The browser tests check unknown actions and archived histories. Neither review authorizes publication.

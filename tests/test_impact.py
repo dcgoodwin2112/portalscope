@@ -62,6 +62,8 @@ class Matching(unittest.TestCase):
         ids = self.plan["groups"][0]["edit"][1]
         self.mark(ids[1],"good")
         self.mark(ids[3],"good")
+        decision = impact.assess(self, self.plan)
+        self.assertIn("## " + impact.DECISIONS[decision["decision"]], impact.lines(decision))
         d = self.assess()["edit"]["discovery"]
         self.assertEqual([(v["gained"],v["lost"]) for v in d["pairs"]],[(1,0),(0,1)])
         row = self.records[ids[1]]

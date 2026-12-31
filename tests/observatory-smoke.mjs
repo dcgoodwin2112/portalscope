@@ -93,6 +93,32 @@ async function smoke(){
   const subset=[questions[1],questions[8]];
   const source={...set,view:{questions}};
   try{
+    welcomePage();
+    check($('.welcome a[href="#new"]')&&$('.welcome-options a[href="#agent"]'),"Start a check or agent test");
+    check(document.documentElement.scrollWidth<=innerWidth,"Welcome layout overflow");
+    index={...savedIndex,runs:[{...scan,targeted:true},{...base,manualCount:1}]};
+    specialistTools();
+    check($("#open-source").hash==="#find-source/"+scan.id&&$("#open-manual").hash==="#run/"+base.id&&
+      $("#study-import"),"Source test, manual review and plan preview");
+    check(document.documentElement.scrollWidth<=innerWidth,"Tools layout overflow");
+    for(const kind of ["discovery","procurement"]){
+      const run={...scan,kind,id:"imported",settings:{sites:["ckan"]},imported:true};
+      const before={...run,id:"previous"};
+      index.runs=[run,before];
+      historyPage();
+      check($("#run-history a").hash==="#run/imported/"&&!$('#run-history a[href^="#new/"]'),"Inspect archived "+kind);
+      let reads=0;
+      api=async(action,{id,baseline})=>{
+        check(action==="preview"&&id===run.id&&baseline===before.id,"Offline comparison");
+        reads++;
+        return {markdown:"# Saved summary\n- <sample>\n## Next test"};
+      };
+      await archivedDetail(run,before.id,epoch);
+      check(reads===1&&$("#archive-base").value===before.id&&$("#archive-result").textContent.includes("<sample>")&&
+        !$("#archive-result sample")&&!$("#archive-edit")&&!$("#jump-next"),"Read-only escaped "+kind+" comparison");
+      check(document.documentElement.scrollWidth<=innerWidth,"Archive layout overflow");
+    }
+
     let reads=0;
     api=async(action,{id})=>{
       check(action==="read","Read only");

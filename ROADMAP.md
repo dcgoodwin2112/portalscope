@@ -17,21 +17,21 @@ Cleanup comes first. Review the retained scope as soon as the evidence is ready 
 | Phase | Lead | First review | Deliverable |
 |---|---|---|---|
 | 1A · Freeze | Astra | Fable | Separate the published base, draft and current candidate. Identify ordinary fixes worth retaining and the unresolved acceptance work. Obtain the owner's scope decision before integration. |
-| 1B · Inventory | Fable | Astra | Account for each entry point, its callers and its evidence role. Mark what can go now, what needs notice and which findings survive. Read-only. |
+| 1B · Inventory | Fable | Astra | Account for each entry point, its callers and its evidence role. Mark what can go now, which readers survive and which findings survive. Read-only. |
 | 1C · Safeguards | Fable | Opus | Pin old records, machine outputs and a small set of neutral checks before cutting affected code. Astra reproduces them. |
 | 1D · Trim | Astra | Fable | Prepare a smaller candidate from the public base. Exclude unshipped specialist additions. Keep only independently verified general fixes. |
 | 1E · Remove | Astra | Fable | Cut obsolete code and assets in reversible groups. Give published interfaces an explicit migration path. Record actual removals separately from hidden controls. |
 | 1F · Verify | Astra | Opus | Demonstrate the retained workflow on fresh installs and upgrades. Bring blockers, exceptions and a recommendation to the owner. |
 
-The [five deletion groups](docs/cleanup.md#deletion-batches) describe related changes. Work in dependency order. Protect shared checks before their callers disappear. **Keep removing what can safely go during the notice period.** Published commands still owed compatibility are the only execution paths proposed for removal that may remain after 1F. Freeze them, assign owners, name the notice and removal releases, and track them to actual removal.
+The [five deletion groups](docs/cleanup.md#deletion-batches) describe related changes. Work in dependency order. During early development remove obsolete commands directly, document the break and keep old evidence accessible. The [operator reference](docs/reference.md#changes-to-supported-commands) records the 16 cuts in the current checkout.
 
 ### The readiness decision
 
 - **Proceed** only after the [1F checks](docs/cleanup.md#exit-checks) pass and the owner accepts the retained scope. An operator using a short quickstart must be able to run and repeat an ordinary test on both platforms without a dashboard or dataset-specific instructions. Reopen retained records with the existing inspection and offline views.
 - **Narrow** if work is unfinished or a cut is risky. Record the remaining cuts, owners, reasons and evidence needed to resume. Keep 1F open until the work is finished or the owner explicitly retains an item for a documented general task. Safety and compatibility failures always block.
-- **Stop** for a safety regression, misleading evidence, loss of access to supported records, an unclassified public interface or incompatible automation. These checks cannot be waived.
+- **Stop** for a safety regression, misleading evidence, loss of access to supported records, an unclassified public interface or unintended changes to retained automation. These checks cannot be waived.
 
-The proposed 9 root commands and 43 workspace operations measure the eventual reduction. They do not decide readiness. Keep the [published retirement schedule](docs/cleanup.md#compatibility-policy) running alongside later work. A passing checkpoint never authorizes publishing.
+The development build reached 9 root commands and 43 workspace operations. Counts alone do not decide readiness. Check the [retained tasks](docs/cleanup.md#exit-checks) and separate remaining experiment internals from the everyday workflow. A passing checkpoint never authorizes publishing.
 
 ## Explore the experience during cleanup
 

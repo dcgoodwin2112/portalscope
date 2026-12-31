@@ -90,7 +90,7 @@ available access. It cannot tell us how often an agent normally skips a tool.
   No prior answer, source counts or arbitrary recorded instructions entered
   the prompt. This tests the combination of a new conversation, focused
   guidance and a single available tool. It cannot isolate their effects.
-- The [recovery command](reference.md#recover-a-missing-grant-query) checked
+- The [recovery command](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#recover-a-missing-grant-query) checked
   the pinned source and allowed one grouped query and a final reply.
   Each follow-up made three independent source checks and a robots request.
   These four overhead requests are separate from agent queries. Tokens

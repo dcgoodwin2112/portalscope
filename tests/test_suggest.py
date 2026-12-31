@@ -11,7 +11,6 @@ from urllib.parse import urlsplit
 from opendata_agent_check import robots, suggest
 from opendata_agent_check.checks.access import WAIVABLE
 
-from .test_cli import run as cli
 from .test_disallowed_api import STOCK, Case
 
 MARK = "INJECTED-9f3"
@@ -233,7 +232,7 @@ class Drafts(Case):
         self.assertEqual((list(files), MARK in "".join(files.values()) + "".join(notes)), ([suggest.LLMS_DRAFT], False))
 
 
-class Command(Case):
+class StoredDrafts(Case):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -244,51 +243,47 @@ class Command(Case):
         (self.dir / name / "results.json").write_text(json.dumps(document))
         return str(self.dir / name)
 
-    def test_the_command_writes_drafts_says_what_it_left_out_and_replaces_nothing(self):
+    def test_saved_drafts_preserve_existing_files(self):
         run = self.saved(self.run_on(self.portal("ckan"), waived=())[0])
         out = str(self.dir / "out")
-        code, stdout, stderr = cli(["suggest", run, "--out", out])
-        self.assertEqual((code, stderr), (0, ""))
-        self.assertEqual(stdout.splitlines(), [
-            f"No {suggest.ROBOTS_DRAFT}: the run did not detect the platform. Give --platform and --base-path.",
-            f"Wrote {suggest.LLMS_DRAFT} to {out}. They are drafts: read and edit them before anything is published."])
+        files, notes = suggest.drafts(suggest.read(run))
+        self.assertIn("did not detect the platform", notes[0])
+        suggest.write(out, files)
         self.assertEqual(os.listdir(out), [suggest.LLMS_DRAFT])
-        # The file, as well as its directory; both drafts; nothing replaced, and nothing half-written.
-        code, stdout, stderr = cli(["suggest", run + "/results.json", "--out", out, "--platform", "ckan", "--base-path", "/"])
-        self.assertEqual((code, stdout, stderr), (2, "", f"portalscope: the output directory already holds {suggest.LLMS_DRAFT}\n"))
+        files, _ = suggest.drafts(suggest.read(run + "/results.json"), "ckan", "/")
+        with self.assertRaises(FileExistsError):
+            suggest.write(out, files)
         self.assertEqual(os.listdir(out), [suggest.LLMS_DRAFT])
-        both = str(self.dir / "both")
-        code, stdout, stderr = cli(["suggest", run, "--out", both, "--platform", "ckan", "--base-path", "/"])
-        self.assertEqual((code, stderr, stdout), (0, "", f"Wrote {suggest.ROBOTS_DRAFT} and {suggest.LLMS_DRAFT} to {both}. They are drafts: "
-                                                           "read and edit them before anything is published.\n"))
+        both = self.dir / "both"
+        suggest.write(str(both), files)
         self.assertEqual(sorted(os.listdir(both)), [suggest.LLMS_DRAFT, suggest.ROBOTS_DRAFT])
-        self.assertIn("\nAllow: /api/3/action/datastore_search?\n", (Path(both) / suggest.ROBOTS_DRAFT).read_text())
-        for arguments in (["--platform", "ckan"], ["--base-path", "/"], ["--platform", "ckan", "--base-path", "x"], ["--platform", "plone"]):
-            code, stdout, stderr = cli(["suggest", run, "--out", str(self.dir / "never"), *arguments])
-            self.assertEqual((code, stdout), (2, ""), arguments)
-        self.assertFalse((self.dir / "never").exists())
+        self.assertIn("\nAllow: /api/3/action/datastore_search?\n", (both / suggest.ROBOTS_DRAFT).read_text())
+        for platform, base in (("ckan", None), (None, "/"), ("ckan", "x"), ("plone", "/")):
+            self.assertRaises(suggest.SuggestError, suggest.drafts, suggest.read(run), platform, base)
 
     def test_what_is_not_a_check_run_of_this_schema_is_refused(self):
         document = self.run_on(self.portal("ckan"), waived=())[0]
         for path, said in ((self.saved({"schema_version": "0.5"}, "broken"), "the run: a file does not match the results schema, version 0.5"),
                            (str(self.dir / "absent"), "the run: a results file could not be read")):
-            code, stdout, stderr = cli(["suggest", path, "--out", str(self.dir / "never")])
-            self.assertEqual((code, stdout, stderr), (2, "", f"portalscope: {said}\n"))
+            with self.assertRaises(suggest.SuggestError) as exc:
+                suggest.read(path)
+            self.assertEqual(str(exc.exception), said)
         # A file the reader accepts, of an older schema or of a task run.
         real = suggest.load
         self.addCleanup(setattr, suggest, "load", real)
         for change, said in (({"schema_version": "0.4"}, "the run's results are of schema 0.4; suggest reads 0.5. Run check again with this version"),
                              ({"tasks": {"conditions": []}}, "the run is a task run; suggest reads a check run")):
             suggest.load = lambda path, which, change=change: dict(copy.deepcopy(document), **change)
-            code, stdout, stderr = cli(["suggest", "anything", "--out", str(self.dir / "never")])
-            self.assertEqual((code, stdout, stderr), (2, "", f"portalscope: {said}\n"))
+            with self.assertRaises(suggest.SuggestError) as exc:
+                suggest.read("anything")
+            self.assertEqual(str(exc.exception), said)
         self.assertFalse((self.dir / "never").exists())
 
     def test_nothing_to_draft_writes_nothing(self):
         document = self.run_on(self.portal("dkan", robots=b"User-agent: *\nAllow: /\n"))[0]
         next(f for f in document["findings"] if f["id"] == "access.llms-txt")["status"] = "pass"
-        code, stdout, _ = cli(["suggest", self.saved(document), "--out", str(self.dir / "none")])
-        self.assertEqual((code, stdout.splitlines()[-1], (self.dir / "none").exists()), (0, "Nothing was drafted.", False))
+        files, _ = suggest.drafts(suggest.read(self.saved(document)))
+        self.assertFalse(files)
 
     def test_both_files_or_none_and_never_through_a_link(self):
         out = self.dir / "out"

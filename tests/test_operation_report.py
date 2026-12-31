@@ -1,13 +1,12 @@
 """Exercise the two disclosure levels of the aggregate Observatory."""
 import base64
 import hashlib
-import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from opendata_agent_check import tracepage
+from opendata_agent_check import observatory, tracepage
 from opendata_agent_check.tasks import paths
 from .aggregate_paths import record
 from .test_cli import run
@@ -40,17 +39,12 @@ class OperationReport(unittest.TestCase):
         self.assertIn("correct of scheduled", page.split("</noscript>")[0])
         return payload(page), text, warning
 
-    def test_summary_matches_cli_and_excludes_recordings(self):
-        dirs = self.dirs["ckan"]
-        args = [word for setup, path in dirs.items() for word in ("--"+setup, path)]
-        data, text, warning = self.export("agent-paths", *args, "--json")
-        self.assertEqual(data, {"operations": json.loads(text)})
-        self.assertEqual(data["operations"], paths.analyze(dirs))
-        self.assertFalse(warning)
+    def test_summary_excludes_recordings(self):
+        report = paths.analyze(self.dirs["ckan"])
+        page = observatory.render({"operations": report})
+        self.assertEqual(payload(page), {"operations": report})
         for token in ("127.0.0.1", paths.TABLES["ckan"], "amount_usd", "991500", "ANSWER:", "SELECT ", "/api/"):
-            self.assertNotIn(token, self.out.read_text())
-        self.assertEqual(run(["agent-paths", *map(str, args), "--out", str(self.out)])[0], 2)
-        self.assertEqual(data, payload(self.out.read_text()))
+            self.assertNotIn(token, page)
 
     def test_two_maximums_and_unconfirmed_minimum(self):
         report = paths.analyze(self.dirs["dkan"])
@@ -92,8 +86,8 @@ class OperationReport(unittest.TestCase):
             self.assertIn("model requests", paths.detail(item, False))
 
     def test_no_trace_or_missing_costs(self):
-        data, _, _ = self.export("agent-paths", "--guided", self.dirs["ckan"]["guided"] / "results.json")
-        for row in data["operations"]["trials"]:
+        report = paths.analyze({"guided": self.dirs["ckan"]["guided"] / "results.json"})
+        for row in report["trials"]:
             self.assertIsNone(row["portal_requests"])
             self.assertIsNone(row["delivered"])
             self.assertIsNone(row["first_choice"])

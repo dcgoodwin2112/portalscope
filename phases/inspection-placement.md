@@ -165,7 +165,7 @@ only partially. All statements describe these models, files and reader.
 
 ## Operation and safety
 
-See [the operator reference](../docs/reference.md#inspection-titles-and-documentation-placement).
+See [the operator reference](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#inspection-titles-and-documentation-placement).
 Use Discovery → Payments & inspections or the same procurement CLI with
 one condition at a time. Verify preview recipients, bounds and loopback
 targets before each run. Match within a family only. Read the placement

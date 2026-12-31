@@ -843,7 +843,7 @@ function matrix(state,data){
       <p>Across ${r.targetVisibility.trials.length} attempts · Row and value ${r.targetVisibility.counts.row} · Value only ${r.targetVisibility.counts.value} · Beyond cutoff ${r.targetVisibility.counts.clipped} · No match ${r.targetVisibility.counts["not-seen"]} · No values ${r.targetVisibility.counts["no-values"]} · Unknown ${r.targetVisibility.counts.unknown}</p>
       <p class="note">One result per attempt. Select a minimum or maximum cell to inspect individual previews.</p></section>`:""}${r.grouped?html`<div class="callout"><b>Grouped answers · ${r.grouped.checked} checked of ${r.grouped.scheduled} scheduled</b>
       <p>Correct counts ${r.grouped.facts.passed} · Format passed ${r.grouped.format.passed} · Both ${r.grouped.both}</p>
-      <p class="note">Discovery and retry were unmeasured. <a href="#discovery/payments">Explore the separate payment study →</a></p></div>`:""}
+      <p class="note">Discovery and retry were unmeasured.</p></div>`:""}
     ${s.count_guidance?html`<p class="callout" id="count-summary"><b>${s.count_guidance==="minimal"?"Minimal MCP count · No column selector":"MCP count guidance"}</b> · Tool descriptions distinguish a reported total from a sample.</p>`:""}
     ${s.conditions.includes("alone")?html`<section id="fixed-summary" class="callout"><b>Fixed pages · ${s.page_guidance==="fixed-retain"?"Running value reminder":"Neutral instructions"}</b>
       <p>Each checkpoint uses all rows supplied so far, without tools or previous answers. The final grade uses the full table.</p></section>`:s.page_guidance?html`<section id="page-summary" class="callout"><b>${s.page_guidance==="retain"?"Running minimum or maximum":"Next-page guidance"} · PortalScope</b>
@@ -857,8 +857,7 @@ function matrix(state,data){
       ${s.evidence||before.settings.evidence?html`<p class="note">Manual evidence · ${proofTitle(before.settings.evidence)} → ${proofTitle(s.evidence)}. These explanations stay outside automatic grades.</p>`:""}
       ${movementPanel(r,delta)}
       ${delta.mode==="models"?html`<a href="#run/${r.id}/${before.id}">Return to portal comparison</a>`:
-        canCompareModels(before,r)?html`<a class="btn" href="#run/${r.id}/${before.id}/models">Compare models →</a>`:
-        r.state==="finished"&&delta.comparable?repeatPanel(r,before):""}
+        canCompareModels(before,r)?html`<a class="btn" href="#run/${r.id}/${before.id}/models">Compare models →</a>`:""}
       ${delta.why.map(x=>html`<p class="warn sub">No paired verdict · ${x}</p>`)}
       ${delta.mode==="models"?(delta.comparable?modelScores(delta):""):delta.conditions.length?html`<details><summary>Trial schedule and usage</summary>
         ${delta.conditions.map(x=>html`<p class="sub"><b>${methodName(x.condition)}</b> · ${x.pairs} matched completions · ${x.scheduled} scheduled in common</p>
@@ -866,7 +865,6 @@ function matrix(state,data){
         </details>`:""}
       ${delta.coverage.map(x=>html`<p class="note">${x}</p>`)}
       <details><summary>Baseline results · ${short(before.id)}</summary><div class="metrics">${totals(before)}</div>${before.view.questions.map((q,i)=>html`<p class="note">Q${i+1} · ${provenance(q)}</p>`)}<a href="#run/${before.id}">Inspect all baseline trials →</a></details></section>`:""}`);
-  if(before)bindRepeat(r,before);
   for(const button of $("#paired").querySelectorAll("[data-change],[data-access-change]"))on(button,()=>{
     const access=button.hasAttribute("data-access-change");
     const t=access?r.access.changes[Number(button.dataset.accessChange)]:delta.transitions[Number(button.dataset.change)];
@@ -903,8 +901,6 @@ async function agentDetail(row,baseline,my,copy,models=false){
     ${isSet?relatedWork(row):""}
     <section class="status panel space" id="stats"></section><div id="warning"></div>
     ${!isSet&&s.finding?html`<p class="callout">From ${title(s.finding)}. Table answers alone cannot prove the agent used this route.</p>`:""}
-    ${!isSet&&nativeMode(s.evidence)?html`<div class="row callout"><b>Guidance visibility</b>
-      <span>Follow metadata from the portal to the answer.</span><a class="right" href="#guidance/${id}/${baseline}">Review guidance →</a></div>`:""}
     ${isSet?html`<div id="resource-coverage"></div><div id="schedule"></div>`:html`<div id="paired"></div>
     <div class="split" id="work"><section id="list" class="panel"><div class="pad"><div class="row"><h2>Trial matrix</h2>
       <button class="link right" id="follow">Follow live ↓</button></div><div id="totals" class="metrics"></div>
@@ -940,11 +936,10 @@ async function agentDetail(row,baseline,my,copy,models=false){
       const saved=index.evaluations?.find(e=>e.baseline===id);
       const origin=index.evaluations?.find(e=>e.id===r.evaluationRun);
       put($("#publisher-context"),html`${publisherPath(s.source,origin||(!r.evaluationRun&&saved),r)}${seriesHistory(r)}`);
-      if(saved||origin||r.manualCount||$("#save-config")){
+      if(saved||origin||$("#save-config")){
         const panel=document.createElement("div");
         $("#paired").before(panel);
         put(panel,html`<div class="row callout">
-          ${r.state==="finished"&&r.manualCount?html`<a href="#evidence/${id}">Review evidence →</a>`:""}
           ${origin&&r.state==="finished"?html`<a href="#decision/${origin.id}/${id}">Use this repeat as edited →</a>`:""}
           ${origin&&r.state==="finished"?html`<a href="#evaluations/${origin.id}/${id}">Check regression limits →</a>`:""}
           ${saved?html`<a href="#evaluations/${saved.id}">Baseline for ${saved.name} →</a>`:

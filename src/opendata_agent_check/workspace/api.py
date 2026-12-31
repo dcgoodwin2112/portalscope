@@ -5,19 +5,14 @@ import secrets
 import time
 
 from ..observatory import clean
-from . import impact, source_choice, builder, claims, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
+from . import source_choice, builder, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
 from . import continuity, evaluations, planning, profiles, regression, selection, source_tools
-from .starter import starter
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
 
 SPECIALISTS = {
-    "discovery": ["discover"],
-    "procurement": ["procurement", "payments"],
-    "source": ["find-source", "optimize"],
-    "impact": ["impact"],
-    "guidance": ["guidance"],
-    "evidence": ["review", "claims", "grant-case", "compare-three"],
+    "source": ["find-source"],
+    "evidence": ["review"],
     "plans": ["export", "plan", "run"],
 }
 
@@ -85,14 +80,11 @@ def public(record):
 class Actions:
     def __init__(self, workspace):
         self.w = workspace
-        self.actions = dict(starter=starter, sourceImpact=self.source_impact, findSource=partial(source_choice.start, workspace),
-                            paymentStudy=partial(payment_live.study, workspace),
-                            procurement=partial(payment_live.start, workspace), assess=partial(grading.assess, workspace), studyPlan=self.study_plan, discover=partial(discovery.start, workspace),
-                            guidanceReview=self.guidance_review, checkClaims=partial(claims.inspect, workspace), grantCase=claims.maximum_case,
-                            repeatComparison=partial(claims.repeat, workspace), configuration=self.configuration,
+        self.actions = dict(findSource=partial(source_choice.start, workspace),
+                            assess=partial(grading.assess, workspace), studyPlan=self.study_plan,
+                            configuration=self.configuration,
                             regression=self.regression, variation=self.variation, intervention=self._web_intervention,
                             decision=self._web_decision, suitability=self.suitability,
-                            performance=self.performance,
                             profiles=partial(profiles.listing, workspace),
                             saveProfile=partial(profiles.create, workspace),
                             deleteProfile=partial(profiles.delete, workspace),
@@ -112,29 +104,6 @@ class Actions:
                             build=partial(builder.start, workspace), draft=partial(builder.status, workspace),
                             reveal=partial(builder.reveal, workspace), saveQuestion=partial(builder.save, workspace))
 
-    def source_impact(self, file, persist=False):
-        from .terminal import load
-        if type(persist) is not bool or not isinstance(file,str) or len(file.encode()) > 65536:
-            raise Problem("Use a private impact manifest up to 64 KiB.")
-        try:
-            plan = load(file)
-        except (ValueError, RecursionError):
-            raise Problem("Choose a valid impact JSON manifest.") from None
-        with self.w.lock:
-            result = impact.assess(self.w,plan)
-            lines = impact.lines(result)
-            response = dict(assessment=result, **reports.render(lines))
-            if persist:
-                key = secrets.token_hex(8)
-                sources = [rid for g in plan["groups"] for matrix in g.values()
-                           for rotation in matrix for rid in rotation if rid in self.w.records]
-                record = dict(id=key, report=True, created=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
-                              sources=sources, lines=lines)
-                save(self.w.root / (key + ".json"), record)
-                self.w.reports[key] = record
-                response["report_id"] = key
-            return response
-
     def study_plan(self, id=None, file=None, step=None, target=""):
         from . import studies
         from .terminal import load
@@ -148,38 +117,13 @@ class Actions:
                     raise Problem("Choose a study file up to 64 KiB.")
                 plan = load(file)
             else:
+                studies.check_operations(studies.recipe(step))
                 if step["op"] == "find-source":
                     step = dict(step, digest=self.w.lookup(step["source"]).get("selectionDigest", ""))
                 if step["op"] == "trials":
                     step = dict(step, digest=self.w.lookup(step["source"])["digest"])
                 plan = studies.recipe(step)
             return dict(plan=plan, preview=studies.validate(self.w, plan, target))
-
-    def guidance_review(self, id):
-        """Explicit private review returns fixed diagnostic flags, never replies or IDs from the source."""
-        with self.w.lock:
-            row = self.w.lookup(id)
-            if row.get("kind") != "agent" or row["state"] != "finished" or not reports.visibility(row):
-                raise Problem("Choose a finished native metadata run.")
-            numbers = [i for i, trial in enumerate(row["view"]["tasks"]["trials"], 1)
-                       if trial.get("reason") == "manual-review"]
-        results = {}
-        for n in numbers:
-            try:
-                proof = claims.inspect(self.w, id, n)
-            except Problem:
-                continue
-            if not proof.get("submissions") or proof.get("masked") or proof.get("calculationMasked"):
-                continue
-            plan = proof["proposal"]["calculation"]
-            results[str(n)] = dict(complete=proof["evidenceComplete"],
-                                   correct=bool(plan and plan["field"] == "award_id"
-                                                and plan["predicted"] == plan["actual"] == proof["total"]),
-                                   consistent=proof["conclusion"]["status"] == "consistent",
-                                   passed=proof["proposal"]["passed"],
-                                   **({"losses": proof["gap"] in ("verified", "wording"),
-                                       "gap": proof["gap"] == "verified"} if "gap" in proof else {}))
-        return {"checks": results}
 
     def index(self):
         from .intervention import CHANGES
@@ -205,8 +149,7 @@ class Actions:
                 regression.describe(record, entry, active)
                 entry["missingSources"] = [key for key in entry["sources"] if key not in self.w.records]
                 library.append(entry)
-            return dict(attachCLI=getattr(self, "attach_cli", False), procurement=payment_live.capabilities(self.w),
-                        discovery=discovery.capabilities(self.w), models=self.w.models, sites=list(map(str, self.w.sites)),
+            return dict(attachCLI=getattr(self, "attach_cli", False), models=self.w.models, sites=list(map(str, self.w.sites)),
                         mcp=[grant.describe() for grant in self.w.mcp.values()],
                         active=None if building else self.w.active, building=building,
                         evaluations=named, specialists=SPECIALISTS, changes=CHANGES,
@@ -386,17 +329,6 @@ class Actions:
                 render, sources = suitability.comparison_lines, [baseline, id]
             if persist:
                 result["report_id"] = self._snapshot(render(result), sources)
-            return result
-
-    def performance(self, repeat, scan, profile, persist=False):
-        from . import performance
-        if type(persist) is not bool:
-            raise Problem("Choose whether to save the comparison.")
-        with self.w.lock:
-            result = performance.assess(self.w, repeat, scan, profile)
-            if persist:
-                sources = [result[k] for k in ("origin","source","baseline","scan","repeat")]
-                result["report_id"] = self._snapshot(performance.lines(result), sources)
             return result
 
     def _web_planned(self, id, persist=False, expected=None):

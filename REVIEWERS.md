@@ -59,8 +59,8 @@ phase record to document before and after counts, compatibility checks,
 retained findings, risks and rollback. Low-fidelity sketches using existing
 sanitized evidence may inform cleanup. Production feature work waits
 for the owner to accept [1F readiness](docs/cleanup.md#exit-checks).
-Astra tracks published retirements separately. Apply the same safety and
-compatibility checks to each release. Opus independently checks the
+Astra documents breaking changes and verifies retained readers. During
+early development retire approved commands directly without a notice period. Opus independently checks the
 evidence and disclosure claims of the first verification workflow.
 
 ## Working in parallel
@@ -113,6 +113,5 @@ require executable counterexamples before changing behavior.
 In 0.11b Fable drafted one pure scoring module. Codex wrote independent
 tests, corrected signed zero handling and integrated the module. No
 concurrent writes, merge conflicts or orchestrator were needed. There
-was no controlled time comparison or reliable cost total. The [rotation checkpoint](PLAN.md#rotation-checkpoint) evaluates the new
-assignment pattern separately. Keep concurrent edits disjoint and use
+was no controlled time comparison or reliable cost total. Keep concurrent edits disjoint and use
 an independent methods critique before any live study.

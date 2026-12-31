@@ -17,9 +17,10 @@ const title = id => names[id] || id;
 const active = r => ["queued","running","stopping"].includes(r.state);
 const short = id => "#" + id.slice(0,6);
 const date = value => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : "Unknown time";
-const site = r => ["discovery","procurement"].includes(r.kind)?r.settings.sites.join(" + ").toUpperCase():r.settings.url.replace(/^https?:\/\//,"").replace(/\/$/,"");
+const archivedStudy = r => ["discovery","procurement"].includes(r?.kind);
+const site = r => archivedStudy(r)?(r.settings.sites||[]).join(" + ").toUpperCase():r.settings.url.replace(/^https?:\/\//,"").replace(/\/$/,"");
 const display = r => r.label || site(r);
-const typeName = r => r.kind==="source"?"Source choice · "+r.settings.model:r.kind==="procurement"?(index?.procurement?.inspectionYears?.includes(r.settings.ledgers[0])?"Inspection discovery · ":"Payment discovery · ")+(index?.procurement?.profiles?.[r.settings.catalogues[0]]||r.settings.models.join(" + ")):r.kind==="discovery"?"API discovery · "+r.settings.models.length+(r.settings.models.length===1?" model":" models"):r.kind==="agent"?"Agent test · "+r.settings.model+(r.settings.count_guidance==="minimal"?" · Minimal count":r.settings.count_guidance?" · Count guidance":r.settings.conditions?.includes("alone")?" · Fixed pages":r.settings.page_guidance==="retain"?" · Running extreme":r.settings.page_guidance?" · Next-page guidance":"")+(r.settings.scope_guide==="brief"?" · Brief guide":r.settings.scope_guide?" · Scope guide":"")+(r.settings.aggregates?" · Aggregates":"")+(r.settings.evidence?" · Evidence "+proofTitle(r.settings.evidence):""):r.kind==="questions"?(r.settings.addedIds?"Question set · Bulk":r.settings.added?"Question set · Custom":"Question set"):"Portal checks";
+const typeName = r => r.kind==="source"?"Source choice · "+r.settings.model:archivedStudy(r)?(r.kind==="discovery"?"API discovery":"Payments and inspections")+" · Archived":r.kind==="agent"?"Agent test · "+r.settings.model+(r.settings.count_guidance==="minimal"?" · Minimal count":r.settings.count_guidance?" · Count guidance":r.settings.conditions?.includes("alone")?" · Fixed pages":r.settings.page_guidance==="retain"?" · Running extreme":r.settings.page_guidance?" · Next-page guidance":"")+(r.settings.scope_guide==="brief"?" · Brief guide":r.settings.scope_guide?" · Scope guide":"")+(r.settings.aggregates?" · Aggregates":"")+(r.settings.evidence?" · Evidence "+proofTitle(r.settings.evidence):""):r.kind==="questions"?(r.settings.addedIds?"Question set · Bulk":r.settings.added?"Question set · Custom":"Question set"):"Portal checks";
 const label = s => (s || "unknown").replaceAll("-"," ").replace(/^./, c=>c.toUpperCase());
 const nonce = () => crypto.randomUUID().replaceAll("-","");
 let index, timer, epoch=0, current, token=sessionStorage.getItem("session") || "";
@@ -51,7 +52,7 @@ function showSession(open){
   }
 }
 async function api(action,params={}){
-  const endpoint=["previewImport","checkImport","stageGrading","studyPlan","sourceImpact"].includes(action)?"/api/import":"/api";
+  const endpoint=["previewImport","checkImport","stageGrading","studyPlan"].includes(action)?"/api/import":"/api";
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
     body:JSON.stringify({action,...params}),cache:"no-store",credentials:"omit",redirect:"error"});
   if(res.status===401){showSession(false); throw Error("Session expired. Use the latest code in your terminal to reconnect.")}
@@ -101,35 +102,11 @@ async function route(){
     if(index.building)monitorVerification(index.building.id,my);
     if(!index.models&&path==="agent"){say("Restart the workspace to enable agent tests.");setup();return}
     if(["variation","intervention","decision"].includes(path)){variationPage(id,my,path,base);return}
-    if(path==="performance"){await performancePage(id,my,base);return}
     if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
-    if(path==="starter"){await starterPage(id,my);return}
     if(path==="suitability"){await suitabilityPage(id,my,base);return}
     if(path==="questions"){questionLibrary();return}
     if(path==="tools"){specialistTools();return}
-    if(path==="discovery" || (path==="new" && ["discovery","procurement"].includes(byId(id)?.kind))){
-      if(!index.discovery){
-        put(page,html`<h1>Discovery requires a workspace restart</h1><p>This server started before the update.
-          Launch the benchmark workspace from the PortalScope checkout.</p>
-          <p class="callout"><code>sh tools/serve_discovery.sh --workspace ~/.portalscope/discovery</code></p>`);
-        return;
-      }
-      if(id==="procurement"||byId(id)?.kind==="procurement"){
-        if(path==="new" && base==="optimize"){
-          const {run}=await api("read",{id});
-          if(my!==epoch)return;
-          const proposal=run.publisher?.proposals?.find(x=>x.profile===mode);
-          if(!proposal){say("This run does not offer that retest.");return}
-          procurementSetup(run,proposal);
-        }else procurementSetup(byId(id));
-        return;
-      }
-      if(id==="payments"){await paymentStudy(my);return}
-      const saved=discoveryRuns();
-      if(path==="new" || id==="new" || !saved.length) discoverySetup(byId(id),base);
-      else {const item=saved[0];await discoveryDetail(item,byId(item.settings.baseline)?.state==="finished"?item.settings.baseline:"",my)}
-      return;
-    }
+    if(path==="new"&&archivedStudy(byId(id))){go("run/"+id);return}
     if(path==="grading"&&byId(id)?.kind==="questions"&&byId(id).state==="finished"&&byId(id).questionCount){
       await gradingEditor(id,base==="bulk",my);return;
     }
@@ -139,7 +116,6 @@ async function route(){
     if(path==="build"&&byId(id)?.kind==="questions"&&byId(id).state==="finished"&&byId(id).questionCount){
       await questionBuilder(id,my);return;
     }
-    if(path==="impact"){impactSetup(my);return}
     if(path==="find-source" || (path==="new" && byId(id)?.kind==="source")){
       const copy=path==="new"?byId(id):null;
       await sourceSetup(copy?.settings.source||id,my,copy);
@@ -149,16 +125,13 @@ async function route(){
       const match=base&&base!==id&&byId(base)?.state==="finished";
       if(base&&!match)say("The saved baseline is unavailable. Showing this run on its own.");
       if(byId(id).kind==="source")await sourceDetail(id,match?base:"",my);
-      else if(byId(id).kind==="procurement")await paymentStudy(my,byId(id),match?base:"");
-      else if(byId(id).kind==="discovery")await discoveryDetail(byId(id),match?base:"",my);
+      else if(archivedStudy(byId(id)))await archivedDetail(byId(id),match?base:"",my);
       else if(byId(id).kind!=="check")await agentDetail(byId(id),match?base:"",my,null,mode==="models"&&!!match);
       else await detail(id,match?base:"",my,mode==="failures");
       return;
     }
     if(path==="evaluations"){await evaluationPage(id,my,base);return}
-    if(path==="guidance")await guidancePage(id,base,my);
-    else if(path==="evidence")await evidencePage(id,base,my);
-    else if(path==="agent") agentSetup(byId(id),base);
+    if(path==="agent") agentSetup(byId(id),base);
     else if(path==="new"&&byId(id)?.kind==="agent"){
       const copy=byId(id),source=byId(copy.settings.source);
       if(source?.state==="finished")await agentDetail(source,"",my,copy);
@@ -180,14 +153,13 @@ async function route(){
   }catch(e){if(my===epoch)error(e)}
 }
 function currentSection(path,id){
-  if(["performance","variation","intervention","decision"].includes(path))return "evaluations";
+  if(["variation","intervention","decision"].includes(path))return "evaluations";
   const kind=byId(id)?.kind;
-  if(["tools","discovery","guidance","evidence","impact","find-source"].includes(path)||
-      (["run","new"].includes(path)&&["source","discovery","procurement"].includes(kind)))return "tools";
+  if(["tools","find-source"].includes(path)||(["run","new"].includes(path)&&kind==="source"))return "tools";
   if(["agent","build","grading","import","questions"].includes(path)||
       (["run","new"].includes(path)&&kind==="questions")||path==="new"&&kind==="agent")return "questions";
   if(["compare","reports","evaluations","new"].includes(path))return path;
-  return path==="starter"||path==="welcome"||!path&&!index.runs.length?"welcome":"runs";
+  return path==="welcome"||!path&&!index.runs.length?"welcome":"runs";
 }
 let activityTimer;
 function workspaceActivity(my){
@@ -303,7 +275,6 @@ function questionLibrary(){
 }
 function specialistTools(){
   const runs=sorted(), scans=runs.filter(r=>r.kind==="check"&&r.state==="finished"&&r.targeted);
-  const guidance=runs.filter(r=>r.kind==="agent"&&nativeMode(r.settings.evidence));
   const manual=runs.filter(r=>r.kind==="agent"&&r.state==="finished"&&r.manualCount);
   function tool(key,title,description,links){
     const commands=index.specialists?.[key]||[];
@@ -314,26 +285,19 @@ function specialistTools(){
     </article>`;
   }
   put(page,html`<h1>Specialist tools</h1>
-    <p>Investigate a result, compare agent behavior or prepare a study. Opening a tool starts no trials.</p>
+    <p>Test source selection, review a reply or preview a study plan. Opening a tool starts no trials.</p>
     <div class="tool-layout">
-      <section class="panel pad"><div class="k">Experiments</div><h2>Test discovery</h2>
-        ${tool("discovery","API discovery","Compare local models on grant questions, starting with a dataset ID.",
-          html`<a href="#discovery/new">Set up a comparison →</a>
-          ${discoveryRuns().length?html`<a href="#discovery">View results</a>`:""}`)}
-        ${tool("procurement","Payments and inspections","Start with a portal and a business question. Track which ledger and operations the agent finds.",
-          html`<a href="#discovery/procurement">Set up a test →</a><a href="#discovery/payments">Saved study</a>`)}
+      <section class="panel pad"><div class="k">Targeted scans</div>
         ${tool("source","Source choice","Choose competing tables from a targeted scan and check the source behind an answer.",
           scans.length?html`<label>Targeted scan<select id="source-scan">${options(scans)}</select></label>
             <a id="open-source" href="#find-source/${scans[0].id}">Review sources →</a>`:
             html`<a href="#new">Start a check and choose datasets →</a>`)}
       </section>
-      <section class="panel pad"><div class="k">Diagnostics</div><h2>Explore evidence</h2>
-        ${tool("guidance","Guidance visibility","See which field instructions agents discovered, received and used.",
-          html`<a href="#guidance">${guidance.length?"Open tracked runs":"How to track guidance"} →</a>`)}
-        ${tool("evidence","Evidence review","Check claims against recorded portal evidence. Private replies stay hidden until requested.",
-          html`${manual.length?html`<a href="#evidence">Review replies →</a>`:""}<a href="#evidence/maximum">Explore a saved example →</a>`)}
-        ${tool("impact","Dataset title changes","Compare original and revised titles against an unchanged control using saved source tests.",
-          html`<a href="#impact">Review title tests →</a>`)}
+      <section class="panel pad"><div class="k">Manual grading</div>
+        ${tool("evidence","Review answers","Open a saved test, select a manual attempt and choose Review reply. Replies stay hidden until requested.",
+          manual.length?html`<label>Agent test<select id="manual-run">${options(manual)}</select></label>
+            <a id="open-manual" href="#run/${manual[0].id}">Open trial matrix →</a>`:
+            html`<a href="#questions">Choose a question set →</a>`)}
       </section>
     </div>
     <section class="panel pad space plan-tools"><div><div class="k">Study plans</div><h2>Review a plan before running it</h2>
@@ -342,9 +306,10 @@ function specialistTools(){
     </section>
     <details class="panel pad"><summary>Use these tools from the command line</summary>
       <p class="sub">Run <code>portalscope workspace capabilities</code> to see the available commands. For details, use <code>portalscope workspace COMMAND --help</code>.</p>
-      <p class="sub">Study plans · ${index.specialists?.plans.join(" · ")}. ${index.attachCLI?"Use --attach with this workspace.":"Close the dashboard before using this workspace in the CLI, or start the server with --attach-cli."}</p>
+      <p class="sub">Study plans · ${index.specialists?.plans?.join(" · ")||"export · plan · run"}. ${index.attachCLI?"Use --attach with this workspace.":"Close the dashboard before using this workspace in the CLI, or start the server with --attach-cli."}</p>
     </details>`);
   on($("#study-import"),previewStudy);
+  if(manual.length)$("#manual-run").onchange=()=>{$("#open-manual").hash="run/"+$("#manual-run").value};
   if(scans.length)$("#source-scan").onchange=()=>{$("#open-source").hash="find-source/"+$("#source-scan").value};
 }
 
@@ -405,6 +370,56 @@ function refreshLatest(){
   put(el,latestCheck());
 }
 
+function welcomePage(){
+  put(page,html`<section class="skyline panel welcome">
+    ${orbit()}<div class="hero-copy">
+      <div class="k">AI Agent Observatory</div>
+      <h1>How do agents find<br>your open data?</h1>
+      <p>Check a DKAN or CKAN portal, choose a table and follow an agent from the first request to its answer.</p>
+      <a class="btn primary sub" href="#new">Check a portal →</a>
+      <p class="welcome-note">Review the target and request limits before you start.</p>
+    </div></section>
+    <div class="welcome-options">
+      <a class="panel pad" href="#agent">${runIcon("agent")}<div><h2>Prepare an agent test →</h2>
+        <p>Generate questions from a table or reuse a saved set.</p></div></a>
+      <a class="panel pad" href="#runs">${runIcon("check")}<div><h2>Open existing work →</h2>
+        <p>Inspect previous checks and compare saved runs.</p></div></a>
+    </div>`);
+}
+
+// Reuse the offline summary and comparison. No experiment registration is required.
+async function archivedDetail(r,base,my){
+  const id=r.id;
+  const candidates=sorted().filter(x=>x.kind===r.kind&&x.state==="finished"&&x.id!==id);
+  const baseline=r.state==="finished"&&candidates.some(x=>x.id===base)?base:"";
+  if(base&&!baseline)say("Choose two finished studies of the same type. Showing this run on its own.");
+  put(page,html`<div class="row">${heading(short(id)+" / "+typeName(r))}${runStatus(r)}</div>
+    <div class="row"><h1 class="wrap">${display(r)}</h1><a class="btn right" href="#runs">Run history →</a></div>
+    <p>This study is archived. You can inspect and compare saved results here.</p>
+    <div class="row space">
+      ${r.state==="finished"&&candidates.length?html`<label>Baseline<select id="archive-base">
+        <option value="">Single run</option>${options(candidates)}</select></label>`:""}
+      ${r.imported?"":html`<button id="archive-edit">Manage saved run</button>`}
+      <button id="archive-report" class="primary">Export report</button>
+    </div><section class="panel pad space" id="archive-result" aria-live="polite">Reading saved results…</section>`);
+  if($("#archive-edit"))on($("#archive-edit"),()=>edit(r));
+  if($("#archive-base")){
+    $("#archive-base").value=baseline;
+    $("#archive-base").onchange=e=>go("run/"+id+"/"+e.target.value);
+  }
+  on($("#archive-report"),()=>preview({id,baseline}));
+  const box=$("#archive-result");
+  try{
+    const result=await api("preview",{id,baseline});
+    if(my!==epoch)return;
+    put(box,reportBody(result.markdown,false));
+  }catch(e){
+    if(my!==epoch)return;
+    box.textContent="Saved summary unavailable. Check the run history or saved reports.";
+    throw e;
+  }
+}
+
 function historyPage(){
   put(page,html`<section class="skyline panel">
       ${orbit()}<div class="hero-copy"><div class="k">PortalScope &nbsp; / &nbsp; Workspace</div>
@@ -413,8 +428,8 @@ function historyPage(){
     <div class="row log-tools"><h2>Run history</h2><span id="run-count" class="mut" role="status"></span>
       <input class="right" id="search" type="search" aria-label="Filter by name, target or state" placeholder="Find a run…"><label class="sr" for="run-kind">Run type</label><select id="run-kind">
       <option value="">All runs</option><option value="check">Portal checks</option><option value="questions">Question sets</option>
-      <option value="agent">Agent tests</option><option value="discovery">API discovery</option><option value="source">Source choice</option>
-      <option value="procurement">Payments and inspections</option></select><a class="btn" href="#agent">New agent test →</a></div><div class="panel scroll" id="run-history"></div>`);
+      <option value="agent">Agent tests</option>${index.runs.some(r=>r.kind==="discovery")?html`<option value="discovery">Archived API discovery</option>`:""}<option value="source">Source choice</option>
+      ${index.runs.some(r=>r.kind==="procurement")?html`<option value="procurement">Archived payments and inspections</option>`:""}</select><a class="btn" href="#agent">New agent test →</a></div><div class="panel scroll" id="run-history"></div>`);
   $("#run-kind").onchange=$("#search").oninput=historyRows; historyRows();
 }
 function historyOutcome(r){
@@ -427,14 +442,14 @@ function historyOutcome(r){
 function historyRows(){
   const query=($("#search")?.value||"").toLowerCase();
   const kind=$("#run-kind")?.value;
-  const runs=sorted().filter(r=>(!kind||kind===r.kind)&&[r.id,r.label,r.state,r.platform,typeName(r),site(r),evaluationLabel(r),...(r.settings.models||[]),...(r.kind==="discovery"?r.settings.models.map(dModel):[])].join(" ").toLowerCase().includes(query));
+  const runs=sorted().filter(r=>(!kind||kind===r.kind)&&[r.id,r.label,r.state,r.platform,typeName(r),site(r),evaluationLabel(r),...(r.settings.models||[])].join(" ").toLowerCase().includes(query));
   if($("#run-count"))$("#run-count").textContent=runs.length+" of "+index.runs.length;
   put($("#run-history"),runs.length?html`<table><thead><tr><th>Run</th><th>Portal</th><th>Started</th><th>State</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>
     ${runs.map(r=>html`<tr><td><div class="run-name">${runIcon(r.kind)}<div><a href="#${runPath(r)}">${r.pinned?html`<span class="pin" aria-label="Pinned">★</span> `:""}${display(r)}</a><p class="note">${typeName(r)} · ${short(r.id)}</p>
         ${evaluationLabel(r)?html`<p class="note wrap">${evaluationLabel(r)}</p>`:""}${decisionLinks(r.id)}</div></div></td>
-    <td>${["discovery","procurement"].includes(r.kind)?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
+    <td>${archivedStudy(r)?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
     <td>${historyOutcome(r)}${runStatus(r)}</td><td>${coverage(r)}</td><td><div class="row"><a href="#${runPath(r)}">Inspect</a>
-    ${active(r)?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
+    ${active(r)||archivedStudy(r)?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
     </tbody></table>`:html`<p class="empty">${index.runs.length?"No runs match this filter.":html`<a href="#new">Start a portal check →</a>`}</p>`);
 }
 function datasetPicker(source, update){
@@ -526,7 +541,7 @@ function setup(copy,selecting=false,retest=false){
     <section class="skyline compact panel">${orbit()}<div class="hero-copy"><h1>Check a portal</h1>
       <p>Find out what agents can reach before testing how they answer.</p>
       <div class="row sub"><a id="agent-setup" class="btn" href="#agent">Set up an agent test →</a>
-      <a href="#starter">Try the example</a></div></div></section>
+      </div></div></section>
     <form id="setup" class="split setup">
       <section class="panel pad">
         <div class="row"><h2>Portal checks</h2><span class="tag on right">No model</span></div>
@@ -629,8 +644,9 @@ function setup(copy,selecting=false,retest=false){
   });
 }
 function compareForm(){
-  const rows=sorted().filter(r=>r.kind!=="questions"), ready=rows.filter(r=>r.state==="finished"&&rows.some(other=>other.id!==r.id&&other.kind===r.kind));
-  put(page,html`<div class="row"><h1>Compare runs</h1><a class="btn right" href="#tools">Specialist comparisons →</a></div><p>Choose a saved baseline and a second run. Different sites can be inspected side by side.</p>
+  const rows=sorted().filter(r=>r.kind!=="questions"&&(!archivedStudy(r)||r.state==="finished"));
+  const ready=rows.filter(r=>r.state==="finished"&&rows.some(other=>other.id!==r.id&&other.kind===r.kind));
+  put(page,html`<div class="row"><h1>Compare runs</h1><a class="btn right" href="#tools">Source tests and plans →</a></div><p>Choose a saved baseline and a second run. Different sites can be inspected side by side.</p>
     ${ready.length && rows.length>1?html`<form id="pair" class="panel pad space">
       <label>Baseline<select id="left">${options(ready)}</select></label>
       <label class="space">Compare with<select id="right">${options(rows)}</select></label>
@@ -649,7 +665,7 @@ function compareForm(){
     const base=byId($("#left").value);
     put($("#right"),options(rows.filter(r=>r.id!==base.id&&r.kind===base.kind)));
     modelChoice();
-    $("#pair button").textContent=["discovery","procurement"].includes(base.kind)?"Compare discovery trials →":base.kind==="agent"?"Compare agent trials →":"Compare findings →";
+    $("#pair button").textContent=archivedStudy(base)?"Compare archived results →":base.kind==="agent"?"Compare agent trials →":"Compare findings →";
   }
   $("#left").onchange=peers;peers();
   form($("#pair"),()=>{
@@ -672,7 +688,7 @@ async function detail(id,baseline,my,failures=false){
       </div>
     </section><div id="warning"></div>
     <div id="fit-entry"></div>
-    <div class="scan-actions"><div id="publisher-scan"></div><div id="selection"></div></div>
+    <div id="selection"></div>
     <div class="tabs">${["Findings","Requests","Sample","Activity"].map(t=>html`<button data-tab="${t}">${t}</button>`)}
     <span class="right" id="tracking"></span></div>
     <div class="split" id="work"><div id="list" class="panel">
@@ -740,24 +756,6 @@ async function detail(id,baseline,my,failures=false){
             ${sel.items.map(x=>html`<div class="chosen-item"><b class="wrap">${x.handle}</b>
             <p class="mono">ID ${x.key}</p><p>Selected resources · ${x.selected.join(", ")||"None"}</p>
             <p class="mono">Metadata · ${x.metadata}</p></div>`)}</details>`:""}</details>`);
-          const advice=data.run.publisher;
-          if(advice){
-            put($("#publisher-scan"),html`<details class="panel pad space publisher"><summary>Publisher fixes · ${amount(advice.actions.length,"change")} · ${amount(advice.review?.length||0,"review flag")}</summary>
-              <p>${advice.message}</p>
-              ${advice.suitability?html`<a id="publisher-fit" href="#suitability/${id}/${baseline||""}">Verify a fix against resource requirements →</a>`:""}
-              <p class="note">Test discovery separately. <a href="#impact">Review matched title tests →</a></p>
-              ${[...advice.actions,...(advice.review||[])].map((x,i)=>html`<div class="pub-action"><div><span class="k">${i+1} / ${x.items?"Review":"Fix"} · ${x.check} · ${x.proof}</span>
-                <h3>${x.title}</h3><p>${x.action}</p>
-                ${x.items?html`<p class="mono">Affected records · ${x.items.map(n=>data.run.view.rows.find(f=>f.id===x.check).items[n-1].key).join(", ")}</p>`:""}
-              </div><button data-proof="${x.check}">Inspect finding →</button></div>`)}
-              </details>`);
-            for(const button of document.querySelectorAll("[data-proof]"))on(button,()=>{
-              $("#filter").value="";$("#layer").value="0";
-              Object.assign(state,{query:"",filter:"All",layer:0});
-              switchTab("Findings",button.dataset.proof);
-              $("#inspector").focus();
-            });
-          }
         }
         if(failures&&!last&&data.run.failedChecks){
           state.filter="Failed";
@@ -950,7 +948,6 @@ function inspector(x,r,before){
     const linkCount=record=>typeof record?.evidence?.links==="number"?countLabel(record.evidence.links,"link"):status(record?.status||"absent");
     const matched=x.diff?.kind==="changed"?x.diff.items:[];
     const seen=new Map((prev?.items||[]).filter(i=>matched.includes(i.key)).map(i=>[i.key,i]));
-    const fix=r.publisher?.actions?.find(action=>action.check===f.id);
     detail=html`<div class="row">${section("Evidence / "+layers[f.layer])}<span class="tag right">${status(f.status||(active(r)?"pending":"not run"))}</span></div><h2 class="sub">${x.name}</h2><code class="mut">${x.key}</code>
       ${before?html`<div class="metrics"><section>${section("Baseline")}<h2>${linkCheck?linkCount(prev):status(prev?.status||"absent")}</h2></section>
         <section>${section(active(r)?"Now":"After")}<h2>${linkCheck?linkCount(f):status(f.status||(active(r)?"pending":"not run"))}</h2></section></div>
@@ -961,7 +958,6 @@ function inspector(x,r,before){
         ${(prev?.requests||[]).map(n=>requestBox(before,n))}</details>`:""}
       <p class="space">${f.summary||"No result available yet."}</p>
       ${f.reason?html`<p class="note warn">${label(f.reason)}</p>`:""}
-      ${fix?html`<div class="callout"><b>${fix.title}</b><p>${fix.action}</p></div>`:""}
       ${linkCheck&&f.evidence.first_target?kv("First link",f.evidence.first_target):""}
       ${evidence.length?html`<details><summary>Check metadata</summary>
         ${evidence.map(([k,v])=>kv(label(k.replaceAll("_"," ")),String(v)))}</details>`:""}
@@ -1079,7 +1075,7 @@ function reportRows(){return [...index.reports].sort((a,b)=>b.created.localeComp
 function reports(){
   const rows=reportRows();
   const ready=sorted().filter(r=>r.state==="finished"&&r.kind!=="questions");
-  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#evaluations">Decision reports in Evaluations →</a><a class="btn" href="#impact">Review title tests →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
+  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#evaluations">Decision reports in Evaluations →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
     ${ready.length?html`<details class="panel pad" ${rows.length?"":"open"}><summary>New report from a finished run</summary><form id="report-form" class="space"><label>Finished run<select id="report-run">${options(ready)}</select></label>
       <label>Baseline<select id="report-base"></select></label>
       <button class="primary">Preview report →</button></form></details>`:html`<a href="#new">Start a portal check →</a>`}
@@ -1111,7 +1107,7 @@ function reports(){
   reportLibrary(rows);
 }
 // Match the blocks emitted by reports.py. All report text stays escaped.
-function reportBody(markdown){
+function reportBody(markdown,jump=true){
   const blocks=[];
   let items=[], next=false;
   function endList(){
@@ -1127,7 +1123,7 @@ function reportBody(markdown){
     endList();
     if(!blocks.length && line.startsWith("# PortalScope · ")) blocks.push(html`<p class="k">${line.slice(2)}</p>`);
     else if(line.startsWith("# ")) blocks.push(html`<h3>${line.slice(2)}</h3>`);
-    else if(line==="## Next test"&&!next){
+    else if(jump&&line==="## Next test"&&!next){
       next=true;
       blocks.push(html`<h4 tabindex="-1" id="next-test">Next test</h4>`);
     }else if(line.startsWith("## ")) blocks.push(html`<h4>${line.slice(3)}</h4>`);

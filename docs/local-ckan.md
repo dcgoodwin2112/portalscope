@@ -78,15 +78,21 @@ portalscope check https://localhost:8443/ --allow-private --ca-file ckan-local.c
 
 The loader makes the organisation `doe`, uploads each CSV file, puts its rows in the datastore with the dictionary as the fields' labels and notes, and keeps the non-public dataset private. It writes `data.json`: the public datasets as DCAT-US 1.1, each file's address the portal's own. Stock CKAN has no such export; the proxy serves the file.
 
-`tools/ckan_state.py` changes one thing at a time (its help lists every state): `robots=stock` is CKAN's own file, which stops a run at the API and paces it at 10 s; `robots=open` removes those two lines; `robots=FILE` and `llms=FILE` apply the drafts `suggest` writes:
+Use `tools/ckan_state.py` only on a disposable CKAN installation.
+The stock robots file blocks the API and sets a 10-second delay.
+The open fixture state removes those two rules. Here `...` stands for
+the site, certificate and request options above.
 
 ```bash
 python3 tools/ckan_state.py robots=stock llms=off
 portalscope check ... --sample 5 --out before
-portalscope suggest before --platform ckan --base-path / --out drafts
-python3 tools/ckan_state.py robots=drafts/robots-draft.txt llms=drafts/llms-draft.txt
+python3 tools/ckan_state.py robots=open
 portalscope check ... --sample 5 --out after
+portalscope compare before after
 ```
+
+Inspect `access.robots-api`. A blocked baseline has no API sample to
+reuse. Keep the coverage difference visible.
 
 ## Under a path
 

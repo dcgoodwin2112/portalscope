@@ -22,7 +22,7 @@ by unsupported answers after receiving evidence. Inspect every proposed
 native field edit, including edits to companion views. **Set up matched
 retest** copies the settings for review. The CLI supports the same flow
 with `optimize RUN_ID`, `--candidate`, `plan`, `run`, `compare` and
-`report`. See the [operator reference](../docs/reference.md#publisher-optimization).
+`report`. See the [operator reference](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#publisher-optimization).
 
 The workspace only reads the portal. A publisher must make any edits
 separately. The measured comparison requires both runs to finish with

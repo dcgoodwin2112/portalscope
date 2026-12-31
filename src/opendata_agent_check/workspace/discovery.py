@@ -1,18 +1,14 @@
-"""Queue the grant discovery protocol without accepting an origin, executable or path from a client."""
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from functools import partial
+"""Read, compare and report archived discovery studies."""
 import hashlib
 import json
 import os
 import stat
-import time
 
-from .. import netpolicy
 from ..aggregates import ORIGINS, require, unique
 from ..discovery import run_discovery as study
-from ..discovery.grant_benchmark import CASES, generate, summarize
+from ..discovery.grant_benchmark import CASES
 from ..tasks.commands import REPLY_TOKENS
-from .engine import Problem, Stopped
+from .engine import Problem
 from .experiments import model_choices
 
 ARMS = {"native": "Native", "guided": "Guided", "optimized": "Optimized", "continuation": "Next link"}
@@ -28,17 +24,6 @@ ERRORS = {"portal": "Portal verification failed. Check the local fixture and its
           "storage": "Could not save this comparison. Check workspace storage.",
           "interrupted": "Workspace closed during this run. Only settled trials are included.",
           "stopped": "Stopped by operator. Only settled trials are included."}
-
-
-def capabilities(w):
-    sites = [s for s, url in ORIGINS.items() if w.sites.get(netpolicy.parse_origin(url)) == "127.0.0.1"]
-    references = {}
-    for case in CASES:
-        data = summarize(generate(case))
-        references[case] = {k: data[k] for k in ("award_count", "distinct_amounts", "rows", "copies", "missing", "excluded")}
-    return dict(reply_limits=REPLY_TOKENS, default_reply_tokens=study.DEFAULT_REPLY_TOKENS,
-                references=references, sites=sites, models=[name for name in w.models if name != "scripted"],
-                cases=SCENARIOS, arms=ARMS, labels=LABELS, question=study.QUESTION)
 
 
 def selection(values, choices, maximum):
@@ -80,23 +65,6 @@ def jobs(s):
                         yield dict(model=model, site=site, case=case, arm=arm)
 
 
-def start(w, nonce, models, sites, cases, arms, workers, timeout, consent=False, baseline="",
-          reply_tokens=study.DEFAULT_REPLY_TOKENS, trial_seconds=360):
-    if consent is not True:
-        raise Problem("Confirm this comparison can send synthetic grant data to the selected local models.")
-    with w.lock:
-        s = settings(models, sites, cases, arms, workers, timeout, baseline, reply_tokens=reply_tokens,
-                     trial_seconds=trial_seconds, options=capabilities(w))
-        existing = w._existing(nonce, s)
-        if existing:
-            return existing
-        if baseline:
-            before = w.lookup(baseline)
-            if before.get("kind") != "discovery" or before["state"] != "finished":
-                raise Problem("Choose a completed discovery comparison.")
-        return w._enqueue(nonce, s, work, (w, s), kind="discovery")
-
-
 def project(record, job, parallel):
     """Allow only verified fields. Never retain submissions, URLs, provider text or arbitrary event keys."""
     study.validate(record, job, job["model"])
@@ -113,20 +81,6 @@ def project(record, job, parallel):
                 reason=record["reason"], path=trail, refusals=record["refusals"], parallel=parallel)
 
 
-def trial(w, job, limits, parallel, notify):
-    def dial(address, port, seconds):
-        if w.cancel.is_set():
-            raise Stopped
-        return (w.wiring.dial if w.wiring else netpolicy.dial)(address, port, seconds)
-
-    if w.cancel.is_set():
-        raise Stopped
-    connection = dict(ca_file=w.ca_file, dial=dial, timeout=limits["timeout"])
-    record = study.run(job, identifier=job["model"], connection=connection,
-                       until=time.monotonic() + limits.get("trial_seconds", 360), progress=notify, reply_tokens=limits["reply_tokens"])
-    return project(record, job, parallel)
-
-
 def fingerprint(s, rows):
     return hashlib.sha256(json.dumps([s, rows], sort_keys=True, allow_nan=False).encode()).hexdigest()
 
@@ -134,70 +88,6 @@ def fingerprint(s, rows):
 def snapshot(s, rows, pending):
     return dict(rows=list(rows), running=list(pending), complete=len(rows) == sum(1 for _ in jobs(s)),
                 digest=fingerprint(s, rows))
-
-
-def work(key, w, s):
-    started = time.monotonic()
-    rows, pending = [], []
-    error = ""
-    def update(job, turn, found, covered, evidence, refused):
-        # Ephemeral counters only. Immutable snapshots keep a concurrent read coherent.
-        with w.lock:
-            if w.cancel.is_set():
-                raise Stopped
-            row = w.records[key]
-            view = row["view"]
-            running = [dict(j, turn=turn, found=found, covered=covered, evidence=evidence, refused=refused)
-                       if identity(j) == identity(job) else j for j in view["running"]]
-            w.records[key] = dict(row, view=dict(view, running=running), seq=row["seq"]+1,
-                                  elapsed=int(time.monotonic()-started))
-
-    def publish(state):
-        with w.lock:
-            if state == "running" and w.cancel.is_set():
-                state = "stopping"
-            previous = (w.records[key].get("view") or {}).get("running", [])
-            current = {identity(j): j for j in previous}
-            running = [current.get(identity(j), j) for j in pending]
-            w._publish(dict(w.records[key], state=state, view=snapshot(s, rows, running),
-                            elapsed=int(time.monotonic()-started), error=ERRORS.get(error, "")))
-
-    try:
-        with ThreadPoolExecutor(max_workers=s["workers"]) as pool:
-            for model in s["models"]:
-                queue = [j for j in jobs(s) if j["model"] == model]
-                for offset in range(0, len(queue), s["workers"]):
-                    if w.cancel.is_set() or error:
-                        break
-                    pending = queue[offset:offset+s["workers"]]
-                    publish("running")
-                    batch = {pool.submit(trial, w, j, s, len(pending), partial(update, j)): j for j in pending}
-                    for future in as_completed(batch):
-                        pending.remove(batch[future])
-                        try:
-                            cell = future.result()
-                            validate_cell(cell, s["workers"])
-                            rows.append(cell)
-                            if cell["reason"] in ("auth", "network", "overloaded", "rate-limit", "bad-request"):
-                                error = "provider"
-                        except Stopped:
-                            error = "stopped"
-                        except Exception:
-                            error = "portal"
-                        publish("running")
-    except Exception:
-        error = "storage"
-    finally:
-        with w.lock:
-            pending = []
-            if w.cancel.is_set():
-                error = "stopped"
-            try:
-                publish("stopped" if error == "stopped" else "failed" if error else "finished")
-            except Exception:
-                w.records[key] = dict(w.records[key], state="failed", error=ERRORS["storage"],
-                                      seq=w.records[key]["seq"]+1, view=snapshot(s, rows, []))
-            w.active = None
 
 
 def identity(row):

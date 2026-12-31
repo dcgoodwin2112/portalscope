@@ -7,7 +7,30 @@ command remains an alias. PortalScope keeps the Python module, crawler and MCP
 client identifiers, saved file formats, default sample seed and output directory
 from earlier releases. Existing robots rules, profiles and saved runs still apply.
 
-The full statement of what each finding means, what each check passes on, every option of `check`, and what the tool will and will not do. The short version: [README](../README.md). Why each check is there: [checks.md](checks.md).
+Start with the [README](../README.md). See [checks.md](checks.md)
+for the reasoning behind individual checks.
+
+## Changes to supported commands
+
+This checkout removes 16 operations available in [0.13.0](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md).
+The change affects both command names, `portalscope` and `opendata-agent-check`.
+Check your scripts, saved plans and worker integrations before upgrading.
+
+| Removed entry points | What remains available |
+|---|---|
+| File commands `recover-format`, `recover-grants`, `agent-paths`, `aggregates` and `suggest` | Inspect existing task results with `observe` or `trace`. Run `check` for a new authorized scan. No automatic recovery or crawler drafts are provided. |
+| Workspace `discover`, `procurement` and `payments` | Inspect saved runs using `list` and `show`. These historical studies cannot be launched or repeated. |
+| Workspace `claims`, `guidance`, `grant-case` and `compare-three` | Use authorized private `review` for a manual reply and `compare` for two compatible runs. |
+| Workspace `impact`, `optimize` and `performance` | Inspect scan findings, assess requirements using `suitability` and compare agent results separately. |
+| Workspace `starter` | Check the installation offline using `example`. It returns a template without simulating a portal change. |
+
+These narrower tasks do not reproduce the removed workflows. Keep a backup
+and work on a copy. Use `list --kind report` and `saved-report` to read
+existing snapshots. Do not silently drop steps or substitute a different
+protocol. The `trials --aggregates` option and `observe --agent-paths`
+and `--after-paths` flags remain available for eligible inputs. The
+workspace `repeat` command no longer accepts a cell, worker count,
+timeout, reply limit or trial deadline override.
 
 ## Headless workspace
 
@@ -21,9 +44,12 @@ to stream progress. For a plain file, supply a fresh `--out` path.
 | Goal | Workspace commands |
 |---|---|
 | Inspect grants, runs, reports and job progress | `capabilities`, `list`, `show`, `watch`, `stop` |
-| Set up and launch | `scan`, `questions`, `trials`, `discover`, `repeat`, `plan`, `run`, `export` |
+| Set up and launch | `scan`, `questions`, `trials`, `find-source`, `repeat`, `plan`, `run`, `export` |
 | Create a revision | `build`, `import`, `grade` |
-| Investigate | `compare`, `compare-three`, `claims`, `guidance`, `review`, `grant-case` |
+| Investigate | `compare`, `review` |
+| Check requirements | `suitability`, `profiles`, `save-profile`, `delete-profile` |
+| Manage named tests | `save-evaluation`, `evaluations`, `evaluate`, `rebaseline`, `retire-evaluation` |
+| Plan and interpret a change | `plan-comparison`, `planned-decision`, `variation`, `intervention`, `decision`, `regression` |
 | Manage the store | `configure`, `edit`, `remove`, `report`, `saved-report`, `delete-report` |
 | Keep jobs running for attached clients | `worker` |
 
@@ -134,31 +160,15 @@ sequential and do not establish an atomic snapshot.
    and table snapshots. Order changes are flagged separately. Unmatched observations remain
    inspectable. Neither one pair nor this control estimates publisher impact.
 
-### Repeated title comparisons
+### Source order
 
 The default shuffle remains `source-choice/1`. A positive `--rotation`
 selects `source-choice/2` and makes that one-based card the first in a
 cyclic order. The model request specifies temperature zero and seed 41.
 Servers may ignore these settings. Both versions use the same grading
-and request limits. A rotated group uses each starting position once
-in each of four blocks per pool. This balances positions, not all orders.
-
-Use [the operator guide](../src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
-to prepare a private `portalscope/impact/1` file. The `impact` command
-and Publisher decision page read saved evidence offline. A group pairs
-A1 with B1 and restored A2 with B2 at the same positions, alongside
-a disjoint unchanged pool. Only declared title substitutions are allowed
-in recorded fields. Missing or mismatched evidence blocks a decision.
-Inspect `data.assessment.groups` for issues, counts by block, positions
-gained or lost and recorded request and token usage. Partial usage can
-be incomplete. The reported threshold is exclusive. See the
-[decision rule and local results](../phases/repeated-source.md).
-
-A manifest describes operator-selected cohorts. It cannot establish
-complete enrolment, model identity beyond the saved configuration or
-causal attribution. The local experiment has a separate schedule audit.
-Saved reports omit the literal edit, private IDs and URLs. Keep the
-manifest private and document any publishable wording separately.
+and request limits. Use the same protocol for each matched comparison.
+See the [historical title experiment](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#repeated-title-comparisons)
+for the separate rotation schedule and its limitations.
 
 The [catalogue qualification tools](catalogue-access.md) separately
 test text, functions and assisted access on fixed synthetic inputs.
@@ -178,8 +188,7 @@ matrix offline with `python -m tools.procurement_discovery_results`.
 The model gets a portal URL, a question and a read tool. The researcher
 registers the synthetic fixtures and verifies the answer keys separately.
 The projected catalogue, optional operation links and verified calculations
-are provided by PortalScope. This checkout experiment leaves the installed
-grant Discovery workflow unchanged.
+are provided by PortalScope. This is a separate checkout experiment.
 
 The [native publication study](../phases/procurement-native.md) adds
 a fourth condition and records both initial and final grades. Preview
@@ -209,11 +218,7 @@ submissions can receive a second request. It has no tools.
 
 The [catalogue experiment](../phases/catalogue-payments.md) crosses
 verified dataset summaries with a repeated format instruction.
-`portalscope workspace payments` reads bundled measurements. Optional
-filters include `--model gemma|oss`, `--site dkan|ckan`,
-`--ledger birch|willow|alder|linden` and `--matched` for cases graded
-in all four conditions. The command supports attachment, JSON output
-and `--out`. It never starts a model. From the checkout, preview with
+From the checkout, preview with
 `python -m tools.run_catalogue_payments`, add `--run-local-models` to
 run or resume and export with `python -m tools.catalogue_payment_results`.
 Ordinary grouped agent results expose `run.grouped` through `show`,
@@ -263,449 +268,6 @@ origins, certificates, imports and model IDs at owner launch. Clients use
 assessment records its source and time and never changes human reviews.
 An exported setup is inert. A preview digest detects changes and records
 the operator's choice when passed back. It does not authenticate a person.
-
-## Live payment discovery
-
-Use **Discovery → Payments & inspections** or the equivalent workspace operation
-`procurement`. This study requires the two small local model registrations
-or a selected subset and the corresponding local synthetic inventory.
-It does not seed the sites. In the prepared checkout, start the owner
-in one terminal and run the preview in another from the same checkout.
-
-```sh
-sh tools/serve_discovery.sh --workspace "$HOME/.portalscope/payments" --attach-cli
-```
-
-```sh
-payment_workspace() {
-  PYTHONPATH=src .venv/bin/python -m opendata_agent_check workspace \
-    --workspace "$HOME/.portalscope/payments" --attach "$@"
-}
-payment_workspace procurement --model gemma --model oss --site dkan --site ckan \
-  --rounds 4 --workers 4 --dry-run
-```
-
-Review the two local recipients and targets. With approval, replace
-`--dry-run` with `--consent DIGEST --detach` using the returned approval
-digest. Inspect `watch ID --jsonl`, `payments --id ID --matched` or
-`report ID --save --format html --out report.html` with the same function.
-Use `stop ID` to end a job and `repeat ID --dry-run` for a fresh comparison.
-The standalone CLI accepts the same study with explicit grants on each
-launch. A saved run can be read without the grants.
-
-Repeat `--model gemma|oss` and `--site dkan|ckan` to select participants.
-Choose ledgers within one inventory. The default group is
-`--ledger birch|willow|alder|linden`. The second group accepts
-`--ledger ash|elm|oak|spruce`. Repeat the option for each ledger.
-Choose `--catalogue links|titles|concise|summaries` (all by default).
-Omitting `--timing` selects both `original` and `late`. Use `continue`
-or `recover` by itself or pair either one with `late`. Use `combined`
-alone or with `continue`. Rounds and workers each
-default to one and accept 1–4. One model runs at a time. A trial allows
-360 seconds, 120 seconds per request, a 100,000-token reservation budget,
-4,096 tokens per response, 12 turns and 8 tool calls. The last request can
-exceed its reservation. PortalScope records the reported usage. It verifies
-the 20 resources before sending any questions. It calculates from verified
-rows. The late note accompanies the first grouped calculation, including
-a calculation on a different ledger. A format retry cannot use tools.
-
-`payments --id ID` uses the saved study filters described above. Matched
-cases require first and final grades for every selected condition on the
-same model, site, ledger and round. Baseline comparisons pair individual
-graded trials with the same condition and case. A correct JSON reply can
-lack supporting evidence. Check `supported`, `unsupported`, `exposed`
-and `failures` alongside the scores. `deliveryPairs` compares original
-with late within the chosen cohort when PortalScope sent the intended
-calculation in both graded trials. It also holds catalogue detail fixed.
-A written request counts as sent even if the model later times out. Unsupported counts valid final
-objects without the intended grouped result or source rows. No model text
-or submitted numbers are saved. The [experiment log](../phases/live-procurement.md)
-describes the controls and limitations.
-
-### Reading the operation path
-
-The [concise study](../phases/concise-payments.md) adds a catalogue-only
-description of the event and the unit of each row to the same 20 titles.
-PortalScope supplies this text from a fixed mapping. Dataset pages, menus
-and calculations stay unchanged. Four catalogues crossed with two
-timings give eight trials per model, site, ledger and round. A plan that
-omits the catalogue group includes the new option. Explicitly choose
-`links`, `titles` and `summaries` to reproduce the earlier matrix.
-
-Use **Operation selection** to see all selected timings combined, then
-inspect each condition. In `payments --id ID`, read `catalogues` for the
-combined counts, `conditions` for individual treatments, and `trials` for
-each ordered path. The same model, site, ledger and matched filters apply.
-Each group has an `operations` summary. The fields count trials once.
-
-- `offered` requires the exact half-year link for the requested ledger
-  in a dataset page sent to the provider. `selected` requires the model
-  to ask for that link in a later reply. Compute selection rate as
-  selected divided by offered. Zero offers leaves that rate undefined.
-- `dispatched` counts calls the reader started, even if verification
-  failed. A prior call or a limit may block dispatch. The trial's
-  `steps` show tool calls the solver processed, including refusals.
-  `firstChoice` counts the first dispatched calculation by category.
-- `delivered` on the parent group counts target results sent.
-  `operations.evidence` also includes sent rows for a qualifying dataset.
-  Divide it by starts for the evidence rate. `gaps` splits undelivered
-  trials into missed datasets, missing links, skipped links, blocked
-  dispatch and unsent results. Missing categories have count zero.
-
-### Testing neutral continuation
-
-Select **Unfamiliar ledgers** and **Test neutral continuation** in
-Discovery. Keep both conditions checked for the paired comparison.
-The equivalent preview on the prepared workspace is
-
-```sh
-payment_workspace procurement --model gemma --model oss --site dkan --site ckan \
-  --ledger ash --ledger elm --ledger oak --ledger spruce \
-  --timing late --timing continue --rounds 4 --workers 4 --dry-run
-```
-
-The second inventory exchanges eight raw and payment datasets while
-retaining twelve distractors. Both conditions receive identical initial
-instructions and the late note. An agent that submits an answer after
-seeing the catalogue or a dataset, before any accepted request for rows or
-a calculation, qualifies for one additional message with tools enabled.
-Refused calls do not disqualify a stop. The message gives no clue about the grade or next step. The usual
-request, turn, tool, time and token limits still apply. A provider
-failure cannot trigger the message. The separate tool-free format
-retry still requires a grouped result.
-
-In `payments --id ID`, a trial’s `stop` holds its early grade, turn,
-measured tokens so far, and whether a continuation was attempted and
-sent. It is null without such an answer. `first` is the grade before
-any format retry, after any continuation. `final` includes the retry.
-`continuation.neutral.stages` splits follow-ups by the furthest
-page reached. Use `after.evidence` and `newlyCorrect` to count outcomes
-after a sent message. `blockedCorrect` counts initially correct answers
-before an attempted but unsent message. `additionalTokens` includes subsequent tool use and
-format recovery. The comparison uses independent conversations.
-`continuation.pairs` requires both records for the model, portal, ledger,
-round and catalogue. The default includes errors. `selection` counts
-gains and losses only across `bothOffered` pairs. `--matched` first limits
-the study to complete graded cases across all selected conditions.
-See the [trial log](../phases/continuation-payments.md) for limitations.
-
-### Tool-name recovery
-
-For the same sites, models, ledgers and rounds, replace the timing options
-in the neutral comparison with `--timing late --timing recover`. Preview
-again before authorizing. In Discovery, choose **Test tool-name recovery**.
-Each pair uses the same late JSON note in separate conversations. Both
-allow the existing tool-free format correction. Neither prompts the agent
-after an early answer.
-
-A single invalid nonempty tool name can trigger one reminder. The reply
-must pass identity, structure, finish, identifier, argument decoding and
-credential checks. An empty name, multiple calls, a valid but unknown
-tool name or a tool-free retry cannot trigger it. PortalScope discards
-the entire rejected reply. It sends a fixed message with the original
-history and definitions, using the same budgets. A new call must still
-pass the reader's schema and link checks. Ordinary tool use can continue.
-
-Use **All starts**. Under **Show**, choose **Reminder attempted** to
-inspect rejected requests across conditions. The `recovery` summary in
-`payments --id ID` and `show ID --compact` includes these measurements.
-
-- `control` and `treatment` count all starts in each arm. `invalid` counts
-  trials with a name failure before a reminder or format retry, including
-  ineligible name errors. `terminalNames` counts trials ending on a name
-  failure. A repeated error can count in both.
-- `beforeCorrect` counts correct JSON in the treatment without a reminder.
-  `after` covers trials with a written reminder, including failures.
-  `supported` requires correct JSON and delivered evidence. `newSelection`
-  and `newEvidence` exclude steps already reached on the rejected request.
-  `viaFormat` counts successes that used the separate format retry.
-- `pairs` matches model, site, ledger, round and catalogue. Gains and
-  losses compare independent starts. `--matched` removes cases with any
-  incomplete trial and can hide the failures this experiment measures.
-- A treatment trial's `recovery` is null or records the original rejection,
-  request number, reminder reservation and delivery, measured and estimated
-  cost through rejection and the format retry estimate. `extraRequests`,
-  `extraTokens` and `extraEstimated` cover the rest of those conversations,
-  including format retries. `first` is the answer before format correction.
-  The [study notes](../phases/payment-tool-recovery.md) explain the limits.
-
-### Combining the two follow-ups
-
-Use **Add recovery to neutral continuation** or preview a paired run
-with the same registered local models and targets.
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach procurement \
-  --model gemma --model oss --site dkan --site ckan \
-  --ledger ash --ledger elm --ledger oak --ledger spruce \
-  --timing continue --timing combined --rounds 4 --workers 4 --dry-run
-```
-
-The preview covers 512 starts, 256 in each condition. Follow the same
-consent procedure as for other live payments. Both conditions send the
-same late JSON note and can continue once after an early answer. Only
-`combined` can request a fresh call after a rejected name. Either
-follow-up may come first. Each consumes the existing request, token
-and time allowances. A separate format correction remains tool-free.
-
-Use `payments --id ID` or `show ID --compact`. The `recovery` comparison
-now pairs continuation alone with the combined policy at fixed model,
-portal, ledger, round and catalogue. In `recovery.sequence`, `control`
-and `treatment` each describe their own recorded starts.
-
-- `early` counts qualifying early replies, `continued` counts written
-  continuations, `blocked` counts unsent attempts and `blockedCorrect`
-  identifies any correct answers before those blocked attempts.
-  `gained` and `lost` compare early and final JSON correctness only
-  after written continuations. `reached` counts subsequent evidence.
-- `order` partitions trials by messages actually sent. The keys are
-  `none`, `stop`, `recovery`, `stop-recovery` and `recovery-stop`.
-  Missing keys count as zero. A trial with both messages can appear
-  in both outcome summaries. Use **Both messages sent** and **Lost a
-  correct early answer** under **Show** to inspect the paths.
-- `total` counts each request after the first follow-up once. `costs`
-  assigns it to the latest message, with a separate bucket for subsequent
-  tool-free format retries. `recovery.extraTokens` and related fields
-  already overlap these totals. Do not sum them. Trial `charges` records
-  each reservation, delivery and measured or estimated charge. An
-  unwritten last request costs zero.
-- `--matched` excludes incomplete cases. Use all starts to include
-  terminal rejections. Interpret independent arm differences alongside
-  the number of within-conversation conversions. See the
-  [combined study](../phases/combined-payments.md).
-
-### Diagnosing reply failures
-
-Use **All starts** in Discovery and choose **Malformed replies** or
-**Refused calls** under **Show** to inspect every condition within the
-current model, portal and ledger filters. Choose a condition again to
-return to that condition. The matched filter removes incomplete cases.
-A missing measurement on an older run is different from a zero count.
-
-`payments --id ID` returns `diagnostics` for the active sample, each
-catalogue and each condition. The compact run summary covers all starts.
-The `failures` breakdown covers terminal malformed replies. It distinguishes
-unreadable or ambiguous envelopes, malformed message structure, provider
-validation, unsupported finish reasons, tool finishes with no calls
-(with or without nonblank text), and calls during tool-free retries.
-The `phases` counts use the last intervention actually sent, with format
-retry taking precedence over continuation or tool-name recovery. Identity mismatches remain
-a separate model error. These codes describe the observed response.
-They do not establish whether the model or serving software caused it.
-
-A refused call is a recoverable event. `refusedCalls` counts events,
-`refusedTrials` counts affected starts and `correctAfterRefusal` counts
-those that ended with correct JSON. Trial `refusals` align in order
-with refused steps. Codes distinguish unknown tools, unusable argument
-objects, schema errors and unavailable links. A trial can contain a
-refusal and later end with a malformed reply. The terminal `fault` is
-null unless the final reason is malformed. `diagnosticLabels` provides
-the display text. No reply, tool parameters or provider error text are
-stored. See the [diagnostic study](../phases/payment-diagnostics.md).
-
-Live payment and inspection studies use `payment-discovery/9`. This adds
-the coordinated title and summary profile. Version 8 added
-inspection years and documentation delivery records. Version 7 added verified
-publisher profiles and preserved unresolved trial assignments
-for partial runs. Version 6 added the combined
-policy and per-request accounting to continuation and combined trials.
-Version 5 introduced optional tool-name recovery. The initial version 4
-study grouped provider validation failures together. Version 4.1
-distinguishes invalid content type or size, excessive call counts, invalid
-call identifiers, empty or invalid tool names, and invalid argument
-values. The generic label covers remaining validation failures.
-The report appendix lists each affected trial once. Version 3 retains
-early-stop measurements without these diagnostics. Version 2 retains
-operation measurements and version 1 retains answer and delivery
-measurements. Versions 1 and 2 have no early-stop measurements.
-
-### Independent discovery and native metadata
-
-For live payment studies, use the **First pass** panel or the `readiness`
-object in `payments --id ID` and `show ID --compact`. It includes every
-recorded start, with unresolved batch assignments counted as unknown in
-versions 7 through 9. Condition rows use settled trials. Select **Matched only** to
-exclude any case missing a grade in a selected condition. This can hide
-failures. Compare the all-start results first.
-
-- `evidence` counts target rows or half-year counts sent before any neutral
-  continuation, tool-name reminder or format retry. A selected link alone
-  is insufficient. The first pass retains the configured tools and any
-  late note. This measures discovery within PortalScope's reader.
-- `facts`, `wrong` and `unknown` distinguish verified counts, contradictions
-  and missing or ungradable answers. `compliant` checks the JSON contract
-  independently. `supportedFacts` requires evidence. `supported` requires
-  evidence, correct counts and valid JSON on the first pass.
-- `final` counts supported successes at the end. `assisted` counts those
-  reached with help. `routes` partitions final successes into direct,
-  format only, continuation, reminder or both messages. The last three
-  may also include format correction. `observations` follows trial order.
-  The original `first` field still means before a tool-free format retry.
-
-**Compare publisher changes.** Choose **Unfamiliar ledgers → Study
-condition** in Payments & inspections. Select the baseline or a single registered
-profile. The workspace only reads. Each study checks all 20 public
-datasets and their contents, uses the verified native titles and
-descriptions in the catalogue and verifies dataset metadata again on
-access. A mismatch stops the study. The question, link order, calculation
-menu and follow-ups stay fixed.
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach procurement \
-  --model gemma --model oss --site dkan --site ckan \
-  --ledger ash --ledger elm --ledger oak --ledger spruce \
-  --catalogue published --timing combined --rounds 4 --workers 4 --dry-run
-```
-
-Check the preview, then use the authorized consent procedure above.
-The alternatives to `published` are `specific` (titles), `coverage`
-(description of scope and unit), `reference` (documentation of the
-PortalScope calculation in the description), `bundle` (all three),
-`optimized` (specific titles plus short summaries, without a calculation note)
-and `named` (insert the ledger name into four repeated descriptions).
-These are experiments. The profile names make no claim about performance.
-Only the eight synthetic records in this inventory vary. These are
-separate runs. Use `compare BEFORE AFTER --compact` or
-`report AFTER --baseline BEFORE --save` to match the model, portal,
-ledger and round across profiles. `delta.readiness` includes errors
-and breaks down gains and losses by model and portal. The older graded
-delta excludes incomplete trials and checks correct JSON alone.
-
-### Publisher optimization
-
-Open **Publisher fixes** on a completed check or run
-`portalscope workspace --workspace "$WORKSPACE" optimize RUN_ID`.
-For DKAN and CKAN checks, inspect the failed checks and their affected
-items. Access comes before catalogue and field edits. Refused and
-untested items are excluded from failure counts. Scans cannot measure
-model performance. Repeat with `scan URL --baseline RUN_ID --reuse`
-and compare the same sample after editing.
-
-New scans also review missing titles and repeated titles or descriptions
-in readable records. The `catalogue.description` pass/fail status still
-measures presence. Review flags compare case-folded adapter text
-(bounded to 200 characters for titles and 2,000 for descriptions).
-Truncation and shared boilerplate can create matches. Confirm in the
-source. Flags include all members of a repeated group. The returned
-item numbers are one-based positions in that check. Confirm the edited
-datasets are in the sample before using a repeat check to assess the edit.
-Earlier scans
-without `publisher_sample` have no such observations. Reports include
-controlled suggestions and counts. Dataset text stays out of the report.
-
-For the registered local samples, run `published` or `inspections`
-with the combined policy. Open the resulting study to review files
-ranked by missed evidence, then by unsupported answers after evidence.
-Proposals show the complete publication, even when testing fewer files.
-Review both the ledger and its payment view on both sites. A description
-maps to DKAN `description` or CKAN `notes`. These are predefined edits
-to known synthetic records. A finished baseline can propose a change even
-when it has no misses. A proposal is a hypothesis.
-
-| Baseline | Candidate | Fields changed |
-|---|---|---|
-| `published` | `specific` | Eight titles |
-| `published` | `named` | Four ledger descriptions, titles and payment views unchanged |
-| `published` | `optimized` | Eight titles and eight descriptions |
-| `specific` | `optimized` | Eight descriptions with titles held fixed |
-| `inspections` | `descriptive` | Three inspection titles |
-
-Choose **Set up matched retest** or export the selected step. Use the
-same configured workspace with its portal and model grants. For example,
-on an attached local workspace with a finished `published` baseline, use
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach optimize "$BEFORE"
-portalscope workspace --workspace "$WORKSPACE" --attach optimize "$BEFORE" \
-  --candidate specific --out candidate.json
-portalscope workspace --workspace "$WORKSPACE" --attach plan candidate.json
-```
-
-Check the plan, recipients and bounds. Export and preview never change
-the portal or call a model. Only an authorized local operator should
-hold the chosen profile on both disposable sites using the fixture
-maintenance procedure below. Restore any preceding profile first.
-After authorization, run the study with the reviewed digest.
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach run candidate.json \
-  --approve "$DIGEST" --consent "$DIGEST"
-portalscope workspace --workspace "$WORKSPACE" --attach compare "$BEFORE" "$AFTER" --compact
-portalscope workspace --workspace "$WORKSPACE" --attach report "$AFTER" --baseline "$BEFORE" --save
-```
-
-Restore after completion. `show` includes `run.publisher` and `compare`
-adds `delta.publisher` for supported studies. A matched verdict requires
-a registered contrast, completed current-protocol runs, identical ordered
-model, site and file selections, rounds, workers and timing, and every
-planned start. A descriptive overlap can still appear on other comparisons.
-Higher and lower indicate the direction of observed count changes in
-independent evidence, supported first answers and supported final answers.
-Mixed means both directions occurred. Inspect individual model and site
-counts for regressions. These labels carry no statistical confidence claim.
-
-### Inspection titles and documentation placement
-
-Under **Discovery → Payments & inspections**, choose one inventory and
-study condition per run. Both use the combined policy. In the CLI, keep
-the model, site, timing, worker and round flags from the previous example.
-
-**Facility inspections · title test** uses three public synthetic files
-within the 19-entry sample catalogue. For example, preview the original
-titles with the following command.
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach procurement \
-  --model gemma --model oss --site dkan --site ckan \
-  --ledger 2023 --ledger 2024 --ledger 2025 \
-  --catalogue inspections --timing combined --rounds 4 --workers 4 --dry-run
-```
-
-Repeat with `descriptive` while that title profile is published.
-The originals already name the subject. The longer titles identify the
-visit, date and result categories. The agent counts exact Fail visits
-in January–June and July–December of each file year by inspection date.
-The reader verifies every page against the seeded files, offers compact
-date and result rows and three calculations for each inspection file.
-The other 16 entries offer metadata only. These are calendar halves,
-independent of the fiscal-year label in the native metadata.
-
-**Payments · documentation placement** uses `ash`, `elm`, `oak` and
-`spruce` as in the previous payment example. Hold the native `reference`
-profile throughout. Supply one of the following values to `--catalogue`.
-PortalScope controls where the verified note appears in the reader.
-
-| Value | What reaches the agent |
-|---|---|
-| `silent` | Original text with the calculation note removed |
-| `listing` | Calculation note in the catalogue only |
-| `detail` | Calculation note in the opened dataset description only |
-| `beside` | Same note beside the calculations in the opened dataset |
-| `length` | Neutral catalogue text matched by character count |
-| `twice` | Calculation note in both catalogue and dataset description |
-
-The dataset and menu share one response. Moving the note changes its
-position and context, without an extra call. No new portal API is installed.
-The neutral text can tokenize differently. In `payments --id ID`, `placement`
-counts trials sent each note before assistance, including openings of
-other study ledgers. Counts can overlap. They establish delivery only.
-Use `readiness` over all starts for the outcome and compare within each
-inventory and study family. Version 8 saves the delivery location on
-sent steps. Previous studies remain readable.
-
-**Local fixture maintenance.** Only an authorized operator of the two
-disposable development sites should change publication. From the checkout
-with its virtual environment active, use `python -m tools.publisher_profiles
-specific` for a read-only check. Add `--action hold` to publish the
-registered change to both sites while a separate terminal or browser runs
-a study. Wait for completion, then press Return and verify the restoration
-message. The tool checks the local Docker projects, exact identities,
-ownership, current metadata, same-resource pins and rows. It refuses
-unexpected starting values. If the host exits during a test, first verify
-that no study or publisher is active, then use the same profile with
-`--action restore`. Investigate any unexpected state before continuing.
-Restoration resets the dataset text. Native revision history and update
-times can persist. Never point this helper at production sites.
 
 ## Live workspace
 
@@ -781,91 +343,15 @@ use the same Python comparison rules as the CLI, with an extra requirement
 for a matching, unmasked target before showing a paired verdict.
 Identical coverage can still leave both checks incomplete.
 
-### Multi-model discovery
+### Inspect a saved study offline
 
-**Discovery** runs the [independent API study](#independent-api-discovery)
-on the six registered synthetic tables. **Agent tests** remains the path
-for generated and custom questions on other sites. For local model runs,
-enable the OpenAI-compatible server on loopback port 1234 and make the
-selected models available under their exact IDs. PortalScope uses the
-operator's model list. It does not install, load or unload models itself.
-
-The checkout launcher `sh tools/serve_discovery.sh` registers the original
-five identifiers, both local fixtures and the private development CA
-when present. It also registers the earlier study when the directory
-exists. Pass `--workspace ~/.portalscope/discovery` if another server
-already owns the default directory. To choose your own models and grant
-only specified capabilities, use the installed CLI. For example, from
-the checkout root with both benchmark portals configured, run
-
-```sh
-portalscope serve --local https://oac-dkan.ddev.site=127.0.0.1 \
-  --local https://localhost:8443=127.0.0.1 \
-  --ca-file private/observatory/live-sites/local-ca.pem \
-  --agent-model google/gemma-4-e2b --agent-model openai/gpt-oss-20b
-```
-
-1. Open **Discovery → New comparison**. Select one to five models, DKAN
-   or CKAN or both, one to six grant scenarios and at least one access
-   method. The preview counts one trial per combination. To reproduce
-   the main 180-trial schedule, select all five models, both portals, all
-   six scenarios and Native, Guided and Optimized. Use four workers and
-   a 120-second call limit with 4,096 tokens per reply. Next link is a separate guided follow-up.
-2. Choose one to four concurrent trials and a model call limit of 60,
-   120 or 240 seconds. Set **Response token limit** to a whole number
-   between 256 and 16,384. Each model request, including a revision, uses
-   that maximum. New setups and historical runs without a recorded value
-   use 4,096. A larger limit reserves more of the trial budget before each
-   request. It does not extend the deadline or the model context window.
-   A trial has six minutes including portal admission,
-   eight tool calls, twelve turns, 100,000 budgeted tokens and at most one
-   answer revision. Models run in separate batches. Confirm the data
-   transfer for each launch. A portal grant must match the registered
-   origin and point to 127.0.0.1. The source rows, table and field note
-   must pass verification. The browser cannot supply an arbitrary endpoint.
-3. Watch live turns, refusals and evidence as results arrive. **Stop run**
-   stops scheduling new trials and lets outstanding requests settle. A
-   provider outage or fixture failure can also leave a partial comparison.
-   Settled trials stay available. A timeout counts as a recorded result.
-4. Switch the matrix metric to inspect discovery, delivery, answer checks,
-   mean duration, token totals including estimates, or request counts.
-   **Length stops** counts provider replies cut short for length. This
-   signal alone cannot distinguish the configured reply limit from a
-   context-window limit. **Timeouts** counts call and trial deadlines.
-   The inspector shows the requested maximum per reply separately from
-   usage summed across requests. The grader still evaluates up to 12,000
-   redacted characters of a final submission.
-   Filter by platform or case. Select a cell, filter outcomes and select
-   a trial to inspect its delivered pages, summary, reference values and
-   failure reason. Only agent-initiated GETs count toward portal requests.
-   Setup checks are excluded. Each ratio uses the recorded trials in view.
-5. Use **Repeat setup** or **Repeat this trial** to create a fresh run.
-   Both actions copy the limits. A finished source is preselected as the
-   baseline. For a controlled comparison, change only the response limit
-   and verify the baseline settings under **Compare against**. The report
-   lists both allowances and deadlines. Matches use model,
-   platform, case and method. For a Next link-only run against a baseline
-   with Guided and no Next link, the comparison explicitly pairs those
-   two conditions. The report covers the complete recorded selection
-   regardless of screen filters. Preview, save, download HTML or Markdown,
-   or print the HTML. Unknown model identifiers become numbered labels
-   in reports. Saved local discovery runs contain delivery steps and
-   checks, with no answer text or proposed URLs.
-
-#### Explore a saved study offline
-
-```sh
-portalscope serve --import-discovery private/observatory/native-grants-v1
-```
-
-Open **Discovery** and switch **Experiment** to inspect each group. The
-main 180 trials, the 60 next-page trials and the 12 serial Qwen trials
-are separate read-only comparisons. Each included model directory must
-have its complete numbered schedule. Loading checks identities, coverage,
-scores and file types. The workspace displays a restricted projection.
-The original private files stay in place. There is no need for a running
-model or portal to inspect them. The operator must trust the source
-directory. Validation does not authenticate who produced the records.
+Register only a trusted synthetic grant directory with
+`--import-discovery DIR`. Loading checks identities, coverage, scores
+and file types. Keep the original private files in place. Validation
+does not authenticate the records. In the CLI, inspect stored studies
+with `workspace list --kind discovery --compact` or
+`workspace list --kind procurement --compact`, then `workspace show ID`.
+Use the same workspace and any required import registration each time.
 
 ### Live agent tests
 
@@ -1106,11 +592,11 @@ and previously exported reports remain under your control.
 
 #### Claim-level evidence
 
-Open **Evidence**, select a finished test and a manual attempt, then choose
-**Review reply**. You can also use **Inspect claims** in Journey. The call
-history shows the responses that reached later model turns. A count of
-complete rows does not identify the rows or prove that several pages
-were disjoint.
+For an authorized private review of a manual reply, run
+`workspace review RUN TRIAL --private`. Trial numbers start at one.
+Use `--out` with a fresh private file to keep replies off stdout.
+Inspect the recorded calls separately. A count of complete rows cannot
+identify those rows or establish that several pages were disjoint.
 
 On a registered local FY 2025 grant fixture, choose a local model and
 select a manual question about counting awards by distinct dollar amount.
@@ -1143,7 +629,7 @@ review with the requirement marked unmet. A budget interruption can leave
 no final reply. Manual attempts never change automatic accuracy. A human
 decision is separate from the evidence assessment.
 
-**Conclusion check.** In Journey or Evidence, open **Review reply**.
+**Conclusion check.** Compare the cited field with the verified source.
 For the registered FY 2025 table, counting distinct award IDs gives 202.
 Counting distinct amounts gives 200 because each of two repeated amounts
 merges a pair of awards. Counting rows or non-null amounts can give 202
@@ -1158,9 +644,8 @@ beside the projection need not have reached the agent.
 
 New evidence-enabled runs keep the first verdict and any resubmission
 verdict in owner-only `conclusions.json`. These labels and flags contain
-no draft text. **At run time** shows the recorded checks when available.
-Older runs only show the current recheck. The history stays out of shared
-reports and leaves the human review queue unchanged.
+no draft text. They stay out of shared reports and leave human review
+decisions unchanged.
 
 #### Structured recommendations
 
@@ -1186,8 +671,7 @@ operation: count_distinct, field: award_id, predicted: 202
 ```
 
 This line is recoverable when preceded by an explanation. The requested
-format is still one line of JSON. **Review reply** labels the format and
-checks the count independently of how it was written. A correct prediction
+format is still one line of JSON. Format and factual agreement are checked separately. A correct prediction
 in a recovered format does not earn credit for missing citations.
 Extra keys, duplicate keys, multiple plans and masked calculation values
 are invalid. Earlier `grant-structured/1` and `grant-execute/1` runs keep
@@ -1214,8 +698,7 @@ the calculated number. Otherwise the model can still obtain evidence and
 resubmit without seeing the result. A later lookup cannot retroactively
 qualify the first answer. Neither policy sends back draft text or grading keys.
 
-Open **Review reply** to compare **Predicted**, **Executed** and **Awards**.
-**At run time** records whether the next model request carried the result.
+Check the prediction, executed count, verified awards and delivery separately.
 The private verdict file also keeps the bounded calculation fields and
 computed counts. The recheck uses a pinned reconstruction of the verified
 fixture. The workspace withholds structured history if it fails validation
@@ -1245,8 +728,7 @@ with an optional correction for inconsistent fields as described below.
 This exercise tests correction given evidence. Use a structured run to test
 independent lookup and revision of the model's own proposal.
 
-Open **Evidence → Review reply** to see the fixed draft beside the model's
-correction. Check the field, prediction and explanation separately.
+Check the field, prediction and explanation separately.
 Reports record delivery counts. Private replies, draft details and
 individual verdicts stay in the workspace. No human grades are assigned.
 The first study used `grant-fix-field/1` and `grant-fix-total/1`, with
@@ -1321,8 +803,7 @@ trigger this reminder. Separate modes use `-split` without feedback and
 - Portal lookups retain the existing one-review limit. The targeted message
   joins that review when applicable. The choice to share an executed count
   and the verified lookup requirement are unchanged.
-- **Evidence → Review reply** shows the field comparison when a targeted
-  review occurred. Agreement alone does not establish accuracy. Check the
+- Agreement alone does not establish accuracy. Check the
   executed count, prediction, source evidence and explanation. Only the
   final redacted reply and bounded review details are kept for inspection.
 
@@ -1336,7 +817,7 @@ must replace every placeholder. The skeleton supplies no values.
 {"evidence":{"award_count":null,"distinct_amounts":null,"amount_usd":null,"award_ids":[null,null]},"calculation":{"operation":null,"field":null,"predicted":null}}
 ```
 
-**Evidence → Review reply** separates format from factual checks.
+Assess format and facts separately.
 
 - **Requested JSON format** means one final line with all seven typed
   fields and an allowed operation and field. A wrong prediction or an
@@ -1478,21 +959,10 @@ testing. PortalScope never writes it. The two options that supply the
 enhanced note stop before model contact if the original is still present.
 The API option can run with either note. Use the original for a control.
 
-**Guidance** lists tracked runs and offers compatible finished baselines.
-Choose Direct or Guided to narrow the display. Each measure counts started
-manual attempts once. A model request to a metadata route can fail or
-return the wrong table. Discovery requires the complete enhanced note
-in a recognized JSON response and a later model request carrying that
-result. A CKAN search can include it incidentally. A setup read never
-counts. A lookup on the same turn as the fetch cannot use its response.
-Verified evidence requires the complete result to reach the model.
-
-Select a bar to inspect individual attempts. **Check answers privately**
-rechecks saved replies against the verified fixture without contacting a
-model or portal. Missing and masked replies are unavailable. A recognized
-explanation is a wording check and can disagree with a reader. Manual
-grades stay unchanged. Reports include aggregate delivery counts and
-omit private answers and diagnostic verdicts.
+A model request to a metadata route can fail or return the wrong table.
+Check that the enhanced note reached a later model request. A CKAN search
+can include it incidentally. A setup read never counts. A lookup on the
+same turn as the fetch cannot use its response.
 
 #### Automatic notes and full gap verification
 
@@ -1507,10 +977,8 @@ A changed or missing note fails closed. The model still chooses whether
 to call a tool. This option does not send field text from arbitrary sites.
 
 Compare the same question set with **Observe native field discovery**.
-In **Guidance**, *Automatic note* includes original unit descriptions.
-*Enhanced note supplied* counts only the lookup instructions sent by
-PortalScope. *Found by agent* requires delivery through the agent's own
-fetch. These measures distinguish availability from actual delivery.
+Distinguish a note supplied by PortalScope from delivery through the
+agent’s own fetch. A note can appear in metadata without reaching the agent.
 
 To test the explanation as well, choose **Automatic note and full gap
 verification**. For the corresponding test without automatic delivery,
@@ -1532,67 +1000,23 @@ The existing single review opportunity can flag a missing group, wrong
 loss, inconsistent total or unclear explanation. It supplies no answer
 key. Execution feedback still follows the selected calculation setting.
 
-Use **Check answers privately** and select **Loss figures** to inspect
-the submitted numbers alone. **Full gap** also requires recognized
-wording about each group's contribution. The private evidence view shows the source calculation,
-a diagnostic and any change after feedback. A correct calculation can
-coexist with an unconvincing explanation. Wording checks are deliberately
-limited and can miss a valid paraphrase or accept faulty reasoning.
-Compare like requirements before interpreting **All checks**. Earlier
-runs without loss fields show *Unavailable* for that measure. Version 1
+Review the submitted numbers and the explanation separately. A correct
+calculation can coexist with an unconvincing explanation. Wording checks
+can miss a valid paraphrase or accept faulty reasoning. Version 1
 of the gap task retains the original wording and checker. Version 2
 requests two short sentences and distinguishes sums from individual
 operands. New runs use version 3, which also checks contradictory
 group counts and flags unsupported equations for review. Historical
 verdicts keep their original checker. Reruns use the current version.
 
-#### Reviewing the result
-
-For new structured grant answers, **Review reply** checks the total number
-of awards and the distinct amount count on separate lines. It distinguishes
-a missing citation from a contradiction or a claim with no delivered
-evidence. For example, “Distinct amounts would give only 200 awards” is a
-claim about the amount calculation. The explanation still needs to state
-the total number of awards. The checker recognizes wording such as
-“202 total records” and “count by award_id”. It checks for incorrect
-statements about key uniqueness and ignores recognized draft predictions
-when checking the supplied exercise. It never fills missing claims from
-the executed calculation. Review the wording before accepting a verdict.
-
-Evidence checks the saved source and call record
-offline. Without a source match it withholds claim verdicts. A matching
-source value may have been unavailable to the model. Inspect the delivery
-label for each claim and check for tool attributions that disagree with
-the recording. Returned rows, rows delivered after clipping and the reported
-table total are separate measurements. Page counts are checked only for a
-single measured response.
-
-The pattern matcher recognizes common phrasings of totals, distinct
-counts and repeated amounts, including currency grouping and pairs of
-award IDs. It can miss unusual wording or associate numbers incorrectly.
-Numbers under **Other numbers to check** are suggestions. A conditional
-example alone does not establish that a duplicate exists. Review uses the
-current matcher, so a replay may recognize more claims than the live check
-did. It never replays the model calls or changes the saved reply. You can also select a claim,
-enter a whole number and click **Check** to test a count, repeated amount,
-minimum or maximum. For example, $323,500 occurs once and $439,250 occurs
-twice. The award IDs identify source records, regardless of which pages
-reached the agent. Use **Hide reply** to clear the checks. They stay out
-of reports, automated grades and manual decisions.
-
-**Explore the missed maximum** opens a separate archived CKAN case. Select
-a page to inspect the ten delivered amounts. The row markers depend on
-the saved page order and the matched source. The recovery totals below
-come from separate grouped-count experiments.
+#### Reuse a configuration
 
 On a finished agent test, **Save configuration** creates a named shortcut
-under the agent test form. Keep the original run and question set. Reopening
-a configuration resets consent and trace selection. In a comparable run
-pair, choose **Check variation with a repeat baseline** to add a third run
-with the original settings. Each method counts only matching automatic
-attempts completed in all three runs. A flip is a change in correctness
-between baseline runs. A changed client tool menu can affect results even
-when the portal stays the same.
+under the agent test form. Keep the original run and question set.
+Reopening a configuration resets consent and trace selection. Use
+[named evaluations](../src/opendata_agent_check/workspace/guide.md#named-evaluations)
+for a fixed baseline and measured repeats. A changed client tool menu
+can affect results even when the portal stays the same.
 
 #### Generated calculations
 
@@ -1762,7 +1186,7 @@ Why each check is there, and how strong the evidence for it is: [checks.md](chec
 
 **From 0.10.0.** `tasks --trace` and the `trace` command are new: an opt-in record of what was said in each trial (`trace.jsonl`), and one HTML page of it ([tasks.md](tasks.md), "A trace"). Without `--trace` a task run's files are what they were. `compare`: a run that detected no platform and a run of the same origin and target page that did are taken as runs of one portal (before, every change between them was listed as not comparable), with the note "the first run detected no platform". Its `access.robots-api` is compared only where `robots.txt` is what stopped it; a target that was not written whole is no known page. And a line says where the two catalogues declare different DCAT-US versions, since `catalogue.dcat-us-fields` can pass under either. `tasks`: `--reply-tokens N` sets the most one reply may be (default 4,096, as before); the `mcp` condition is `unavailable (portal-under-path)` where the target URL has a path and every tool shown takes the portal's address; a model's reply is waited for up to the request's 60 seconds, which start after any wait a provider asked for. `questions` generates three templates: `column-holder` is no longer made, and a file that holds one is still read and graded; questions generated before, with the same seed, can differ. `check`: an MCP call not made for a target with a path says so. The `dkan_mcp_server` profile names release 1.0.0-alpha8. The results schema (0.5) is unchanged.
 
-**From 0.9.0.** `suggest` is new (see Suggest). `access.robots-api` gains `disallowed_to_this_client_at_portal` in its evidence: how many of the requests disallowed to this tool were at the portal's own origin. `suggest` drafts no `robots.txt` lines for a run made before it. Statuses and the results schema (0.5) are unchanged.
+**From 0.9.0.** `access.robots-api` gains `disallowed_to_this_client_at_portal` in its evidence: how many of the requests disallowed to this tool were at the portal's own origin. Statuses and the results schema (0.5) are unchanged.
 
 **From 0.8.0.** `check --test-disallowed-api` is new (see Options). In `report.md`, a distribution's row under "Items that did not pass" names the sampled dataset it is of; the terminal lists the checks by layer, as the report does. Item keys, statuses and the results schema (0.5) are unchanged, so `compare` of a run from before with one after reports none of this as a change; `access.robots-api` gains `made_despite_robots` in its evidence when the option was used.
 
@@ -1797,50 +1221,15 @@ Exit status: 0 when the run finished and the files were written, whatever the fi
 
 ## Aggregate inventory
 
-```text
-portalscope aggregates {dkan,ckan} [--ca-file FILE] [--json]
-```
-
-Phase 4b.1 measures native calculations on the local synthetic grant
-fixtures used in the [compact study](compact-operations.md).
-Start the corresponding fixture first. The two commands in the
-[0.13.0 walkthrough](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/README.md#check-native-aggregate-operations) use the local
-development certificates. Omit `--ca-file` if the system trusts the site.
+The [historical inventory](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#aggregate-inventory)
+measured native calculations on the local synthetic grant fixtures used
+in the [compact study](compact-operations.md). These table identities
+also apply to the [workspace trial tools](#dedicated-aggregate-operations).
 
 | Fixture | TLS origin pinned to 127.0.0.1 | FY 2025 table |
 |---|---|---|
 | DKAN | `https://oac-dkan.ddev.site` | `4da477e4-3498-5c0a-bc7c-1de6b62b3521` |
 | CKAN | `https://localhost:8443` | `81c04378-5c73-44b9-ab24-c78559b3e8e4` |
-
-Each run uses Fetcher with GET, certificate validation, robots rules and
-refusal handling. No redirects, DNS lookup, user-supplied query or site
-changes. The loopback request interval is zero, subject to crawl delay.
-The ceiling is 12 requests including robots and 1 MiB per response.
-
-### Reading the evidence
-
-1. **Advertised.** DKAN's query schema can identify an expression operator
-   or the grouping route. CKAN's action help can name the distinct option
-   or describe the SQL route. `operation` means a recognized operator or
-   parameter and `route` means a general way to ask. `unknown` includes
-   missing or unfamiliar descriptions. These are documentation hints.
-2. **Source.** Check the exact total and three pages of 100, 100 and 2
-   awards. A pinned SHA-256 covers the sorted award IDs, amounts and
-   award types from [the generator](../tools/fed_sample.py). Missing,
-   repeated or changed records prevent all six probes. The fixture has
-   non-null amounts and unique award IDs. Other tables are outside this pilot.
-3. **Query.** Each fixed operation gets its own request when available.
-   The distinct count uses the exact total with one sample amount.
-   Scalars request at most two rows and groups at most five so a surplus
-   row is visible. `answered` means the result passed structural checks.
-4. **Result.** `verified` also requires agreement with the local calculation.
-   `mismatch` is a well-formed different answer. `invalid` includes
-   incomplete groups, conflicting identifiers and malformed replies.
-   `estimated` identifies an explicitly estimated total. `refused` marks
-   a denied request and `untested` covers skipped or blocked probes.
-   CKAN's explicit unknown SQL action marks that route `unavailable`.
-   The remaining SQL queries stay untested and share that route finding.
-   DataStore search remains independent. The tool never enables SQL.
 
 ### Local results on 16 December 2026
 
@@ -1859,108 +1248,11 @@ rounding to cents with half cents rounded up. DKAN took 11 requests and
 CKAN took 12. A separate loopback simulation disabled CKAN SQL and
 verified distinct count while the five SQL operations were unavailable.
 
-The default report is text. `--json` writes `portalscope/aggregate-inventory/1`
-to standard output with the source check, description lookups, route,
-query, result, reason and verified values. The average is a two-place
-decimal string. No raw replies, arbitrary error messages or model data
-are included. Exit 0 means six verified results, 1 means at least one
-unverified result and 2 means a usage or configuration error.
-
 The inventory supplies the table identity and calls each route directly.
 It cannot establish whether an agent found, chose or received an operation.
 Use the saved-run measurements below to follow those choices.
 
-## Aggregate agent paths
-
-```text
-portalscope agent-paths [--native RUN] [--guided RUN] [--tools RUN] [--json] [--out FILE]
-```
-
-Read one or more saved grant trial directories offline. Each must come
-from the same local fixture, model, questions, budget, prompt and tool
-versions. Run the command separately for each portal, study round and
-warning setting. Choose the flags from the experiment record.
-
-| Flag | What the experiment offered |
-|---|---|
-| `--native` | Fetch alone |
-| `--guided` | Fetch with guidance |
-| `--tools` | Guided fetch plus the experiment's named operations |
-
-The trace format does not enumerate tool offers. These flags are operator
-declarations, including when the model ignored a tool. Both guided runs
-must agree on guidance source and recorded guidance. The reader rejects
-a recorded named call outside the tools setup. A supplied ID is part of
-the question. A withheld ID means the question and recorded guidance do
-not contain it. Metadata receipt establishes when the identifier reached
-a subsequent turn. It cannot prove an agent used it.
-
-The pilot accepts the six fixed FY 2025 study questions, including their
-versions without the table ID, plus the original generated distinct-value
-question. The older row-count control is excluded. A run must account for
-every scheduled attempt, including stops and failures. Use a run directory
-for path evidence. With only results, grades remain available and paths
-are unknown. A corrupt recording or incompatible comparison exits 2.
-A valid report exits 0 regardless of the grades.
-
-The text table shows the first call, first exact call for the requested
-operation, confirmed receipt and original grade. `--json` writes
-`portalscope/agent-paths/1` with one record per attempt and ordered
-events. Call and turn numbers start at one.
-
-- `first_action` describes call one. `first_choice` names its operation
-  if identifiable. `first_operation` is the earliest identifiable
-  operation anywhere in the path. A page or metadata call can come first.
-- `selected_call` marks the first identified request for the target.
-  `verified_call` requires the correct result on that operation.
-  The event's `exact` checks the operation actually chosen, so a correct
-  sum cannot satisfy a request for an average.
-- `delivered` requires a verified result followed by a confirming model
-  reply. `received_turn` records that turn. `before_answer` additionally
-  requires a final submitted answer consistent with the trace. A provider
-  failure after dispatch leaves receipt unconfirmed.
-- `direct` means one call with confirmed receipt of the verified result.
-  `retry` records a later verified target following a confirmed earlier
-  turn with a different operation, failed request or incorrect value.
-  Simultaneous calls cannot establish a retry.
-- `guidance_turn` and `metadata_turn` mark observed delivery when tracked.
-  The report retains the original grade, call count and token accounting.
-  Missing measurements are null. A null path finding means unknown.
-
-Recognition requires a linked local GET, the expected route and either
-a matching named call or a recognizable native query in the response.
-Redacted queries, partial results and missing calls limit what can be
-established. A successful grade never fills a gap. The reader exports
-fixed labels and measurements. It can label the two known study models
-and falls back to a generic label otherwise. It does not copy URLs,
-free-form model names, question text, arguments or replies. It makes no
-network or model requests.
-
-The JSON `question` index starts at zero. Each entry in `schedules`
-keeps the operation and table ID condition together, with correct,
-confirmed and unknown counts by setup. `calls` counts charged tool calls.
-`portal_requests` counts linked portal GETs. Incomplete paths, missing
-links on a call that ran or uncertain dispatch make this count unknown.
-`requests` counts model requests or scripted completions. Input, output
-and estimated tokens are separate. Costs are for the selected attempt.
-
 ### Present aggregate paths
-
-```bash
-portalscope agent-paths --guided guided-run --tools tools-run --out paths.html
-```
-
-Use one setup to open Journey, or two or three for Compare. Both use
-the CLI's measurements. Select a question and attempt, then select a
-setup name to open that path in Journey. Select a call to see what
-returned and whether a later turn confirmed delivery. Compare preserves
-the selected question and attempt, including a skipped or failed one.
-The first operation the reader can identify may come after call one.
-
-**Present** starts with the first call. Use the arrow keys or the
-buttons to reveal the exact result, delivery and original grade.
-Escape returns to the full view. With JavaScript disabled, the page
-includes the text report. Outputs are new, owner-only HTML files.
 
 For private inspection with recorded reply excerpts, opt into Evidence
 on one setup or a matched pair. Use a different setup on each side.
@@ -1976,7 +1268,7 @@ the aggregate study's eligibility rules and cannot be combined with
 ordinary portal-change comparisons, checks, repeats or a grant source.
 Tool arguments and unrelated row-count controls are omitted. The file
 can contain sensitive responses and answers even when Present hides
-Evidence. Use the excerpt-free export for a stakeholder walkthrough.
+Evidence. Keep this file private.
 
 See [the measurements and scripted walkthrough](aggregate-paths.md).
 
@@ -1993,8 +1285,7 @@ The numbered marks are illustrative. They do not identify original trials.
 **Present** starts with the strict grade. Use ← and → to move through
 the evidence and Escape to leave Present.
 
-The same diagnostics appear automatically in `agent-paths`, its JSON and
-HTML exports and private aggregate Evidence. **Answer quality** follows
+In private aggregate Evidence, **Answer quality** follows
 the selected attempt in Journey or the matched setups in Compare.
 Each card shows the attempt above totals for all scheduled attempts
 on that question and setup. A skipped trial stays in the denominator.
@@ -2015,19 +1306,10 @@ only. The original scores and limits stay intact.
 
 #### Verified grouped answers
 
-For the local FY 2025 DKAN and CKAN grant recordings, `agent-paths`
-reports a separate acceptance decision on every scheduled grouped attempt.
-Use the option that describes the recording, `--native`, `--guided` or
-`--tools`. For example, with a saved run using named operations, run
-
-```console
-portalscope agent-paths --tools RUN --require-evidence --json --out decision.html
-```
-
-Select **Group counts → Acceptance** in the exported report. In Present,
-use the left and right arrows to step through format, portal evidence,
-facts and decision. Each setup shows the selected attempt and its totals
-across all scheduled attempts. The report omits private trace excerpts.
+For the FY 2025 DKAN and CKAN recordings, consult the
+[historical decision protocol](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#verified-grouped-answers).
+The recorded checks distinguish whether a submission followed the required
+format, whether evidence reached the model and whether its facts agreed.
 
 The `portalscope/grouped-evidence/1` decision requires all of the following.
 
@@ -2041,96 +1323,9 @@ The `portalscope/grouped-evidence/1` decision requires all of the following.
    or HTTP success alone cannot establish receipt.
 4. Every submitted count agrees with the reference, including any zero.
 
-The CLI reports both decisions by default. With `--require-evidence`,
-exit 0 means all scheduled grouped attempts passed. Exit 1 means at least
-one needs review, even if its grade was correct. Exit 2 indicates invalid
-input or no grouped attempts. A consumer must honor the exit status or
-per-attempt decision before releasing an answer. This offline check never
-sends a prompt, retries a question or changes a recorded grade. It does
-not apply to arbitrary tasks or authenticate the supplied recordings.
-
-In JSON, `trials[].decision` gives `format_only`, `accepted`, the primary
-`reason` for the decision and a separate `evidence` status. For example,
-an invalid answer can also have `no-call` evidence. A conflicting source,
-unconfirmed delivery and disagreement after delivery are separate cases.
-A missing trace leaves receipt unverified. `call` and `received_turn`
-identify the supporting call and first subsequent turn when available.
-`retry_turns` counts additional turns with grouped queries, excluding
-parallel calls on the same turn. An incomplete path has an unknown count.
-See the [two-portal comparison](verified-evidence.md) for the measured
-effect of the rule and the separate instruction given to agents.
-
-#### Recover a missing grant query
-
-`recover-grants` starts a real local follow-up for **one** complete recorded
-attempt without a tool call, including a wrong, malformed or declined
-answer. It never runs as a side effect of viewing a report. For example,
-with Gemma 4 E2B already loaded in LM Studio and a matching CKAN recording,
-run
-
-```console
-portalscope recover-grants RUN --platform ckan --model gemma --attempt 1 --ca-file ../oac-ckan/ckan-local.crt
-```
-
-- Choose `dkan` or `ckan` and `gemma` or `gpt-oss`. The model must match
-  the recording and be available at the fixed loopback LM Studio endpoint
-  on port 1234. The local fixture CA is optional if already trusted.
-- Supply the original single-question FY 2025 grant run with the table ID,
-  adapter guidance, `fetch-guided`, format metadata, data tracking,
-  request log and complete trace. Attempts are numbered from 1. A prior
-  tool call, mismatched identity, incomplete recording or changed source
-  disqualifies the attempt. A format problem after receipt gets no query.
-- The command independently checks all 202 source rows, then starts a new
-  conversation using the same question and format. Only `grouped_counts`
-  on the pinned table and `award_type` is available. The client allows
-  one tool call, at most two model requests, no transport retries,
-  4,096 tokens per reply, a 16,000-token reservation budget and 180
-  seconds. A robots request and three source reads are additional to
-  the agent query. No previous answer or correct counts enter the prompt.
-- JSON on standard output preserves `before` and reports `after` with
-  cost, queries sent, grade, checks and decision. Exit 0 means verified
-  recovery, 1 means the new answer remains held and 2 means an input or
-  setup check failed. The limit applies per explicit invocation. The
-  command never edits the original recording or locks it against another
-  invocation. A study must schedule each original attempt once.
-
-See the [paired results](evidence-recovery.md) for both portals and models.
-
-#### Recover a submission format
-
-Use `recover-format` when a saved grouped answer has **confirmed evidence,
-correct facts and invalid format**. This command makes one real LM Studio
-request. It needs no running portal, certificate or source refresh.
-
-```console
-portalscope recover-format RUN --platform ckan --model gemma --attempt 1
-```
-
-Choose `ckan` or `dkan`, `gemma` or `gpt-oss` and a one-based attempt.
-Use a single-question local FY 2025 grant run with the supplied table ID,
-adapter guidance, `fetch-guided`, `--track-data`, `--trace`, a request log
-and saved grouped format metadata. The matching local model must be
-available on LM Studio's loopback port 1234. Both the ordered line and
-keyed JSON protocols are supported.
-
-PortalScope checks the saved result, delivery and original answer in
-one reading of the recording. If eligible, the model receives a new
-formatting instruction and only the previous submission as quoted data.
-The client provides no tools, allows zero portal requests and disables
-transport retries. Each explicit invocation allows one model reply of
-up to 4,096 tokens with an 8,000-token reservation budget and 120-second
-deadline. Viewing a report never triggers this command.
-
-The JSON response keeps the original grade and receipt in `before`.
-The `after` object reports factual preservation, format, grade, reason,
-acceptance and costs. Exit 0 means all three checks passed. Exit 1 means
-the new response stays on hold, including changed counts, unknown facts
-or a failed model request. Exit 2 indicates ineligible or invalid input
-or a setup error. The original recording is unchanged. The cap is per
-invocation. There is no automatic chain of retries.
-
-See the [format study](format-recovery.md) for the observed and controlled
-results. A missing query has its own [evidence recovery command](#recover-a-missing-grant-query).
+A missing trace leaves receipt unverified. See the
+[two-portal comparison](verified-evidence.md) for the measured effect
+and the separate instruction given to agents.
 
 #### Recording grouped answers
 
@@ -2184,22 +1379,6 @@ integer below one trillion. Duplicate keys, extra or missing groups,
 booleans and fractional values fail validation. An invalid object leaves
 facts unknown. Delivery is unmeasured. These cases exercise validators
 and give no estimate of model performance.
-
-## Suggest
-
-`portalscope suggest RUN [--out DIR] [--platform ckan|dkan] [--base-path PATH]` reads a check run's `results.json` (the file, or its directory) and writes drafts for the portal's operator to edit, into `--out` (default `oac-suggest`). It makes no request and does not read `requests.jsonl`. Both files are written or neither, and an existing file is not replaced. Each draft opens by saying what it is; what was not drafted, and why, is printed.
-
-| File | Written when | Holds |
-|---|---|---|
-| `robots-draft.txt` | `access.robots-api` failed because `robots.txt` disallowed API requests to this tool, under the group for agents the file does not name (`User-agent: *`) | `Allow` lines for the read routes of the platform's API that this tool uses, one route each: `PATH$` and `PATH?`; or, where an identifier follows, `Allow: PATH/`, which admits what lies beneath an item too (its revisions, say), with a commented `# Disallow: PATH/*/` to take up if the file does not allow those today. No line of a draft closes anything |
-| `llms-draft.txt` | `access.llms-txt` did not pass | An `llms.txt` skeleton: the origin, the platform and version, the same routes with an example each, the API description the portal advertises if it does, the crawl delay; `TODO` lines for the portal's name, what it holds, its catalogue, an MCP server, licence and contact |
-
-- **The lines are candidates, not a policy.** Whom to admit is the operator's decision. Put the lines inside the `*` group and check them against the whole file: a longer `Disallow` there still wins, and a group that names an agent replaces `*` for that agent, so the lines do not reach it. To admit named agents only, copy the `*` group's rules into a group for them and add the lines there; the run does not hold the file, so no such group is drafted.
-- **Not drafted** where only agents acting for a user were disallowed (the run does not record which group stopped them), where the only file that stopped this tool was another host's (after a redirect), where the file has a group naming this tool, where the run was made before 0.9.0 (it does not record whose file stopped the tool: `disallowed_to_this_client_at_portal` in the evidence of `access.robots-api`), or where the installation's path cannot be written into a rule literally (it is masked, or holds `*`, `$`, `%` or a dot segment).
-- **Not covered by the lines:** where a redirect leads, another host, a data dictionary a publisher linked at some other route, downloads and dataset pages.
-- **A run that could not detect the platform** (both probes disallowed, as on a stock CKAN) needs `--platform` and `--base-path` (`/` for the root of the host) together; the drafts then say the platform is the operator's word. They are refused for a run that recorded its own. A run made with `--test-disallowed-api` detects the platform and needs neither.
-- **Nothing from the run is copied as text.** The origin, date, version, path and crawl delay are parsed and written anew or left out; no dataset title, summary or MCP address is written. The file is still a draft to read before it is published.
-- Reads results of schema 0.5 from a `check` run; a run that is not complete is accepted.
 
 ## Trace
 
@@ -2655,7 +1834,7 @@ This experiment uses the same six installed tables, question,
 grading and review opportunity as the six-table benchmark. It starts with
 the platform and public dataset ID. Agents must find the table themselves.
 It measures a specific path from a known dataset, with no search across
-unrelated datasets or websites. The [workspace](#multi-model-discovery) and checkout commands use the same runner.
+unrelated datasets or websites. The following research procedures use checkout tools.
 
 | Condition | What the model receives |
 |---|---|

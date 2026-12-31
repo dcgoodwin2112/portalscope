@@ -24,8 +24,7 @@ def summary(r):
     if p := r.get("publisher"):
         out["publisher"] = dict(pick(p,"kind","profile","files","stage","titleEffect"),
                                 checks=[pick(x,"check","failed","tested") for x in p.get("actions",[])],
-                                review=p.get("review",[]),
-                                candidates=[x["profile"] for x in p.get("proposals",[])])
+                                review=p.get("review",[]))
     v, s = r["view"] or {}, r["settings"]
     rows = v.get("rows", [])
     if r["kind"] == "check":
