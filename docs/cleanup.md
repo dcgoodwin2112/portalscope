@@ -140,7 +140,7 @@ See the [scope review](../phases/verified-core.md#scope-review) for actual cuts,
 - [x] Install a clean artifact and upgrade a disposable copy of 0.13.0 data. Check exit codes, JSON and JSONL, old records, offline exports, and rejection of removed commands and stale recipes. No regrading, altered originals, implied permissions or unexpected network activity.
 - [x] On disposable DKAN and CKAN fixtures, a fresh operator using a short quickstart can run a headless check, trial, repeat, comparison and export without study-specific instructions. Confirm regression behavior, cancellation and consent. Inspect retained results in the existing Observatory and reopen them offline. Verify the reverse CLI handoff and neutral controls, including missing evidence.
 - [x] Run the applicable full suites with and without the validation extra, mutation checks, installed package and asset checks, operator tests and documentation checks on the trimmed revision. Resolve safety, compatibility, privacy and misleading-evidence defects. Record human checks truthfully.
-- [ ] The owner accepts the retained scope. Document any remaining specialist internals, their callers and the next removal test. No calendar or compatibility window is required.
+- [x] The owner accepted the retained scope at `c826ed4`. Document any remaining specialist internals, their callers and the next removal test. No calendar or compatibility window is required.
 
 Reject new dataset-specific production logic. Apply the [product inclusion test](../INTENT.md#priority-rule) before expanding the surface.
 

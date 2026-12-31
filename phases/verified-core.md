@@ -89,7 +89,7 @@ Code and tests at `c7e98f6`, based on `dfc4a50`. These changes share parser, act
 
 ## Scope review
 
-**Recommendation.** Accept the smaller interface and retain [these four boundaries](../docs/cleanup-dependencies.md#retained-boundaries) for the next milestone. Keep owner acceptance open. The scripted checks establish that an operator can inspect, repeat and compare a known task. They do not establish a benefit for a model, explain an agent's reasoning or measure human usability.
+**Recommendation.** Accept the smaller interface and retain [these four boundaries](../docs/cleanup-dependencies.md#retained-boundaries) for the next milestone. The owner accepted this scope at `c826ed4` on 31 December 2026. The scripted checks establish that an operator can inspect, repeat and compare a known task. They do not establish a benefit for a model, explain an agent's reasoning or measure human usability.
 
 ### What changed since 7f2f39b
 

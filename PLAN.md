@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**Cleanup candidate ready for scope review.** Use the [verified core record](phases/verified-core.md#scope-review), [breaking changes](docs/reference.md#changes-to-supported-commands) and [experiment findings](docs/experiment-findings.md). Keep the draft and earlier 1A work separate. No publication, live studies or human sessions are scheduled.
+**1F accepted. [2A verification and replay](phases/verify-replay.md) in progress.** Use the [verified core record](phases/verified-core.md#scope-review), [breaking changes](docs/reference.md#changes-to-supported-commands) and [experiment findings](docs/experiment-findings.md). Keep the draft and earlier 1A work separate. No publication, live studies or human sessions are scheduled.
 
 ## Active goal
 
@@ -15,11 +15,11 @@ Verify a known-table task, understand an attempt and retest one controlled chang
 - **1A–1C** · The baseline, caller audit and safeguards for these cuts are in place. Recheck each affected reader, writer and authorization path before further removal.
 - **1D** · Trimmed the public base. Kept the CKAN wording fix and selected fields consistently across portals.
 - **1E** · Removed five root commands, eleven workspace operations and twenty options on retained commands. The CLI and Observatory use the same trial rules. Runs, Journey and Compare are the main destinations.
-- **1F** · Review whether to keep the [remaining readers and controls](docs/cleanup-dependencies.md#retained-boundaries). Owner acceptance is open. The next product increment is [2A](ROADMAP.md#2a-acceptance-example) once the scope is accepted.
+- **1F** · Owner accepted the [remaining readers and controls](docs/cleanup-dependencies.md#retained-boundaries) at `c826ed4`. Proceed with [2A](ROADMAP.md#2a-acceptance-example).
 
 ### Readiness checkpoint
 
-Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
+Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. Recheck the same protections at each removal. The owner accepted 1F on 31 December 2026. Human usability remains unmeasured.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 

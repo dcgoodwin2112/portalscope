@@ -12,7 +12,7 @@ Start with a **known table** on DKAN and CKAN. State who chose it. Finding a tab
 
 ## Sequence and accountable leads
 
-Cleanup comes first. Review the retained scope as soon as the evidence is ready or a material blocker requires a decision. Track progress by verified removals, preserved evidence and safe upgrades. No calendar deadline grants a pass or authorizes a release. Reuse phase records, fixtures and existing test tools.
+The owner accepted the cleanup scope at `c826ed4`. Continue with [2A](phases/verify-replay.md). Track progress by verified removals, preserved evidence and safe upgrades. No calendar deadline grants a pass or authorizes a release. Reuse phase records, fixtures and existing test tools.
 
 | Phase | Lead | First review | Deliverable |
 |---|---|---|---|
