@@ -20,3 +20,9 @@ The CLI and Observatory now read the same count projection under `agentProgress`
 - Both clients use existing local authority. No new provider, portal call or execution control. Revert this phase independently to restore static Journey and previous progress messages. No stored migration is needed.
 
 No human observation, real model inference or public site was part of these checks. Scripted handoff is a software control. A write cannot prove that a model received or used anything.
+
+## Integrated verification
+
+The product code ends at `82f3b38`. Both isolated suite runs passed 2,601 tests with 12 optional skips on the bare run. The full mutation run passed its baseline and 468 named test groups. It detected 5,397 of 5,398 reversals. One existing compact progress reversal could not be applied because its source text did not include the new field. Updated its target only. The replacement still emits the private input instead of the selected counters, and the same test rejects it. The isolated baseline and all 35 changed or new reversals then passed. Checked all 5,398 distinct IDs across the two logs.
+
+Python sources and tests match the full sweep. Later changes covered keyboard focus, display styling, the browser smoke check, operator skill and documentation. A fresh wheel matched all 181 application files. On that final build the 42 targeted Python checks, installed row-order and unchanged exercises, keyboard and race tests, live display pause, count parity, offline reopen, matching HTML and JSON exports and one-page print checks passed. The installed workspace, validation, task, MCP, 0.12 publisher and 0.13 offline upgrades passed on the same Python code. The upgrade check derives the additive counters from the prior recording and verifies unchanged original and copied files.
