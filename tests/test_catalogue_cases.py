@@ -29,4 +29,5 @@ class Cases(unittest.TestCase):
         self.assertEqual(len(slots),32)
         self.assertEqual(set(r["case"] for r in slots),{"contracts","requests"})
         self.assertEqual(Counter(q.prepare(r,fixtures)[2] for r in slots),dict.fromkeys(range(1,5),8))
-        self.assertEqual(len(cases.freeze()),64)
+        # Keep the original calibration and held-back inputs distinct and unchanged.
+        self.assertEqual(cases.freeze(), "fe851f65cbbf1d0aa016fe2081f81ba73d41d87539da1a9d34a73b5eba16553d")

@@ -4,7 +4,10 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
+from unittest.mock import Mock
 
+from opendata_agent_check.checks.api import description
+from opendata_agent_check.model import Got
 from opendata_agent_check.workspace import reports
 from .test_cli import run
 
@@ -44,6 +47,16 @@ class Published(unittest.TestCase):
             failure = json.loads(output)
             self.assertFalse(failure["ok"])
             self.assertEqual(failure["started"], [])
+
+    def test_non_ckan_description_keeps_adapter_evidence(self):
+        run = Mock()
+        run.adapter.platform = "dkan"
+        run.adapter.api_description.return_value = Got("unsupported", seqs=(3,), detail="No OpenAPI document")
+        description(run)
+        result = run.results.add_finding.call_args
+        self.assertEqual(result.args, ("api.description", 4, "fail",
+                                       "The portal publishes no machine-readable description of its API."))
+        self.assertEqual(result.kwargs["requests"], [3])
 
     def test_partial_record_is_not_zero_calls(self):
         # The same three answers, with progressively more surviving evidence.
