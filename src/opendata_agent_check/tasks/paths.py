@@ -13,7 +13,6 @@ from .. import aggregates as inventory, compare, observatory, tracepage
 from ..adapters.aggregates import CKAN_SEARCH, CKAN_SQL, DKAN_STORE, OPERATORS, TABLES, sql_text
 from ..jsonio import as_dict
 from ..observatory import replay
-from ..observatory.minimum import AWARDS
 from . import evidence, grader, grouped, quality, questions, shown
 
 SETUPS = ("native", "guided", "tools")
@@ -22,7 +21,7 @@ NAMES = {"distinct_count": "distinct_count", "sum": "sum", "average": "average",
 GROUPS = dict(zip(grouped.GRANT_CATEGORIES, (45, 54, 45, 58), strict=True))
 ANSWERS = {"distinct_count": 200, "sum": 96494500, "average": "477695.54", "minimum": 13000,
            "maximum": 991500, "grouped_counts": GROUPS}
-AMOUNTS = frozenset(value for value, _ in AWARDS)
+AMOUNTS = frozenset(inventory.ORDERED_AMOUNTS)
 DISTINCT = {
     "dkan": ("qcedf62bbfd86f409", "5dc3e9ef8839d3d310461c91a1804160acc0459887be2172c097b8d989c3b89f"),
     "ckan": ("q186ac8272b6e9604", "8d9faa250af8dc64e36a21622ec820f8f337b6d5570d84bc2b0f762b4c7a2748"),
@@ -366,7 +365,7 @@ def schedules(rows):
     return result
 
 
-def analyze(runs, *, replays=None):
+def analyze(runs):
     """Match study conditions before exposing any rows. Never join across platforms."""
     signature = guide = guide_source = None
     documents = []
@@ -453,15 +452,6 @@ def analyze(runs, *, replays=None):
                 item["decision"] = evidence.assess(item, trial, GROUPS, diagnostic)
             rows.append(item)
         require(not scheduled)
-        if replays is not None:
-            require(trace is not None)
-            # Exclude control questions, their answers and unrelated run metadata.
-            view = dict(trace=True, log=view["log"], rows=[r for r in view["rows"] if r["question"] in wanted])
-            for row in view["rows"]:
-                for call in row.get("replay", {}).get("calls", []):
-                    if call["state"] == "ran":
-                        call["arguments"] = "[arguments withheld]"
-            replays[setup] = view
     return {"format": "portalscope/agent-paths/1", "platform": platform, "scripted": scripted,
             "setup_source": "operator", "diagnostics": quality.VERSION, "trials": rows, "schedules": schedules(rows),
             "model_label": "Scripted demonstration" if scripted else {

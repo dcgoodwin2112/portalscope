@@ -2,14 +2,13 @@
 import hashlib
 import json
 import unittest
-from unittest.mock import patch
 
 from opendata_agent_check import compare
-from opendata_agent_check.workspace import procurement as p
+from opendata_agent_check.workspace import procurement as p, experiments, reports
+from opendata_agent_check.workspace.api import Actions
 from opendata_agent_check.workspace.engine import Problem
 from tools import run_procurement_scopes as design
-from . import test_verified_procurement as previous
-from .provider_fake import openai_reply
+from .test_verified_procurement import archive
 
 
 class Brief(unittest.TestCase):
@@ -36,50 +35,18 @@ class Brief(unittest.TestCase):
         for value in ("full", 1, 0, None, [], "Brief"):
             with self.assertRaises(Problem):
                 p.guide_version(value)
-        with self.assertRaises(Problem):
-            p.Tools(None, None, {}, None, execute=True, scope_guide="brief")
 
-    def test_menu(self):
-        a, fake = previous.Verified.workspace(self)
-        with self.assertRaises(Problem):
-            a.trial(scope_guide="brief", aggregates=True)
-        fake.script.clear()
-        docs, requests = [], []
-        for mode, rules in [(True, p.glossary), ("brief", p.brief_glossary)]:
-            start = len(fake.requests)
-            args = dict(scope="amendments_2025", operation="sum")
-            fake.script.extend([openai_reply(calls=[("a", p.NAME, args)], stop="tool_calls"),
-                                openai_reply("ANSWER: -950")])
-            with patch.object(p, "calculate", side_effect=AssertionError):
-                row = a.trial(scope_guide=mode, aggregates=False)
-            call, = row["view"]["journeys"][0]["calls"]
-            self.assertEqual((call["state"],call["requests"]), ("refused", []))
-            self.assertEqual(row["view"]["tasks"]["scope_guide"], p.guide_version(mode))
-            self.assertNotIn(b"-950", fake.requests[start][2])
-            body = json.loads(fake.requests[start][2])
-            tool, = body["tools"]
-            definition = tool["function"]
-            self.assertEqual(definition["name"], "fetch")
-            self.assertTrue(definition["description"].endswith(rules("annual")))
-            definition["description"] = definition["description"].removesuffix(rules("annual"))
-            requests.append(body)
-            docs.append(row["id"])
-        self.assertEqual(*requests)
-        a.w.close()
-        a.open()
-        self.assertEqual(a.api.read(docs[1])["run"]["state"], "finished")
-        self.assertIn("scope guidance changed", str(a.api.read(docs[1], docs[0])["delta"]["coverage"]))
-        bad = json.loads((a.root/docs[1]/"results.json").read_text())
-        bad["tasks"].update(aggregate_tools=p.VERSION, aggregate_questions=a.settings["selected"])
+    def test_archived_guide(self):
+        _, _, full = archive(self, execute=False, guide=True)
+        workspace, row, short = archive(self, execute=False, guide="brief")
+        self.assertIn("scope guidance changed", str(compare.compare(full, short)["tasks"]["coverage"]))
+        self.assertIn("Brief procurement guide v1", str(reports.agent_summary(Actions(workspace).read(row["id"])["run"])))
+        short["tasks"].update(aggregate_tools=p.VERSION, aggregate_questions=row["settings"]["selected"])
         with self.assertRaises(compare.CompareError):
-            compare.parse(json.dumps(bad).encode())
-        a.w.close()
-        path = a.root/(docs[1]+".json")
-        saved = json.loads(path.read_text())
-        saved["settings"]["scope_guide"] = True
-        path.write_text(json.dumps(saved))
-        a.open()
-        self.assertEqual(a.api.read(docs[1])["run"]["state"], "failed")
+            compare.parse(json.dumps(short).encode())
+        row["settings"]["scope_guide"] = True
+        experiments.restore(workspace, row)
+        self.assertEqual(row["state"], "failed")
 
     def test_alias(self):
         from pathlib import Path

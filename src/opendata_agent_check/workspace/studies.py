@@ -10,12 +10,16 @@ from .engine import Problem, Settings, scan_diagnostic, target_url
 
 FORMAT = "portalscope/study/1"
 SCANS = dict(sample=5, budget=60, interval=1, baseline="", reuse=False, datasets=None)
-TRIALS = dict(source="@questions", selected=1, model="scripted", conditions=["fetch", "fetch-guided"],
+# Keep the historical definition of a named evaluation stable, including
+# serialized inactive settings. They are absent from new recipes and capability listings.
+INACTIVE = dict(aggregates=False, scope_guide=False, evidence="off")
+TRIAL_DEFAULTS = dict(source="@questions", selected=1, model="scripted", conditions=["fetch", "fetch-guided"],
               attempts=1, guidance="adapter", budget=120, interval=1, tokens=100000, seconds=600, trace=False,
-              baseline="", aggregates=False, scope_guide=False, evidence="off", digest="")
+              baseline="", digest="")
+TRIALS = TRIAL_DEFAULTS | INACTIVE
 DEFAULTS = {"find-source": source_choice.DEFAULTS, "scan": SCANS, "questions": dict(sample=5, budget=120, interval=1, originRun="", finding="",
                                           per_template=questions.PER_TEMPLATE, sample_seed=0, use_selection=False),
-            "trials": dict(TRIALS, page_guidance=False, count_guidance=False)}
+            "trials": dict(TRIAL_DEFAULTS, page_guidance=False, count_guidance=False)}
 
 
 def recipe(*steps):
@@ -33,6 +37,8 @@ def export(w, id):
     if op is None:
         raise Problem("This saved run is read-only. Use show, compare or report.")
     settings = row["settings"]
+    if kind == "agent":
+        experiments.require_current_trial(settings)
     if kind == "questions" and "parent" in settings:
         raise Problem("Use the saved question revision as a trial source.")
     step = {k: settings[k] for k in DEFAULTS[op] if k in settings}
@@ -49,6 +55,13 @@ def check_operations(plan):
     for step in plan["steps"]:
         if type(step) is not dict or type(step.get("op")) is not str or step["op"] not in DEFAULTS:
             raise Problem("Unknown study operation.")
+        if step["op"] == "trials":
+            experiments.require_current_trial(step)
+        allowed = DEFAULTS[step["op"]].keys() | {"op"}
+        if step["op"] == "trials":
+            allowed.update(INACTIVE)
+        if set(step) - allowed:
+            raise Problem("Unsupported study field. Grants and consent must be supplied separately.")
 
 
 def validate(w, plan, target=""):
@@ -62,8 +75,8 @@ def validate(w, plan, target=""):
     targeted_size = 0
     for step in plan["steps"]:
         op = step["op"]
-        if set(step) - {"op", *DEFAULTS[op]}:
-            raise Problem("Unsupported study field. Grants and consent must be supplied separately.")
+        if op == "trials":
+            step = {k: v for k, v in step.items() if k not in INACTIVE}
         if any(value is None for value in step.values()):
             raise Problem("Omit unused study fields instead of supplying null.")
         s = DEFAULTS[op] | step
@@ -127,7 +140,7 @@ def validate(w, plan, target=""):
         elif op == "trials":
             generated = s["source"] == "@questions"
             if generated:
-                if "questions" not in seen or s["page_guidance"] or s["count_guidance"] or s["digest"] or s["scope_guide"] or s["aggregates"] or s["evidence"] != "off":
+                if "questions" not in seen or s["page_guidance"] or s["count_guidance"] or s["digest"]:
                     raise Problem("Generate questions first or use a pinned revision.")
                 address = target_url(target, w.sites)
             else:
@@ -153,7 +166,7 @@ def validate(w, plan, target=""):
             experiments.validate_options(w, consent=True, **options)
             if not generated:
                 chosen = experiments.validate_selection(w, items, portal, address, s["selected"], s["model"],
-                                                        s["trace"], s["evidence"], s["aggregates"], s["scope_guide"], s["page_guidance"], s["count_guidance"])
+                                                        s["trace"], s["page_guidance"], s["count_guidance"])
             if generated and "mcp" in s["conditions"]:
                 raise Problem("Review a saved question set before selecting MCP.")
             addresses.add(address)
@@ -167,26 +180,18 @@ def validate(w, plan, target=""):
                                run_tokens=s["tokens"], run_seconds=s["seconds"], max_model_requests=requests))
             if "mcp" in s["conditions"]:
                 bounds[-1]["mcp"] = experiments.local_mcp.review(w, address, portal, chosen, s["attempts"])
-            if s["aggregates"] and all(experiments.procurement.eligible(address, portal["platform"], p)
-                                       for p in experiments.prompts(chosen, portal["platform"])):
-                bounds[-1]["aggregate_tools"] = experiments.procurement.VERSION
             if s["page_guidance"]:
                 bounds[-1]["page_guidance"] = experiments.pagination.version(s["page_guidance"])
-            if s["page_guidance"] in experiments.pagination.FIXED:
-                bounds[-1].update(max_tool_calls_per_trial=0, max_turns_per_trial=3,
-                                  max_model_requests=0 if s["model"] == "scripted" else trials*3*(1+providers.RETRIES),
-                                  fixed_pages=dict(column="numeric", cumulative=True, page_size=100,
-                                                   min_rows=101, max_rows=300, previous_answers=False))
             if s["count_guidance"]:
                 bounds[-1]["count_guidance"] = experiments.pagination.count_version(s["count_guidance"])
-            if s["scope_guide"]:
-                bounds[-1]["scope_guide"] = experiments.procurement.guide_version(s["scope_guide"])
         if s.get("baseline"):
             old = w.lookup(s["baseline"])
             if (old["state"] != "finished" or old.get("kind", "check") !=
                     {"find-source": "source", "scan": "check", "trials": "agent"}[op]
                     or old["settings"]["url"] != (s["url"] if op == "scan" else address)):
                 raise Problem("Choose a compatible finished baseline.")
+            if op == "trials":
+                experiments.require_current_trial(old["settings"])
             prior = DEFAULTS[op] | old["settings"]
             if op == "scan" and s["reuse"] and (old.get("selection") or {}).get("targeted"):
                 targeted_size = s["sample"] = len(selection.pin(old)["items"])
@@ -196,12 +201,13 @@ def validate(w, plan, target=""):
             changes.append(dict(step=len(steps)+1, baseline=s["baseline"], fields={
                 k: dict(before=prior[k], after=s[k]) for k in DEFAULTS[op]
                 if k not in ("baseline", "digest") and prior[k] != s[k]}))
+        if op == "trials":
+            # The 0.13 approval includes these two constants, unlike the three in the named pin.
+            s.update(aggregates=False, evidence="off")
         if op == "trials" and not s["count_guidance"]:
             del s["count_guidance"]
         if op == "trials" and not s["page_guidance"]:
             del s["page_guidance"]
-        if op == "trials" and not s["scope_guide"]:
-            del s["scope_guide"]  # preserve approvals for earlier studies
         if op == "scan" and s["datasets"] is None:
             del s["datasets"]
         if op == "questions" and not s["use_selection"]:

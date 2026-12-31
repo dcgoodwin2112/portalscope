@@ -5,7 +5,7 @@ import secrets
 import time
 
 from ..observatory import clean
-from . import source_choice, builder, discovery, experiments, grading, imports, operations, payment_live, payments, procurement, publisher, reports
+from . import source_choice, builder, discovery, experiments, grading, imports, payment_live, payments, procurement, publisher, reports
 from . import continuity, evaluations, planning, profiles, regression, selection, source_tools
 from .engine import ACTIVE, Problem, comparison, save, scan_diagnostic
 
@@ -21,6 +21,8 @@ def header(record):
     view = record["view"] or {}
     return {k: record[k] for k in ("id", "seq", "state", "label", "started", "settings", "imported", "elapsed")} | {
         "diagnostic": scan_diagnostic(record),
+        **({"readOnlyStudy": True} if record.get("kind") == "agent"
+           and experiments.retired_trial(record["settings"]) else {}),
         **({"failedChecks": sum(x["status"] == "fail" for x in view["rows"])}
            if not record.get("kind") and view.get("rows") else {}),
         **({"sourceResult": source_choice.result_label(record)}
@@ -165,20 +167,6 @@ class Actions:
             if cursor == row["seq"]:
                 return {"seq": cursor, "state": row["state"]}
             result = {"run": public(row)}
-            if row.get("kind") == "questions" and row["state"] == "finished":
-                view, url = row["view"], row["settings"]["url"]
-                result["run"]["aggregateIds"] = [
-                    q["id"] for q in view["questions"] if operations.eligible(url, view["platform"], q)
-                ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
-                procurement_ids = [
-                    q["id"] for q in view["questions"] if procurement.eligible(url, view["platform"], q)
-                ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
-                if procurement_ids:
-                    result["run"]["procurementIds"] = procurement_ids
-                    result["run"]["aggregateIds"].extend(procurement_ids)
-                result["run"]["evidenceIds"] = [
-                    q["id"] for q in view["questions"] if operations.manual_eligible(url, view["platform"], q)
-                ] if any(url == str(origin) + "/" for origin in self.w.sites) else []
             if baseline and baseline != id:
                 old = self.w.lookup(baseline)
                 if old["state"] != "finished":

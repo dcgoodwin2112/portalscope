@@ -20,6 +20,9 @@ Keep the original workspace backed up and use a copy for an upgrade.
 Read saved reports with `saved-report`. An old report or study plan
 does not imply that the same operation is available for a new run.
 Do not remove unsupported steps or treat different methods as equivalent.
+Use full `show RUN` or `evaluations` output to check `readOnlyStudy`.
+If true, the test used retired settings. Keep it for inspection and
+create any new test independently with current settings and approval.
 
 ## From a readiness finding to a decision report
 
@@ -45,7 +48,7 @@ A display summary never changes the agent request or the answer key.
    and loss limits in advance. Use **Plan a comparison** below to fix the
    order and limits before launching. With a plan, include the step number
    in each preview and launch, and use **Review planned decision** at the end.
-3. **Measure variation.** Repeat without changes using **Evaluations →
+3. **Measure variation.** Repeat without changes using **Compare → Evaluations →
    Review** or `workspace evaluate EVALUATION_ID --dry-run` followed by
    the reviewed launch. Leave a full second between runs. One control
    shows a difference. Two or three can show an observed range.
@@ -319,10 +322,24 @@ append `--attach` to each command. Keep grants on that owner.
 | Runs and New check | `list`, `list --kind check`, `scan URL`, `show RUN` |
 | Saved requirements | `profiles`, `save-profile NAME --format csv`, `suitability RUN --profile ID` |
 | Check suitability | `suitability RUN --format csv --access api` |
-| Questions | `list --kind questions`, `questions URL`, `trials SET` |
-| Evaluations | `evaluations`, `list --kind agent`, `evaluate ID --dry-run` |
+| Runs → Question sets or New agent test | `list --kind questions`, `questions URL`, `trials SET` |
+| Runs → Test source choice on a targeted scan | `find-source SCAN --resource ID --question TEXT` |
+| Runs → Preview study plan | `plan FILE` |
+| Journey → Recorded attempt | `show RUN` |
+| Runs → Review replies on a manual test | `review RUN TRIAL --private` |
 | Compare | `compare BASELINE REPEAT` |
-| Reports | `list --kind report`, `saved-report REPORT` |
+| Compare → Evaluations | `evaluations`, `list --kind agent`, `evaluate ID --dry-run` |
+| Generate report on a result or comparison | `report RUN`, `report REPEAT --baseline BASELINE` |
+| Runs → Saved reports | `list --kind report`, `saved-report REPORT` |
+
+Use `show RUN` to inspect a test. In `data.run.view.journeys`, `number`
+is the one-based question position in `data.run.view.questions`. Match
+that question ID, `condition` and `attempt` to `data.run.view.tasks.trials`.
+In **Journey**, select a test and attempt, then **Question**, a call or
+**Result** when available. A call can be refused before a request is
+sent. A later request can include a result without yielding a reply.
+Missing records cannot establish that a call never happened. Open the
+full run to check for skipped or unfinished work.
 
 `list --kind` also accepts `source`, `discovery` and `procurement`.
 Run filters return `data.runs`. The report filter returns `data.reports`.
@@ -530,111 +547,39 @@ establish that an agent could browse the full portal unaided.
 
 ## Test running extrema or MCP counts
 
-Choose a saved local DKAN or CKAN set. For generated minimum or
-maximum questions, check **Suggest the next page** and **Keep a running
-minimum or maximum**. The shorter instruction asks the model to remember
-its best value across pages. PortalScope does no calculation for it.
+Running-value reminders, fixed pages and reduced count schemas are
+historical settings. Use `show RUN` for saved attempts. In a fixed-page
+record, each `fixedPages` checkpoint covers only the rows supplied so
+far. Check the final trial outcome separately.
 
-For generated row-count questions, select MCP and **Explain how to get
-an MCP row count**. The descriptions distinguish a sample from a
-reported total. They suggest a one-row query without a projection
-where those options exist. Only the existing approved MCP tools
-change their descriptions. Direct and Guided stay unchanged. The
-agent can still choose a different tool or arguments.
+### Test MCP count guidance
 
-Use a registered local workspace and an approved model in MODEL.
-Set SET to the saved question run ID and MIN and COUNT to the
-corresponding question IDs. Review each dry-run separately, then use
-its approval and consent as described below.
+For a new MCP count test, choose generated row-count questions from a
+registered local DKAN or CKAN set. Select MCP and **Explain how to get
+an MCP row count** under **Page and count guidance**. This changes the
+description of the approved tools. The agent still chooses its arguments.
 
-To test a smaller count schema, replace `--count-guidance` with
-`--minimal-count` in the MCP count command. Expect
-`mcp-count-minimal-v1` in the count bound. The dashboard equivalent is
-**Remove column selection from the count query** under the count
-guidance option. The descriptions stay the same. The local client
-refuses any explicit `columns` argument, including an empty list.
-Check each journey's calls for `state`, `queryRefusal` and
-`columnsSupplied`. Some refusals have no diagnostic. A refused tool
-call can still lead to a correct answer.
-
-To measure answers when delivery is controlled, use **Supply fixed
-pages without tools** for a local generated minimum or maximum.
-Only use a column approved for disclosure to the model. The dry-run
-is offline. The launch checks size, numeric values and masking
-before any model request and may stop if those checks fail. PortalScope
-sends that entire numeric column in row order from the verified table
-of 101–300 rows. Each request adds up to 100 rows and repeats the
-earlier pages. No previous reply or grade enters a request. The
-scripted option exercises the workflow and submits no answer.
+With an attached owner, set SET to the question set ID and COUNT to a
+row-count question ID. Leave private traces off.
 
 ```sh
-portalscope workspace --workspace "$WORKSPACE" --attach trials "$SET" --select "$MIN" --model "$MODEL" --fixed-pages --dry-run
+portalscope workspace --workspace "$WORKSPACE" --attach trials "$SET" --select "$COUNT" --condition mcp --count-guidance --dry-run
 ```
 
-Omit access flags. Expect the single condition `alone`, a
-`data.bounds[0].fixed_pages` disclosure and the page guidance bound
-`fixed-pages-v1`. For the running value reminder, replace the flag
-with `--fixed-pages-retain` and expect `fixed-pages-retain-v1`.
-Use the neutral fixed pages run as CONTROL and the reminder run as RUN.
-Inspect `data.run.view.journeys[].fixedPages` with `show`.
-Each checkpoint scores only the visible rows. Use the trial outcome
-for final accuracy. A missing last checkpoint is incomplete. This
-measures recomputation with earlier rows still present. It cannot
-establish unaided recall or the ability to find the next page.
+Check `data.bounds[0].count_guidance` for `mcp-count-v1`. Follow the
+approval and consent steps under **Run local MCP trials**. Preview an
+unchanged control separately by omitting `--count-guidance`.
 
-Preview the autonomous paging and MCP count controls separately.
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach trials "$SET" --select "$MIN" --with-mcp --model "$MODEL" --retain-extrema --dry-run
-portalscope workspace --workspace "$WORKSPACE" --attach trials "$SET" --select "$COUNT" --condition mcp --model "$MODEL" --count-guidance --dry-run
-```
-
-Check recipients, selected IDs, targets and limits. Expect
-`data.bounds[0].page_guidance` of `running-extreme-v1` or
-`data.bounds[0].count_guidance` of `mcp-count-v1`. Copy that preview's
-`data.approval` into APPROVAL. Replace `--dry-run` with
-`--approve "$APPROVAL" --consent "$APPROVAL"` and keep every other
-option the same. Use a new approval for each control. Omit the extra
-flag for an untreated run, or replace `--retain-extrema` with
-`--page-guidance` for the previous offset hint. Use just one of
-`--page-guidance`, `--retain-extrema`, `--count-guidance`,
-`--minimal-count`, `--fixed-pages` or `--fixed-pages-retain`.
-The two checked pagination boxes in the dashboard correspond to the
-single flag `--retain-extrema`. The previous hint has the bound
-`next-offset-v1`. Untreated previews omit both guidance bounds.
-
-The autonomous paging example compares Direct, Guided and MCP.
-The count example uses only MCP. For counts, compare count guidance
-(CONTROL) with minimal count (RUN). For every variant, including
-fixed pages, add `--attempts 3` to both preview and launch for three
-attempts per method and question, as in this study. Run approval
-and model disclosure consent are separate decisions bound to the
-same preview digest. Use the finished launch's `data.run.id` for
-RUN and the reference run ID for CONTROL. Leave private traces, evidence interventions,
-scope guides and aggregates off.
-
-Inspect the results with the same workspace flags.
-
-```sh
-portalscope workspace --workspace "$WORKSPACE" --attach show "$RUN"
-portalscope workspace --workspace "$WORKSPACE" --attach compare "$CONTROL" "$RUN"
-```
-
-Check the version, next-page delivery, target amount and final grade
-separately. For counts, inspect confirmed pages under `mcpVisibility`
-and the Journey's row calls. A returned query can report a table
-total even when it shows only one row. A tool error or client refusal
-provides no verified total. Column selection, page size and offset
-categories describe a query without revealing field names. They
-cannot establish the precise cause of a failure. For refused MCP queries
-with invalid arguments, `queryRefusal` shows the first structural issue
-found in a fixed order. Other client refusals have no such label.
+Inspect `mcpVisibility` and the recorded row calls. One row can come
+with a reported total. Neither a client refusal nor a tool error
+establishes a total. For an invalid query, `queryRefusal` can identify
+the first structural issue. Other refusals can lack that label.
 
 ## Test next-page guidance
 
 For a saved local DKAN or CKAN question set, select only generated
-minimum or maximum questions. In Agent tests, check **Suggest the next
-page**. For example, set SET and MIN to the saved run and question IDs.
+minimum or maximum questions. Under **Page and count guidance**,
+check **Suggest the next page**. For example, set SET and MIN to the saved run and question IDs.
 
 ```sh
 portalscope workspace --workspace "$WORKSPACE" --attach trials "$SET" --select "$MIN" --with-mcp --page-guidance --dry-run
@@ -646,9 +591,8 @@ Use the same options with `--approve "$APPROVAL"` in place of
 `--dry-run`. For a real model include `--model "$MODEL"` during both
 preview and launch, and `--consent "$APPROVAL"` at launch. Use fresh
 approval for a control run without `--page-guidance`. Omit `--with-mcp`
-to use only Direct and Guided. Leave traces, aggregate tools, procurement
-guides and evidence interventions off. The owner must register the local
-site and any model or MCP access beforehand.
+to use only Direct and Guided. Leave private traces off. The owner
+must register the local site and any model or MCP access beforehand.
 
 PortalScope adds a client instruction after a complete unfiltered page
 from the selected table reports more rows. It asks the agent to check
@@ -711,8 +655,7 @@ portalscope workspace --workspace "$WORKSPACE" --attach trials "$SET" --first 2 
 
 `--with-mcp` selects Direct, Guided and MCP. For a subset, use repeated
 `--condition` in the order `fetch`, `fetch-guided`, `mcp`. MCP works alone.
-Only generated questions from an existing set are eligible. Leave out
-extra aggregate tools, scope guides and manual evidence. For an approved
+Only generated questions from an existing set are eligible. For an approved
 model use `--model` on both commands, register it on the owner and pass
 the same digest as `--consent` and `--approve` on launch. Recheck a
 repeat with `--dry-run` and supply a matching approval.
@@ -725,7 +668,7 @@ method leaves scores unpaired. Inspect `data.run.view.mcpTools`,
 The scripted probe requests ten rows and reads the reported total
 from the delivered tool preview. A missing total can lead to no answer.
 For the compact launch above, set RUN to `data.run.id`. The following
-commands inspect the full evidence and save a snapshot in Reports.
+commands inspect the full evidence and save a copy under **Runs → Saved reports**.
 
 ```sh
 portalscope workspace --workspace "$WORKSPACE" --attach show "$RUN"
@@ -910,8 +853,9 @@ for a saved setup. Study files use `portalscope/study/1`, up to eight
 steps and 64 KiB. Use `-` to read a file from stdin. Plans omit grants,
 private prompts, paths and consent. References to a source or baseline
 require that same saved record. Use a revised set as a trial source.
-Observatory can export a plan from setup or a run and preview an imported
-plan without starting it.
+Choose **Study plan** on a supported run or setup to export a recipe.
+Use **Runs → Preview study plan** to inspect an imported plan without
+launching it.
 
 A standalone scan preview shows the resolved plan. Running a scan does
 not require an approval flag. For model trials, `--agent-model` registers
@@ -922,8 +866,7 @@ question source digest is a different field.
 The optional `questions --sample-seed N` varies dataset and question
 selection. Use 0 for the historical default or 1–999999 for a repeatable
 alternative. The catalogue and data must remain unchanged for replay.
-An exported study keeps nonzero seeds. For the Birch and Willow study,
-use `--sample 18 --sample-seed 1 --per-template 20` and verify coverage.
+An exported study keeps nonzero seeds.
 
 For a separate evaluation, use `questions "$SITE" --origin-run "$BEFORE"`,
 then use `show ID --compact` for question IDs and `skip_reasons` counts.
@@ -950,36 +893,9 @@ same models. Re-preview on drift. Choose `--condition fetch` and/or
 `--condition fetch-guided` in that order, `--guidance adapter|portal`,
 `--attempts 1..3`, `--seconds`, `--tokens`, `--budget` and `--interval`.
 Trace collection requires explicit `--trace` and excludes private grading.
-Use `--aggregates` for eligible local grant or procurement questions or `--evidence MODE`
-for eligible manual grants. Check capabilities and the set's
-`aggregateIds` and `evidenceIds`. Inspect trials and journeys under
-`show`, and paired, unmatched and changed settings under `compare`.
-Separate factual accuracy, answer format, evidence and human review.
-
-For the registered synthetic procurement resources, select only supplied
-numeric IDs from `procurementIds` in the full question-set response.
-Preview with `trials --aggregates --dry-run` and check for
-`procurement-v1` under bounds. PortalScope reads each assigned table at
-setup and again for each operation. A complete match to the frozen data is
-required. The model selects the scope and count or signed sum. The journey
-includes synthetic identifiers, calculated result and, where available,
-`answerAgrees` for each delivered result. This flag compares the submitted
-number with the calculation. The supplied key grades accuracy separately.
-Omit `--aggregates` for the fetch-only control.
-
-To test clearer business rules on the same pinned numeric questions,
-add `--scope-guide`. Check for `scope_guide: procurement-scopes-v2` under
-bounds and verify the recipient and approval again. Without
-`--aggregates`, the fetch description carries the rules and no calculation
-tool is available. With both flags, the verified tool carries the same
-rules. Either flag requires a setup read per assigned table. API guidance
-is independent. Keep it fixed when comparing these conditions.
-
-For the separate fetch-only wording comparison, use
-`--brief-scope-guide` instead of `--scope-guide`. The brief option
-requires the same local procurement selections, a fresh preview and
-consent. It cannot be combined with `--aggregates`. Check the bounds
-for `procurement-scopes-brief-v1` and the plan for `scope_guide: "brief"`.
+Use `show` for trials and recorded calls. Check matched attempts,
+exclusions and changed settings under `compare`. Separate factual
+accuracy, format compliance, supporting evidence and human review.
 
 ### Named evaluations
 
@@ -989,10 +905,10 @@ The original question set must be available. Each baseline can have
 one active evaluation. Names are unique in a workspace, ignoring case.
 For editable presets use
 `configure` instead. In Observatory choose **Save evaluation** on a
-finished agent test or open **Evaluations**.
+finished agent test or open **Compare → Evaluations**.
 
 ```sh
-ps_work save-evaluation "$BEFORE" "Monthly grant checks"
+ps_work save-evaluation "$BEFORE" "Monthly table checks"
 ps_work evaluations
 # Set EVAL to data.id from save-evaluation or an id in data.evaluations.
 ps_work evaluate "$EVAL" --dry-run
@@ -1103,8 +1019,9 @@ If you have already made the edit, restore and verify the original state
 before starting a new baseline to test that edit. Without a verified
 restoration, a new baseline can measure future changes only.
 
-Run `ps_work evaluations --compact` and check each entry for
-`needsNewBaseline: true`. PortalScope requires the same trial version
+Run `ps_work evaluations`. Entries marked `readOnlyStudy: true` cannot
+start a new series. Start a separate test from **Runs → New agent test**.
+For other entries, check `needsNewBaseline: true`. PortalScope requires the same trial version
 for a named repeat. If the version differs or is missing, saving the old
 test as a new baseline, previewing a repeat and launching it are blocked.
 Keep the old evaluation to inspect past results. Matching historical
@@ -1325,8 +1242,8 @@ An edited score outside the observed range cannot establish what
 caused the difference. PortalScope cannot verify the edit, the restoration or how
 runs were chosen. Review the counts before sharing small samples.
 
-Choose **Save decision report** and find it under **Reports → Decision
-reports**. The separate regression filters cover standalone regression
+Choose **Save decision report** and find it under **Runs → Saved reports →
+Decision reports**. The separate regression filters cover standalone regression
 checks only. Browser saves check the preview against the current evidence.
 CLI saves compute a fresh report. Exported reports omit private run
 IDs and names. Keep the workspace JSON private. Saved copies remain
@@ -1387,7 +1304,7 @@ Repeat before attributing changes to a portal edit.
 
 In **Evaluations**, open a saved evaluation, select a finished repeat
 and use **Check limits**. **Inspect attempts** opens the same pair.
-**Save regression report** adds a standalone check to **Reports**.
+**Save regression report** adds a standalone check to **Runs → Saved reports**.
 To include the available control evidence, use **Create decision report**
 on the evaluation instead.
 
@@ -1484,7 +1401,7 @@ the same store. Inspect the existing run before a deliberate new repeat.
 ## Verify questions and review evidence
 
 - `build SET ANCHOR` lists calculations for a saved question's table.
-  Add `--template row-count --wording "How many awards are listed?"`
+  Add `--template row-count --wording "How many rows are listed?"`
   or a calculation such as `sum` with `--column FIELD`.
 - `import SET FILE` previews a local `portalscope/questions/1` document.
   Use `--row 1` repeatedly for selection and add `--verify` for portal

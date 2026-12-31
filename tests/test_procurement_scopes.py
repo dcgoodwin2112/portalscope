@@ -6,11 +6,10 @@ import unittest
 from unittest.mock import patch
 
 from opendata_agent_check import compare
-from opendata_agent_check.workspace import procurement as p, experiments
-from opendata_agent_check.workspace.engine import Problem
+from opendata_agent_check.workspace import procurement as p, experiments, reports
+from opendata_agent_check.workspace.api import Actions
 from tools import run_procurement_scopes as study
-from . import test_verified_procurement as previous
-from .provider_fake import openai_reply
+from .test_verified_procurement import archive
 
 
 class Scope(unittest.TestCase):
@@ -39,12 +38,6 @@ class Scope(unittest.TestCase):
                 self.assertIn("first awarded in 2025", text)
                 self.assertIn("including earlier awards", text)
                 self.assertIn("amended values", text)
-        tools = p.Tools.__new__(p.Tools)
-        tools.execute = False
-        tools.blocked = lambda: False
-        tools.kind = "raw"
-        with patch.object(p, "read", side_effect=AssertionError):
-            self.assertTrue(tools.run(p.NAME, dict(scope="active_year_end", operation="sum"), None).refusal)
 
     def test_match(self):
         from .test_procurement_annual import matrix
@@ -75,59 +68,33 @@ class Scope(unittest.TestCase):
                 report.match(bad)
 
     def test_repeat(self):
-        a, fake = previous.Verified.workspace(self)
-        a.w.models.append("second-model")
-        fake.script[:] = [openai_reply("ANSWER: -950")]
-        first, repeat, current = [a.trial(scope_guide=x)["id"] for x in (False, True, True)]
-        other = a.trial(scope_guide=True, model="second-model")["id"]
-        self.assertIn("procurement scope guidance", a.api.read(other, first, models=True)["delta"]["why"])
-        self.assertTrue(a.api.read(other, repeat, models=True)["delta"]["comparable"])
-        self.assertIn("scope guidance changed", str(a.api.read(current, first)["delta"]["coverage"]))
+        _, first, plain = archive(self)
+        _, repeat, full = archive(self, guide=True)
+        _, other, second = archive(self, guide=True, model="second-model")
+        self.assertIn("procurement scope guidance", experiments.model_issues(first, other, plain, second))
+        self.assertEqual(experiments.model_issues(repeat, other, full, second), [])
+        self.assertIn("scope guidance changed", str(compare.compare(plain, full)["tasks"]["coverage"]))
 
     def test_guidance(self):
-        a, fake = previous.Verified.workspace(self)
-        for extras in (dict(model="scripted"), dict(selected=[a.q["id"]]), dict(trace=True),
-                       dict(selected=[a.q["id"], *a.settings["selected"]]), dict(scope_guide=1)):
-            with self.assertRaises(Problem):
-                a.trial(**(dict(scope_guide=True, aggregates=False) | extras))
-        args = dict(scope="amendments_2025", operation="sum")
-        fake.script.clear()
-        rows = []
+        from tools import verified_procurement_results as results
         for execute in (False, True):
-            fake.script.extend([openai_reply(calls=[("a", p.NAME, args)], stop="tool_calls"),
-                              openai_reply("ANSWER: -950")])
-            start = len(fake.requests)
-            row = a.trial(scope_guide=True, aggregates=execute)
-            rows.append(row)
-            body = fake.requests[start][2]
-            self.assertNotIn(b"-950", body)
-            defs = [d["function"] for d in json.loads(body)["tools"]]
-            self.assertEqual([d["name"] for d in defs], ["fetch", p.NAME] if execute else ["fetch"])
-            self.assertTrue(defs[-1]["description"].endswith(p.glossary("annual")))
-            tasks = row["view"]["tasks"]
-            self.assertEqual(tasks["scope_guide"], p.GUIDE)
-            self.assertEqual("aggregate_tools" in tasks, execute)
-            call, = row["view"]["journeys"][0]["calls"]
-            self.assertEqual(call["state"], "returned" if execute else "refused")
-            self.assertEqual(len(call["requests"]), int(execute))
-            self.assertEqual("calculation" in call, execute)
-            from tools import verified_procurement_results as results
+            workspace, row, doc = archive(self, guide=True, execute=execute)
+            lines = reports.agent_summary(Actions(workspace).read(row["id"])["run"])
+            self.assertIn("Procurement scope guide v2", str(lines))
+            self.assertEqual("Fetch only" in str(lines), not execute)
+            self.assertNotIn("-950", str(lines))
             meta = dict(site="ckan", ledger="maple", question="amendments", representation="annual", round=1)
             journey = row["view"]["journeys"][0]
-            results.audit(meta, tasks["trials"][0], journey, row)
+            trial = row["view"]["tasks"]["trials"][0]
+            results.audit(meta, trial, journey, row)
             if not execute:
-                with patch.dict(call, requests=[1]), self.assertRaises(p.EvidenceError):
-                    results.audit(meta, tasks["trials"][0], journey, row)
-            doc = json.loads((a.root / row["id"] / "results.json").read_bytes())
+                with patch.dict(journey["calls"][0], requests=[1]), self.assertRaises(p.EvidenceError):
+                    results.audit(meta, trial, journey, row)
             for bad in (dict(scope_guide="bad"), dict(aggregate_tools="grants-v1")):
                 broken = deepcopy(doc)
                 broken["tasks"].update(bad)
                 with self.assertRaises(compare.CompareError):
                     compare.parse(json.dumps(broken).encode())
-            changed = json.loads((a.root / (row["id"]+".json")).read_text())
-            del changed["settings"]["scope_guide"]
-            experiments.restore(a.w, changed)
-            self.assertEqual(changed["state"], "failed")
-        a.w.close()
-        a.open()
-        self.assertTrue(all(a.api.read(row["id"])["run"]["state"] == "finished" for row in rows))
+            del row["settings"]["scope_guide"]
+            experiments.restore(workspace, row)
+            self.assertEqual(row["state"], "failed")

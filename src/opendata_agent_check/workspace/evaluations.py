@@ -40,6 +40,8 @@ def listing(w):
     for row, e in entries(w):
         entry = dict(id=e["id"], name=e["name"], baseline=row["id"], source=e["source"],
                      runs=history.get(e["id"], []))
+        if experiments.retired_trial(row["settings"]):
+            entry["readOnlyStudy"] = True
         try:
             if info := status(w, e):
                 entry["comparison"] = info

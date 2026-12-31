@@ -45,7 +45,7 @@ function showSession(open){
   $("nav").hidden=$("#new").hidden=!open;
   if(!open){
     clearTimeout(activityTimer);clearTimeout(timer);
-    $("#tools-back").hidden=$("#activity").hidden=true;
+    $("#activity").hidden=true;
     $("#activity").replaceChildren();$("#verification").replaceChildren();
     page.replaceChildren();modal.close();$("#content").replaceChildren();
     ++epoch;token="";sessionStorage.removeItem("session");$("#code").focus();
@@ -83,7 +83,7 @@ async function workspaceIndex(){
 }
 async function route(){
   clearTimeout(activityTimer);
-  $("#tools-back").hidden=$("#activity").hidden=$("#verification").hidden=true;
+  $("#activity").hidden=$("#verification").hidden=true;
   const my=++epoch; clearTimeout(timer); modal.close(); say(); current=null;
   if(!token){showSession(false);return}
   const [path,id,base,mode]=location.hash.slice(1).split("/");
@@ -91,12 +91,11 @@ async function route(){
     const list=await workspaceIndex();
     if(my!==epoch)return;
     index=list; showSession(true);
-    const sectionId=currentSection(path,id);
+    const sectionId=currentSection(path,base);
     document.querySelectorAll("nav a,#new").forEach(a=>{
       if(a.hash==="#"+sectionId)a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     });
-    $("#tools-back").hidden=sectionId!=="tools"||path==="tools";
     put($("#host"),"●  Local workspace");
     workspaceActivity(my);
     if(index.building)monitorVerification(index.building.id,my);
@@ -105,8 +104,8 @@ async function route(){
     if(path==="welcome" || !path&&!index.runs.length){welcomePage();return}
     if(path==="suitability"){await suitabilityPage(id,my,base);return}
     if(path==="questions"){questionLibrary();return}
-    if(path==="tools"){specialistTools();return}
-    if(path==="new"&&archivedStudy(byId(id))){go("run/"+id);return}
+    if(path==="journey"){await journeyPage(id,base,my);return}
+    if(path==="new"&&(archivedStudy(byId(id))||byId(id)?.readOnlyStudy)){go("run/"+id);return}
     if(path==="grading"&&byId(id)?.kind==="questions"&&byId(id).state==="finished"&&byId(id).questionCount){
       await gradingEditor(id,base==="bulk",my);return;
     }
@@ -152,14 +151,11 @@ async function route(){
     else historyPage();
   }catch(e){if(my===epoch)error(e)}
 }
-function currentSection(path,id){
-  if(["variation","intervention","decision"].includes(path))return "evaluations";
-  const kind=byId(id)?.kind;
-  if(["tools","find-source"].includes(path)||(["run","new"].includes(path)&&kind==="source"))return "tools";
-  if(["agent","build","grading","import","questions"].includes(path)||
-      (["run","new"].includes(path)&&kind==="questions")||path==="new"&&kind==="agent")return "questions";
-  if(["compare","reports","evaluations","new"].includes(path))return path;
-  return path==="welcome"||!path&&!index.runs.length?"welcome":"runs";
+function currentSection(path,base){
+  if(path==="journey"||path==="new")return path;
+  if(["compare","evaluations","variation","intervention","decision"].includes(path)||
+    (path==="run"&&base&&byId(base)?.state==="finished"))return "compare";
+  return "runs";
 }
 let activityTimer;
 function workspaceActivity(my){
@@ -273,46 +269,6 @@ function questionLibrary(){
   };
   input.oninput();
 }
-function specialistTools(){
-  const runs=sorted(), scans=runs.filter(r=>r.kind==="check"&&r.state==="finished"&&r.targeted);
-  const manual=runs.filter(r=>r.kind==="agent"&&r.state==="finished"&&r.manualCount);
-  function tool(key,title,description,links){
-    const commands=index.specialists?.[key]||[];
-    return html`<article class="tool-entry">
-      <h3>${title}</h3><p>${description}</p>
-      <div class="row">${links}</div>
-      ${commands.length?html`<p class="tool-cli"><span class="cap">CLI</span> ${commands.map(cmd=>html`<code>${cmd}</code>`)}</p>`:""}
-    </article>`;
-  }
-  put(page,html`<h1>Specialist tools</h1>
-    <p>Test source selection, review a reply or preview a study plan. Opening a tool starts no trials.</p>
-    <div class="tool-layout">
-      <section class="panel pad"><div class="k">Targeted scans</div>
-        ${tool("source","Source choice","Choose competing tables from a targeted scan and check the source behind an answer.",
-          scans.length?html`<label>Targeted scan<select id="source-scan">${options(scans)}</select></label>
-            <a id="open-source" href="#find-source/${scans[0].id}">Review sources →</a>`:
-            html`<a href="#new">Start a check and choose datasets →</a>`)}
-      </section>
-      <section class="panel pad"><div class="k">Manual grading</div>
-        ${tool("evidence","Review answers","Open a saved test, select a manual attempt and choose Review reply. Replies stay hidden until requested.",
-          manual.length?html`<label>Agent test<select id="manual-run">${options(manual)}</select></label>
-            <a id="open-manual" href="#run/${manual[0].id}">Open trial matrix →</a>`:
-            html`<a href="#questions">Choose a question set →</a>`)}
-      </section>
-    </div>
-    <section class="panel pad space plan-tools"><div><div class="k">Study plans</div><h2>Review a plan before running it</h2>
-      <p class="sub">Check a local JSON file against the available portals, models and limits. Previewing grants no permissions.</p></div>
-      <button id="study-import">Preview plan →</button>
-    </section>
-    <details class="panel pad"><summary>Use these tools from the command line</summary>
-      <p class="sub">Run <code>portalscope workspace capabilities</code> to see the available commands. For details, use <code>portalscope workspace COMMAND --help</code>.</p>
-      <p class="sub">Study plans · ${index.specialists?.plans?.join(" · ")||"export · plan · run"}. ${index.attachCLI?"Use --attach with this workspace.":"Close the dashboard before using this workspace in the CLI, or start the server with --attach-cli."}</p>
-    </details>`);
-  on($("#study-import"),previewStudy);
-  if(manual.length)$("#manual-run").onchange=()=>{$("#open-manual").hash="run/"+$("#manual-run").value};
-  if(scans.length)$("#source-scan").onchange=()=>{$("#open-source").hash="find-source/"+$("#source-scan").value};
-}
-
 // A decorative orbital mark. Its tracks illustrate the brand, never a run or score.
 function orbit(){
   const rings=Array.from({length:10},(_,i)=>(i+1)*8);
@@ -423,13 +379,19 @@ async function archivedDetail(r,base,my){
 function historyPage(){
   put(page,html`<section class="skyline panel">
       ${orbit()}<div class="hero-copy"><div class="k">PortalScope &nbsp; / &nbsp; Workspace</div>
-      <h1>Observatory</h1><div id="latest-check">${latestCheck()}</div><a class="btn sub" href="#welcome">Getting started →</a></div>
+      <h1>Runs</h1><div id="latest-check">${latestCheck()}</div><a class="btn sub" href="#welcome">Getting started →</a></div>
     </section>
+    <div class="row run-shortcuts">
+      <a class="btn" href="#agent">New agent test →</a>
+      <a href="#questions">Question sets</a><a href="#evaluations">Evaluations</a>
+      <a href="#reports">Saved reports</a><button class="link right" id="study-import">Preview study plan</button>
+    </div>
     <div class="row log-tools"><h2>Run history</h2><span id="run-count" class="mut" role="status"></span>
       <input class="right" id="search" type="search" aria-label="Filter by name, target or state" placeholder="Find a run…"><label class="sr" for="run-kind">Run type</label><select id="run-kind">
       <option value="">All runs</option><option value="check">Portal checks</option><option value="questions">Question sets</option>
       <option value="agent">Agent tests</option>${index.runs.some(r=>r.kind==="discovery")?html`<option value="discovery">Archived API discovery</option>`:""}<option value="source">Source choice</option>
-      ${index.runs.some(r=>r.kind==="procurement")?html`<option value="procurement">Archived payments and inspections</option>`:""}</select><a class="btn" href="#agent">New agent test →</a></div><div class="panel scroll" id="run-history"></div>`);
+      ${index.runs.some(r=>r.kind==="procurement")?html`<option value="procurement">Archived payments and inspections</option>`:""}</select></div><div class="panel scroll" id="run-history"></div>`);
+  on($("#study-import"),previewStudy);
   $("#run-kind").onchange=$("#search").oninput=historyRows; historyRows();
 }
 function historyOutcome(r){
@@ -449,7 +411,10 @@ function historyRows(){
         ${evaluationLabel(r)?html`<p class="note wrap">${evaluationLabel(r)}</p>`:""}${decisionLinks(r.id)}</div></div></td>
     <td>${archivedStudy(r)?site(r):r.platform?.toUpperCase()||"—"}<p class="note">${r.label?site(r):""}</p></td><td>${r.kind==="discovery"&&r.imported?"Saved study":date(r.started)}</td>
     <td>${historyOutcome(r)}${runStatus(r)}</td><td>${coverage(r)}</td><td><div class="row"><a href="#${runPath(r)}">Inspect</a>
-    ${active(r)||archivedStudy(r)?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
+    ${r.kind==="check"&&r.state==="finished"&&r.targeted?html`<a href="#find-source/${r.id}">Test source choice</a>`:""}
+    ${r.kind==="agent"?html`<a href="#journey/${r.id}">Journey</a>
+      ${r.manualCount&&r.state==="finished"?html`<a href="#journey/${r.id}/review">Review replies</a>`:""}`:""}
+    ${active(r)||archivedStudy(r)||r.readOnlyStudy?"":html`<a href="#new/${r.id}">Rerun</a>`}</div></td></tr>`)}
     </tbody></table>`:html`<p class="empty">${index.runs.length?"No runs match this filter.":html`<a href="#new">Start a portal check →</a>`}</p>`);
 }
 function datasetPicker(source, update){
@@ -646,7 +611,7 @@ function setup(copy,selecting=false,retest=false){
 function compareForm(){
   const rows=sorted().filter(r=>r.kind!=="questions"&&(!archivedStudy(r)||r.state==="finished"));
   const ready=rows.filter(r=>r.state==="finished"&&rows.some(other=>other.id!==r.id&&other.kind===r.kind));
-  put(page,html`<div class="row"><h1>Compare runs</h1><a class="btn right" href="#tools">Source tests and plans →</a></div><p>Choose a saved baseline and a second run. Different sites can be inspected side by side.</p>
+  put(page,html`<div class="row"><h1>Compare runs</h1><a class="btn right" href="#evaluations">Evaluations →</a></div><p>Choose a baseline and another run of the same type. For planned repeats and regression checks, open Evaluations.</p>
     ${ready.length && rows.length>1?html`<form id="pair" class="panel pad space">
       <label>Baseline<select id="left">${options(ready)}</select></label>
       <label class="space">Compare with<select id="right">${options(rows)}</select></label>
@@ -692,7 +657,7 @@ async function detail(id,baseline,my,failures=false){
     <div class="tabs">${["Findings","Requests","Sample","Activity"].map(t=>html`<button data-tab="${t}">${t}</button>`)}
     <span class="right" id="tracking"></span></div>
     <div class="split" id="work"><div id="list" class="panel">
-      <div class="row tools" id="tools"><select id="layer" aria-label="Filter by layer">${layers.map((s,i)=>html`<option value="${i}">${s}</option>`)}</select>
+      <div class="row tools" id="finding-filters"><select id="layer" aria-label="Filter by layer">${layers.map((s,i)=>html`<option value="${i}">${s}</option>`)}</select>
         ${["All","Changed","Failed","Coverage"].map(f=>html`<button data-filter="${f}">${f}</button>`)}
         <input class="right" id="filter" type="search" placeholder="Find a check" aria-label="Find a check" size="13"></div>
       <div class="scroll"><table><thead></thead><tbody id="rows"></tbody></table></div>
@@ -863,7 +828,7 @@ function redraw(){
   }
   put($("#tracking"),before?html`${live?"Provisional · ":""}Baseline ${short(before.id)} · ${coverage(before)}`:"");
   const finding=s.tab==="Findings";
-  $("#tools").hidden=!finding;
+  $("#finding-filters").hidden=!finding;
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===s.tab));
   document.querySelectorAll("[data-filter]").forEach(b=>{
     b.hidden=!before&&b.dataset.filter==="Changed";
@@ -1073,38 +1038,16 @@ function reportLibrary(rows){
 }
 function reportRows(){return [...index.reports].sort((a,b)=>b.created.localeCompare(a.created))}
 function reports(){
-  const rows=reportRows();
-  const ready=sorted().filter(r=>r.state==="finished"&&r.kind!=="questions");
-  put(page,html`<div class="row"><h1>Reports</h1><a class="btn right" href="#evaluations">Decision reports in Evaluations →</a></div><p>Generate a report from a finished run or comparison. Reports omit site addresses, raw evidence and run labels.</p>
-    ${ready.length?html`<details class="panel pad" ${rows.length?"":"open"}><summary>New report from a finished run</summary><form id="report-form" class="space"><label>Finished run<select id="report-run">${options(ready)}</select></label>
-      <label>Baseline<select id="report-base"></select></label>
-      <button class="primary">Preview report →</button></form></details>`:html`<a href="#new">Start a portal check →</a>`}
-    <div class="row space report-controls"><h2>Saved reports</h2><span class="tag" id="report-count" role="status"></span>
+  put(page,html`<a href="#runs">← Runs</a><h1>Saved reports</h1>
+    <p>Open a saved copy to download it as printable HTML or Markdown. To create a report, open a <a href="#runs">run</a> or <a href="#compare">comparison</a>.</p>
+    <div class="row space report-controls"><span class="tag" id="report-count" role="status"></span>
       <input type="search" class="right" id="report-filter" placeholder="Find a report or run" aria-label="Find reports by evaluation, platform, limits or ID">
       <select id="report-decision" aria-label="Filter by report type or regression result"><option value="">All reports</option>
         <option value="decision-report">Decision reports</option>
         <optgroup label="Standalone regression checks only">
         ${Object.entries(decisionTitles).map(([key,text])=>html`<option value="${key}">${text}</option>`)}</optgroup></select></div>
     <div class="panel sub" id="report-library"></div>`);
-  if(ready.length){
-    const run=$("#report-run"), base=$("#report-base");
-    run.onchange=()=>{
-      const picked=byId(run.value);
-      const choices=ready.filter(r=>r.kind===picked.kind&&r.id!==picked.id);
-      put(base,html`<option value="">Single run</option>${options(choices)}`);
-      base.value=choices.find(r=>r.id===picked.settings.baseline)?.id||"";
-      base.disabled=!choices.length;
-      base.onchange();
-    };
-    base.onchange=()=>{
-      $("#report-form button").textContent=base.value&&canCompareModels(byId(base.value),byId(run.value))?
-        "Preview model comparison →":"Preview report →";
-    };
-    run.onchange();
-    form($("#report-form"),()=>preview({id:run.value,baseline:base.value,
-      models:!!base.value&&canCompareModels(byId(base.value),byId(run.value))}));
-  }
-  reportLibrary(rows);
+  reportLibrary(reportRows());
 }
 // Match the blocks emitted by reports.py. All report text stays escaped.
 function reportBody(markdown,jump=true){
@@ -1136,7 +1079,7 @@ function reportBody(markdown,jump=true){
 async function preview(params,saved=false){
   const my=epoch, result=await api(saved?"report":"preview",params);
   if(my!==epoch)return;
-  show(html`<h2 id="dialog-title">${saved?"Saved report":"Report preview"}</h2><p class="sub">Download HTML and use Print to save a PDF. No site addresses or raw responses are included.</p>
+  show(html`<h2 id="dialog-title">${saved?"Saved report":"Report preview"}</h2><p class="sub">Download HTML to read offline or print to PDF. No site addresses or raw responses are included.</p>
     <div class="row space">${saved?"":html`<button class="primary" id="save">Save report</button>`}
       <button id="html">Printable HTML ↓</button><button id="md">Markdown ↓</button></div>
     ${saved?reportPath(params.id,result.markdown):""}
@@ -1152,7 +1095,7 @@ async function preview(params,saved=false){
     button.disabled=true;
     try{
       await api("preview",{...params,persist:true});
-      go("reports");
+      if(my===epoch)go("reports");
     }finally{button.disabled=false}
   });
   function download(text,type,ext){

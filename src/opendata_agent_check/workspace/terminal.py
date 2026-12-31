@@ -14,7 +14,7 @@ from . import compact, experiments, grading, imports, management, studies
 from .api import Actions
 from .engine import ACTIVE, Problem, Workspace, allowed_sites
 from .imports import unique, reject_constant
-from ..tasks import questions, shown
+from ..tasks import questions
 
 PROTOCOL = "portalscope/workspace/1"
 LAUNCH = {"find-source": "findSource", "scan": "start", "questions": "generate", "trials": "trials"}
@@ -161,30 +161,16 @@ def options(argv):
     methods.add_argument("--condition", action="append", dest="conditions", choices=("fetch", "fetch-guided", "mcp"))
     methods.add_argument("--with-mcp", action="store_const", dest="conditions", const=["fetch", "fetch-guided", "mcp"],
                          help="compare Direct, Guided and registered MCP on the same questions")
-    for key in ("model", "guidance", "baseline", "evidence"):
+    for key in ("model", "guidance", "baseline"):
         cmd.add_argument("--"+key)
     for key in ("tokens", "seconds", "attempts", "interval", "budget"):
         cmd.add_argument("--"+key, type=int)
-    guides = cmd.add_mutually_exclusive_group()
-    guides.add_argument("--brief-scope-guide", dest="scope_guide", action="store_const", const="brief",
-                        help="Add concise procurement rules to fetch only.")
-    guides.add_argument("--scope-guide", action="store_true",
-                      help="Explain registered procurement scopes. Add --aggregates to allow execution.")
     paging = cmd.add_mutually_exclusive_group()
-    paging.add_argument("--retain-extrema", dest="page_guidance", action="store_const", const="retain",
-                        default=False, help="Suggest the next offset and keeping the running minimum or maximum.")
-    paging.add_argument("--fixed-pages", dest="page_guidance", action="store_const", const="fixed",
-                        help="Send cumulative numeric pages of 100 rows without tools (101–300 rows)")
-    paging.add_argument("--fixed-pages-retain", dest="page_guidance", action="store_const", const="fixed-retain",
-                        help="Use fixed pages with a running minimum or maximum reminder")
-    paging.add_argument("--minimal-count", dest="count_guidance", action="store_const", const="minimal",
-                        default=False, help="Use count descriptions and exclude columns from MCP query_rows.")
     paging.add_argument("--count-guidance", action="store_true",
                         help="Explain how to request a total in MCP row-count trials.")
     paging.add_argument("--page-guidance", action="store_true",
                      help="Suggest the next offset on complete pages in local minimum and maximum trials.")
-    for key in ("aggregates", "trace"):
-        cmd.add_argument("--"+key, action="store_true")
+    cmd.add_argument("--trace", action="store_true")
     cmd = add("report", "id")
     cmd.add_argument("--baseline", default="")
     cmd.add_argument("--models", action="store_true", help=model_help)
@@ -240,10 +226,6 @@ def study(api, a):
     if a.op == "find-source":
         args["digest"] = api.w.lookup(a.source).get("selectionDigest", "")
     if a.op == "trials":
-        if args.get("page_guidance") in ("fixed", "fixed-retain"):
-            if a.conditions:
-                raise Problem("Fixed pages run without tools. Omit access methods.")
-            args["conditions"] = ["alone"]
         if a.first is not None and a.selected:
             raise Problem("Choose IDs or a count.")
         if not a.selected:
@@ -402,7 +384,7 @@ def dispatch(api, a, emit):
         return dict(version=__version__, models=data["models"], local=data["sites"], mcp=data["mcp"],
                     sourceMethods=["text","structured"], study=studies.FORMAT, operations=a.operations, defaults=studies.DEFAULTS,
                     specialists=data["specialists"], changes=data["changes"],
-                    endpoint=experiments.BASE, evidence=["off", *shown.GRANT_MODES],
+                    endpoint=experiments.BASE,
                     templates=sorted(questions.CUSTOM), bulk=imports.FORMAT, grading=grading.FORMAT)
     if a.op == "list":
         data = api.index()

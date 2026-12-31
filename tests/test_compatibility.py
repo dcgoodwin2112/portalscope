@@ -4,11 +4,12 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 from opendata_agent_check.checks.api import description
 from opendata_agent_check.model import Got
-from opendata_agent_check.workspace import owner, reports, studies, terminal
+from opendata_agent_check.workspace import compact, evaluations, experiments, owner, reports, studies, terminal
 from opendata_agent_check.workspace.engine import Problem
 from .test_cli import run
 
@@ -19,6 +20,15 @@ RETIRED_ROOT = {"recover-format", "recover-grants", "agent-paths", "aggregates",
 RETIRED = {"discover", "procurement", "claims", "guidance", "grant-case", "compare-three",
            "payments", "impact", "optimize", "performance", "starter"}
 DISCOVERY_FLAGS = {"--cell", "--workers", "--timeout", "--trial-seconds", "--reply-tokens"}
+
+
+RETIRED_FLAGS = {
+    "workspace repeat": DISCOVERY_FLAGS,
+    "workspace trials": {"--aggregates", "--evidence", "--scope-guide", "--brief-scope-guide",
+                         "--fixed-pages", "--fixed-pages-retain", "--retain-extrema", "--minimal-count"},
+    "observe": {"--after-paths", "--agent-paths", "--grant-source", "--maximum-demo", "--minimum-demo",
+                "--quality-demo", "--zero-demo"},
+}
 
 
 class Published(unittest.TestCase):
@@ -37,9 +47,9 @@ class Published(unittest.TestCase):
                 self.assertEqual(code, 0, err)
                 offered = set(re.findall(r"^  (?:-., )?(--[a-z0-9-]+)", output, re.M))
                 expected = set(flags.split())
-                if path == "workspace repeat":
-                    expected -= DISCOVERY_FLAGS
-                    self.assertFalse(DISCOVERY_FLAGS & offered)
+                retired = RETIRED_FLAGS.get(path, set())
+                expected -= retired
+                self.assertFalse(retired & offered)
                 self.assertFalse(expected - offered)
 
     def test_advertised_contract(self):
@@ -57,7 +67,8 @@ class Published(unittest.TestCase):
             self.assertEqual(sorted(data["operations"]), sorted(set(names) - RETIRED))
             self.assertEqual(len(data["operations"]), 43)
             self.assertEqual(set(data["defaults"]), {"find-source", "scan", "questions", "trials"})
-            self.assertFalse({"discovery", "procurement"} & data.keys())
+            self.assertFalse({"discovery", "procurement", "evidence"} & data.keys())
+            self.assertFalse({"aggregates", "scope_guide", "evidence"} & data["defaults"]["trials"].keys())
             self.assertFalse(RETIRED & owner.ALLOWED)
             self.assertTrue(owner.ALLOWED <= set(data["operations"]))
             self.assertEqual(set(data["defaults"]), set(terminal.LAUNCH))
@@ -130,6 +141,132 @@ class Published(unittest.TestCase):
                                       event["error"])
                     self.assertEqual(path.read_bytes(), original)
                     self.assertEqual(len(list(root.glob("*.json"))), n)
+
+    def test_archived_flags(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for flag in RETIRED_FLAGS["workspace trials"]:
+                args = ["workspace", "trials", "old", "--workspace", str(root/"store"), flag]
+                self.assertEqual(run(args + (["required"] if flag == "--evidence" else []))[0], 2)
+            for flag in RETIRED_FLAGS["observe"]:
+                self.assertEqual(run(["observe", "--out", str(root/"report"), flag, "old"])[0], 2)
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_ordinary_approval_and_pin(self):
+        # Golden hashes from 7f2f39b. Always simulate the same writer version here.
+        url = "https://example.com/"
+        w = SimpleNamespace(sites={}, models=["scripted"], ca_file=None)
+        with patch.object(studies, "__version__", "0.13.0"):
+            for inactive in ({}, dict(aggregates=False, evidence="off", scope_guide=False)):
+                plan = studies.recipe(dict(op="questions"), dict(op="trials", **inactive))
+                self.assertEqual(studies.validate(w, plan, url)["approval"],
+                                 "2fa8ed7fd772ad86b9c2e230c130cf48010abea13fddbc035c11f75645961f4e")
+        row = dict(id="run", state="finished", kind="agent", digest="baseline-hash",
+                   settings=dict(source="q", selected=["one"], url=url))
+        w.docs = {"run": {}}
+        w.root = Path(".")
+        w.lookup = {"run": row, "q": dict(state="finished", kind="questions", digest="set-hash")}.__getitem__
+        with patch.object(evaluations, "read_file"), patch.object(experiments, "digest", return_value=row["digest"]):
+            self.assertEqual(evaluations.definition(w, row)[1],
+                             "56331c208d44345a704067571a12fc0b81006620b34540e93d2c9d5b6f1b5290")
+
+    def test_archived_settings(self):
+        from .test_workspace_agents import LiveAgents
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        first = a.trial()["id"]
+        key = evaluations.save(a.w, first, "Stored")["id"]
+        row = a.w.lookup(first)
+        original = row["settings"]
+        evidence = {f: f.read_bytes() for f in a.root.rglob("*") if f.is_file()}
+        hits = len(a.portal.hits)
+        for change in (dict(aggregates=True), dict(evidence="required"), dict(scope_guide=True),
+                       dict(scope_guide="brief"), dict(page_guidance="fixed"), dict(page_guidance="retain"),
+                       dict(page_guidance="fixed-retain"), dict(count_guidance="minimal"), dict(conditions=["alone"]),
+                       dict(conditions=["fetch", "alone"]), dict(aggregates=0), dict(scope_guide=None),
+                       dict(page_guidance=1), dict(count_guidance="false"), dict(evidence="OFF")):
+            with self.subTest(change=change):
+                step = dict(op="trials", **a.settings, **change)
+                with self.assertRaisesRegex(Problem, "read-only"):
+                    studies.validate(None, studies.recipe(dict(op="scan"), step))
+                with self.assertRaisesRegex(Problem, "read-only"):
+                    a.start("trials", **(a.settings | change))
+                # Exercise the owner paths on the in-memory copy. Never rewrite a saved approval.
+                row["settings"] = original | change
+                self.assertTrue(compact.summary(a.api.read(first)["run"])["readOnlyStudy"])
+                self.assertTrue(compact.result(a.api.index())["evaluations"][0]["readOnlyStudy"])
+                with self.assertRaisesRegex(Problem, "read-only"):
+                    a.api.study_plan(id=first)
+                with self.assertRaisesRegex(Problem, "read-only"):
+                    a.start("trials", **a.settings, baseline=first)
+                for new in (True, False):
+                    with self.assertRaisesRegex(Problem, "read-only"):
+                        evaluations.review(a.w, key, "a"*32, new_series=new)
+                row["settings"] = original
+        self.assertEqual(len(a.portal.hits), hits)
+        self.assertEqual(evidence, {f: f.read_bytes() for f in a.root.rglob("*") if f.is_file()})
+
+    def test_delivered_results(self):
+        from opendata_agent_check.workspace import calculation
+        call = dict(tool="duplicate_amounts", state="returned", data=True, requests=[1], turn=2,
+                    verified=True, clipped=False, chars=80, shown=True)
+        for field, missing in (("clipped", True), ("verified", False), ("requests", []), ("chars", 0), ("shown", False)):
+            self.assertFalse(calculation.verified_delivery(call | {field: missing}))
+        mode = "fix-field-align"
+        path = dict(number=1, trial=1, attempt=1, condition="fetch", turns=2, calls=[], evidenceRetry=True,
+                    fixedEvidence=True, draftResult=False, sent=True)
+        trial = dict(condition="fetch", attempt=1, turns=2, requests=2, tool_calls=0, reason="manual-review")
+        self.assertTrue(calculation.matches_trial(mode, path, trial, 1))
+        self.assertFalse(calculation.matches_trial(mode, path, dict(trial, requests=1), 1))
+        self.assertFalse(calculation.matches_trial(mode, dict(path, turns=0), dict(trial, turns=0, reason="limit"), 1))
+        self.assertFalse(calculation.matches_trial(mode, dict(path, turns=0, evidenceRetry=False),
+                                                   dict(trial, turns=0, requests=0, reason="limit"), 1))
+
+    def test_archived_guidance(self):
+        from .test_workspace_agents import LiveAgents
+        from opendata_agent_check.workspace import grading
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate("ckan")
+        key = a.trial(conditions=["fetch"])["id"]
+        row = a.w.lookup(key)
+        row["settings"]["evidence"] = "execute-align-portal"
+        row["view"]["questions"][0]["grading"] = dict(mode="manual")
+        path, = row["view"]["journeys"]
+        metadata = dict(tool="fetch", fieldNote="visible", requests=[1], shown=True, turn=1)
+        lookup = dict(tool="duplicate_amounts", state="returned", data=True, requests=[2], turn=2,
+                      verified=True, clipped=False, chars=80, shown=True)
+        path.update(calls=[metadata, lookup], metadata=dict(source="observe", enhanced=True))
+        row["requests"] = [dict(seq=1, sent=True, purpose="task-fetch", url=a.url+"/llms.txt", status=200)]
+        self.assertEqual(a.api.read(key)["run"]["guideRequests"], 1)
+        lines = " ".join(reports.provenance(row, "Before"))
+        self.assertIn("Portal guide", lines)
+        self.assertIn("Verified duplicate results delivered on 1 of 1", lines)
+        row["requests"][0]["url"] = a.url + "/api/3/action/datastore_info"
+
+        def visibility(source="observe"):
+            row["settings"]["evidence"] = "execute-align-" + source
+            path["metadata"]["source"] = source
+            return reports.visibility(row)["attempts"][0]
+
+        self.assertTrue(visibility()["after"])
+        self.assertFalse(visibility()["supplied"])
+        metadata["turn"] = 2
+        self.assertFalse(visibility()["after"])
+        metadata["shown"] = False
+        self.assertFalse(visibility()["discovered"])
+        lookup["state"] = "refused"
+        self.assertFalse(visibility()["called"])
+        self.assertTrue(visibility("auto")["supplied"])
+        path["sent"] = False
+        self.assertFalse(visibility("auto")["automatic"])
+        # A now-retired sidecar must still be recognized on explicit removal.
+        (a.root / key / grading.ASSESSMENTS).write_text("{}")
+        a.api.remove(key)
+        self.assertFalse((a.root / key).exists())
 
     def test_only_supported_settings_can_enter_a_recipe(self):
         w = Mock()

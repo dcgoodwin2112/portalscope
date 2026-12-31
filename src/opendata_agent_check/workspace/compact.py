@@ -16,7 +16,7 @@ def pick(data, *keys):
 
 
 def summary(r):
-    out = pick(r, "id", "state", "seq", "kind", "platform", "elapsed", "complete", "questionCount", "failedChecks", "sourceResult", "evaluationRun", "baselineOrigin")
+    out = pick(r, "id", "state", "seq", "kind", "platform", "elapsed", "complete", "questionCount", "failedChecks", "sourceResult", "readOnlyStudy", "evaluationRun", "baselineOrigin")
     if r.get("diagnostic"):
         out["diagnostic"] = r["diagnostic"]
     if "view" not in r:
@@ -117,7 +117,7 @@ def comparison(delta):
 def result(data):
     out = pick(data, "id", "state", "steps", "diagnostic", "active", "evaluation", "baseline", "baselineOrigin")
     if "evaluations" in data:
-        out["evaluations"] = [pick(e, "id", "baseline", "source", "runs", "needsNewBaseline", "comparison", "comparisonUnavailable") for e in data["evaluations"]]
+        out["evaluations"] = [pick(e, "id", "baseline", "source", "runs", "needsNewBaseline", "readOnlyStudy", "comparison", "comparisonUnavailable") for e in data["evaluations"]]
     if "building" in data:
         out["building"] = pick(data["building"], "id", "source") if data["building"] else None
     if "runs" in data:

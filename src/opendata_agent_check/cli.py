@@ -187,16 +187,6 @@ def build_parser():
                          help="one intended portal change for a comparison")
     observe.add_argument("--change-path", metavar="/PATH", help="count exact task fetches in included traces")
     observe.add_argument("--include-trace", action="store_true", help="include private task trace text and replay")
-    observe.add_argument("--agent-paths", choices=("native", "guided", "tools"), help="grant setup for --tasks")
-    observe.add_argument("--after-paths", choices=("native", "guided", "tools"), help="grant setup for --after-tasks")
-    observe.add_argument("--grant-source", metavar="FILE", help="match the scripted grant demo to its synthetic snapshot")
-    observe.add_argument("--quality-demo", action="store_true", help="synthetic answer quality and keyed counts pilot")
-    observe.add_argument("--zero-demo", action="store_true",
-                         help="standalone DKAN Digital Twin for Gemma’s zero grant counts")
-    observe.add_argument("--minimum-demo", action="store_true",
-                         help="standalone DKAN minimum Digital Twin with built-in synthetic data")
-    observe.add_argument("--maximum-demo", action="store_true",
-                         help="standalone CKAN maximum Digital Twin with built-in synthetic data")
     observe.add_argument("--out", metavar="FILE", required=True, help="new private HTML page")
     trace = commands.add_parser("trace", help="make one HTML page of a task run's trace (tasks --trace)")
     trace.add_argument("run", help="the directory of a task run made with --trace")
@@ -324,53 +314,14 @@ def main(argv=None) -> int:
     if args.command == "observe":
         from . import observatory
         try:
-            if args.quality_demo:
-                from .tasks import quality
-                if any(v is not None and v is not False for k, v in vars(args).items()
-                       if k not in {"command", "out", "quality_demo"}):
-                    raise tracepage.TraceError("--quality-demo only accepts --out")
-                demo = quality.demo()
-                tracepage.write(args.out, observatory.render({"qualityDemo": demo}))
-                for line in quality.demo_lines(demo):
-                    say(line)
-                say(f"Wrote {args.out}. Synthetic answer quality demo.")
-                return 0
-            demo = next((k for k in ("minimum_demo", "maximum_demo", "zero_demo") if getattr(args, k)), None)
-            if demo:
-                if any(value is not None and value is not False for key, value in vars(args).items()
-                       if key not in {"command", "out", demo}):
-                    raise tracepage.TraceError(f"--{demo.replace('_', '-')} only accepts --out")
-                if args.zero_demo:
-                    page, label = observatory.zero_demo(), "DKAN zero awards"
-                elif args.minimum_demo:
-                    page, label = observatory.minimum_demo(), "DKAN minimum"
-                else:
-                    page, label = observatory.maximum_demo(), "CKAN maximum"
-                tracepage.write(args.out, page)
-                say(f"Wrote {args.out}. Built-in synthetic {label} demo.")
-                return 0
             if args.include_trace:
                 say("Private export. The trace can contain sensitive portal data and model answers.", sys.stderr)
-            if args.agent_paths or args.after_paths:
-                from .tasks import paths
-                if (not args.include_trace or not args.agent_paths or len(args.tasks or []) != 1
-                        or len(args.after_tasks or []) != int(bool(args.after_paths))
-                        or args.after_paths == args.agent_paths
-                        or any(v is not None for v in (args.change, args.change_path, args.grant_source, args.checks,
-                                                       args.after_checks, args.repeat_checks, args.repeat_tasks))):
-                    raise tracepage.TraceError("give --include-trace, --tasks and --agent-paths with an optional "
-                                               "--after-tasks and different --after-paths setup")
-                runs = {args.agent_paths: args.tasks[0]}
-                if args.after_paths:
-                    runs[args.after_paths] = args.after_tasks[0]
-                replays = {}
-                data = dict(operations=paths.analyze(runs, replays=replays), replays=replays)
-            elif (args.change or args.after_tasks or args.repeat_tasks or args.after_checks or args.repeat_checks
+            if (args.change or args.after_tasks or args.repeat_tasks or args.after_checks or args.repeat_checks
                     or args.change_path is not None or len(args.tasks or []) > 1):
                 from .observatory import comparison
                 data = comparison.build(args)
             else:
-                data = observatory.project(args.checks, args.tasks and args.tasks[0], args.include_trace, args.grant_source)
+                data = observatory.project(args.checks, args.tasks and args.tasks[0], args.include_trace)
             tracepage.write(args.out, observatory.render(data))
         except (compare_runs.CompareError, tracepage.TraceError) as exc:
             say(f"portalscope: {exc}", sys.stderr)
@@ -384,14 +335,9 @@ def main(argv=None) -> int:
         except Exception:  # never echo input data or an exception from an imported file
             say("portalscope: invalid or incompatible Observatory inputs", sys.stderr)
             return 2
-        if "operations" in data:
-            for line in paths.render(data["operations"]).splitlines():
-                say(line)
         if "comparison" in data:
             for line in comparison.lines(data["comparison"]):
                 say(line)
-        if args.grant_source is not None:
-            say(observatory.twin.summary(data["tasks"]["twin"]))
         for total in data.get("tasks", {}).get("totals", []):
             say(observatory.guidance.summary(total))
         for line in observatory.data_visibility.lines(data.get("tasks")):

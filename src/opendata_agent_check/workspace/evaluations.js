@@ -102,7 +102,7 @@ function reportPath(id,markdown){
 }
 
 function evaluationLibrary(){
-  const entries=index.evaluations, tests=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&!r.needsNewBaseline&&
+  const entries=index.evaluations, tests=sorted().filter(r=>r.kind==="agent"&&r.state==="finished"&&!r.needsNewBaseline&&!r.readOnlyStudy&&
     byId(r.settings.source)?.state==="finished"&&!entries.some(e=>e.baseline===r.id));
   const first=!entries.length&&tests.length>0;
   put(page,html`<section class="skyline compact panel">${orbit()}<div class="hero-copy"><div class="k">Matched comparisons</div><h1>Evaluations</h1>
@@ -115,7 +115,7 @@ function evaluationLibrary(){
         return html`<div class="eval-row"><div><a class="eval-name" href="#evaluations/${e.id}">${e.name}</a>
           <p class="note">${base.platform?.toUpperCase()} · ${s.model} · ${s.selected.length} selected · ${s.conditions.map(methodName).join(" + ")}</p>
           <p class="note">Baseline ${short(base.id)} · ${date(base.started)} · Repeats ${e.runs.length}</p>
-          ${e.needsNewBaseline?html`<p class="warn">New baseline needed for future repeats</p>`:""}
+          ${e.readOnlyStudy?html`<p class="note">Archived settings</p>`:e.needsNewBaseline?html`<p class="warn">New baseline needed for future repeats</p>`:""}
           ${base.state!=="finished"||byId(e.source)?.state!=="finished"?html`<p class="warn">Baseline or questions unavailable</p>`:""}</div>
           <a class="btn" href="#evaluations/${e.id}" aria-label="Review ${e.name}">Review →</a></div>`;
       }):html`<div class="empty"><h3>Start a repeatable evaluation</h3>
@@ -127,7 +127,7 @@ function evaluationLibrary(){
         ${tests.length?html`<form id="evaluation-form">
           <label class="space">Baseline test<select id="eval-base">${options(tests)}</select></label>
           ${first?"":html`<div id="eval-choice" aria-live="polite"></div>`}
-          <label class="space">Private name<input required maxlength="72" id="eval-name" placeholder="Monthly grant checks"></label>
+          <label class="space">Private name<input required maxlength="72" id="eval-name" placeholder="Monthly table checks"></label>
           <p class="note">Saving protects the test and its questions. You’ll review the settings before starting a repeat.</p>
           <button class="primary space">Save evaluation →</button></form>`:
           html`<p class="space">Finish an agent test with an available question set. Each baseline can have one active evaluation.</p><a href="#agent">Prepare questions →</a>`}
@@ -190,7 +190,7 @@ function comparisonPanel(item,base){
   if(item.comparisonUnavailable)return html`<p class="callout warn">The saved plan or a run assignment changed. Repeats are blocked. Inspect the history before retiring this evaluation.</p>`;
   const p=item.comparison;
   if(!p){
-    if(item.needsNewBaseline)return "";
+    if(item.readOnlyStudy||item.needsNewBaseline)return "";
     const paths=[[1,1],[1,0],[0,0],[0,1],[2,0],[0,2],[2,1],[1,2],[3,0],[0,3]];
     const sequence=([a,b])=>[...Array(a).fill("Control"),"Edit",...Array(b).fill("Restored")].join(" → ");
     return html`<details class="panel pad schedule space" id="add-plan">
@@ -222,12 +222,12 @@ function comparisonPanel(item,base){
       <div class="row"><b>${s.number}. ${s.label}</b><span class="tag ${s.state==="finished"?"on":s.state==="pending"?"":"warn"}">${label(s.state)}</span></div>
       <p>${s.instruction}</p>
       ${s.run?html`<a href="#run/${s.run}">Inspect ${short(s.run)} ↗</a>`:
-        s.state==="pending"&&!item.needsNewBaseline&&!busy?html`<a class="${s===next?"btn primary":"btn"}" href="#evaluations/${item.id}/step-${s.number}">${s===next||lost?"Review step "+s.number:"Preview skip to "+s.number} →</a>`:""}
+        s.state==="pending"&&!item.readOnlyStudy&&!item.needsNewBaseline&&!busy?html`<a class="${s===next?"btn primary":"btn"}" href="#evaluations/${item.id}/step-${s.number}">${s===next||lost?"Review step "+s.number:"Preview skip to "+s.number} →</a>`:""}
       </li>`)}</ol>
     <p class="note">${date(p.created)} · ${p.prior} earlier · ${p.extras} extra. ${p.notice} Leave at least one second between runs.</p>
     ${edit.state==="finished"?html`<button class="space" id="review-scheduled">Review planned decision →</button>`:
       html`<p class="${edit.state==="pending"?"note":"warn"}">A finished planned edit is required for a decision. Extra repeats cannot replace it. ${lost?"Keep this history or retire the evaluation to start again.":""}</p>`}
-    ${!item.needsNewBaseline?html`<a class="btn space" href="#evaluations/${item.id}/extra">Review extra repeat</a>`:""}
+    ${!item.readOnlyStudy&&!item.needsNewBaseline?html`<a class="btn space" href="#evaluations/${item.id}/extra">Review extra repeat</a>`:""}
     <div id="planned-result" aria-live="polite"></div>
   </section>`;
 }
@@ -346,7 +346,7 @@ async function evaluationPage(id,my,selectedRun){
   const base=byId(item.baseline), runs=sorted().filter(r=>r.evaluationRun===id);
   put(page,html`<a href="#evaluations">← Evaluations</a>
     <div class="row"><h1 class="wrap">${item.name}</h1><button class="link right" id="retire-eval">Retire evaluation</button></div>
-    <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">${item.needsNewBaseline?"New series":"Review repeat"} ↓</button></div>
+    <div class="row"><p class="mono">Evaluation ${id}</p><button class="link mobile" id="to-eval-preview">${item.readOnlyStudy?"Archived settings":item.needsNewBaseline?"New series":"Review repeat"} ↓</button></div>
     ${publisherPath(item.source,item)}
     ${seriesHistory(base)}
     <div id="evaluation-reports">${evaluationReports(item)}</div>
@@ -354,7 +354,7 @@ async function evaluationPage(id,my,selectedRun){
       <a class="btn" href="#intervention/${id}">Compare a portal change →</a>
       <a class="btn" href="#decision/${id}">Create decision report →</a></div>
     <div id="comparison-panel">${comparisonPanel(item,base)}</div>
-    ${item.comparison||item.comparisonUnavailable?"":item.needsNewBaseline?html`<p class="note">Use saved repeats for historical comparisons. Start a new baseline for future runs.</p>`:
+    ${item.comparison||item.comparisonUnavailable||item.readOnlyStudy?"":item.needsNewBaseline?html`<p class="note">Use saved repeats for historical comparisons. Start a new baseline for future runs.</p>`:
       html`<p class="note">Before editing, repeat the baseline without changes. After editing, repeat again. A decision report combines the regression check with any controls you select.</p>`}
     <div class="split">
       <div class="panel pad"><div class="row"><span class="tag on">Fixed baseline</span><a href="#run/${base.id}">${short(base.id)} ↗</a><span class="mut">${date(base.started)}</span></div>
@@ -390,6 +390,10 @@ async function evaluationPage(id,my,selectedRun){
       ${qs.map((q,i)=>html`<details><summary>Q${i+1}${sourceSuffix(positions,q,i)} · ${gradingName(q)} · ${topic(q)}</summary>
         ${provenance(q)}${questionText(q)}</details>`)}</div>
       <p class="note">Portal answers are rechecked. Supplied keys stay fixed. Manual reviews stay outside paired scores.</p>`);
+    if(item.readOnlyStudy){
+      put($("#eval-preview"),html`<h2>Archived settings</h2><p class="sub">These trial options have been retired. You can still compare saved results and review the original questions.</p>`);
+      return;
+    }
     if(item.needsNewBaseline&&!purpose){
       put($("#eval-preview"),upgradeOptions(item,base));
       const setup=$("#baseline-form");
@@ -433,10 +437,9 @@ async function evaluationPage(id,my,selectedRun){
     ${limit.mcp?html`${kv("MCP",limit.mcp.profile+" · "+limit.mcp.transport)}
     ${kv("MCP limits",limit.mcp.calls+" tool calls · "+limit.mcp.requests+" requests")}
     ${kv("Permitted",limit.mcp.operations.join(" · "))}`:""}
-    ${kv("Tools",limit.fixed_pages?"Fixed pages · One numeric column, 101–300 rows, no tools":limit.mcp?s.conditions.map(methodName).join(" + "):s.evidence!=="off"?proofTitle(s.evidence):s.aggregates?"Aggregates + fetch":"Fetch only")}
+    ${kv("Methods",s.conditions.map(methodName).join(" + "))}
     ${s.count_guidance?kv("MCP count guidance",limit.count_guidance):""}
     ${s.page_guidance?kv("Page instructions",limit.page_guidance):""}
-    ${s.scope_guide?kv("Procurement guide",limit.scope_guide):""}
     ${kv("Portal request limit",s.budget)}${kv("Minimum interval",s.interval+" s")}
     ${kv("Time limit",s.seconds+" s")}${kv("Token allowance",s.tokens.toLocaleString())}
     ${kv("Model requests",model?"Up to "+limit.max_model_requests:"None")}
@@ -733,7 +736,7 @@ function variationPage(id,my,action,target){
         }catch(e){
           if(current()){
             put(result,html`<div id="variation-error" role="alert" tabindex="-1"><p class="warn">${e.message}</p>
-              <p>Check <a href="#reports">Reports</a> for a saved copy. If none appears, compare the saved runs again before retrying.</p></div>`);
+              <p>Check <a href="#reports">Saved reports</a> for a saved copy. If none appears, compare the saved runs again before retrying.</p></div>`);
             $("#variation-error").focus();
           }
         }

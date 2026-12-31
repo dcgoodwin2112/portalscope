@@ -14,7 +14,7 @@ For shared Observatory results use the
 It is available outside the checkout with `portalscope workspace guide`.
 Use `portalscope workspace example --out study.json` for a portable
 scan, generation and scripted trial plan. Check `workspace capabilities`
-for the installed version, grants, models, templates and evidence modes.
+for the installed version, grants, models, templates and access methods.
 
 Start with `--compact` for routine workspace launches and inspection.
 Keep full previews for approval and open detailed evidence privately.
@@ -38,7 +38,10 @@ Suitability alone predicts no grade.
 For saved work, use the [publisher workspace commands](../src/opendata_agent_check/workspace/guide.md#find-work-in-the-publisher-workspace).
 Find question sets with `workspace list --kind questions --compact` and
 reports with `workspace list --kind report --compact`. Match the repeat
-and limits before exporting the selected report ID.
+and limits before exporting the selected report ID. For a human handoff,
+give the operator the run ID. In **Runs** they can open **Journey** on
+that test, or **Inspect → Generate report** to read and export a finding.
+Saved copies appear under **Runs → Saved reports**.
 
 When a publisher refers to **Q2 · Source Q9**, Q2 is the second question
 in the run. Q9 is its position in that saved question set. Match the
@@ -48,8 +51,10 @@ A question number alone cannot identify the same task across revisions.
 The Observatory omits the extra number when positions match or it cannot
 verify the source.
 
-Before starting a repeat, inspect `workspace evaluations --compact`.
-If `needsNewBaseline` is true, [follow the upgrade instructions](../src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade).
+Before starting a repeat, inspect `workspace show RUN_ID` and
+`workspace evaluations`. If `readOnlyStudy` is true, keep the old results
+for inspection. Prepare a separate test with current settings and fresh
+approval. For supported settings with `needsNewBaseline` true, [follow the upgrade instructions](../src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade).
 Older paired results remain readable. A new baseline needs an authorized
 trial and a verified starting state for the change being tested.
 

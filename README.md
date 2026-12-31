@@ -104,9 +104,18 @@ portalscope serve --workspace "$WORKSPACE" --local "$SITE"
 ```
 
 Open the printed loopback URL and enter the private one-time code from
-that terminal. In **Runs**, open the same test and inspect its evidence.
-Use **Questions** to review prompts or prepare a new test. **New check**
-starts a separate scan. Stop the server and fixture with Control-C.
+that terminal.
+
+- **Runs** lists checks, question sets and tests. Find the trial ID from
+  the terminal. Select **Inspect** for its results or **New agent test**
+  to prepare another test.
+- **Journey** lets you choose a recorded attempt. Read the question,
+  follow each call and check the result. Missing steps stay unknown.
+- **Compare** pairs saved runs. Open **Evaluations** for planned repeats.
+
+On a result or comparison, select **Generate report** to preview, save or
+download it. Find saved copies under **Runs → Saved reports**.
+Stop the server and fixture with Control-C.
 
 For simultaneous use, start the server with `--attach-cli` and use
 `--attach` on supported workspace commands. Other processes under your
@@ -137,7 +146,9 @@ blocked path describes this client and target. Never bypass site policies.
 Finish the series, stop the server and back up the entire private workspace,
 including hidden files. Rehearse with a copy. Never open an upgraded store
 in an older version. For a new version, [prepare a fresh baseline](src/opendata_agent_check/workspace/guide.md#continue-after-a-portalscope-upgrade).
-Historical pairs and reports keep their original meaning.
+Historical pairs and reports keep their original meaning. Tests that used
+[retired options](docs/reference.md#changes-to-supported-commands) are
+available for inspection only. Start an independent test with current settings.
 
 ## Documentation
 

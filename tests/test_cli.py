@@ -139,6 +139,16 @@ class Cli(unittest.TestCase):
                                  (2, "", cli.USAGE_ERROR + "\n"))
                 self.assertFalse(Path(self.out).exists())
 
+    def test_retired_observe_options_fail_before_reading_inputs(self):
+        code, help_text, _ = run(["observe", "--help"])
+        self.assertEqual(code, 0)
+        for options in (["--agent-paths", "native"], ["--after-paths", "guided"], ["--grant-source", SECRET],
+                        ["--zero-demo"], ["--minimum-demo"], ["--maximum-demo"], ["--quality-demo"]):
+            with self.subTest(flag=options[0]):
+                self.assertNotIn(options[0], help_text)
+                self.assertEqual(run(["observe", *options, "--out", self.out]), (2, "", cli.USAGE_ERROR + "\n"))
+                self.assertFalse(Path(self.out).exists())
+
     def test_usage_errors_do_not_echo_arguments(self):
         for argv in (
             [],

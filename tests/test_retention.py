@@ -1,4 +1,4 @@
-"""Offline controls for running extrema and count-specific descriptions."""
+"""Count guidance preserves the tool schema, access limits and refusal diagnostics."""
 from copy import deepcopy
 from types import SimpleNamespace
 from unittest import TestCase
@@ -30,9 +30,24 @@ class Retention(TestCase):
         self.assertNotIn("202", both["description"])
         self.assertIs(tool.run("query_rows", {}, 123), base.run.return_value)
         base.run.assert_called_once_with("query_rows", {}, 123)
-        self.assertEqual(p.version(False), None)
+        self.assertIsNone(p.count_version(False))
+        with self.assertRaises(ValueError):
+            p.count_version("bad")
+        self.assertIsNone(p.version(False))
         with self.assertRaises(ValueError):
             p.version(1)
+
+    def test_count_guidance_wraps_only_mcp_row_counts(self):
+        trial = object.__new__(p.CountRun)
+        with patch.object(p.runner.TaskRun, "_trial_tools") as base:
+            for method in ("fetch", "fetch-guided", "mcp"):
+                for template in ("row-count", "maximum"):
+                    tools = trial._trial_tools(SimpleNamespace(template=template), method)
+                    if method == "mcp" and template == "row-count":
+                        self.assertIsInstance(tools, p.CountTools)
+                        self.assertIs(tools.tools, base.return_value)
+                    else:
+                        self.assertIs(tools, base.return_value)
 
     def test_diagnostics(self):
         self.assertEqual(query_shape({}), dict(projection="all", size="default", offsetSet=False))
@@ -73,14 +88,17 @@ class Retention(TestCase):
                     dict(questions=[dict(template="maximum")])):
             with self.assertRaisesRegex(compare.CompareError, "count guidance"):
                 compare._protocols(base | bad)
-        for case in (dict(count_guidance=1), dict(count_guidance=True, page_guidance="retain"),
+        for case in (dict(count_guidance=1), dict(count_guidance="minimal"), dict(count_guidance=True, page_guidance="retain"),
                      dict(count_guidance=True, evidence="lookup"), dict(count_guidance=True, scope_guide=True)):
+            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+                experiments.validate_options(SimpleNamespace(models=["scripted"]), ["q"], conditions=["mcp"], **case)
+        for option in (dict(conditions=["fetch"]), dict(conditions=["mcp"], page_guidance=True),
+                       dict(conditions=["mcp"], trace=True)):
             with self.assertRaisesRegex(experiments.Problem, "count guidance"):
-                experiments.validate_options(None, ["q"], conditions=["mcp"], **case)
+                experiments.validate_options(SimpleNamespace(models=["scripted"]), ["q"], count_guidance=True, **option)
         for sites, platform in (({}, "ckan"), ({"x": 1}, "other")):
             with patch.object(experiments.netpolicy, "portal_url", return_value=("x", "")), self.assertRaisesRegex(
                     experiments.Problem, "Count guidance"):
                 experiments.validate_selection(SimpleNamespace(sites=sites),
                                                [SimpleNamespace(id="q", template="row-count")],
-                                               dict(platform=platform), "", ["q"], "scripted", False, "off", False,
-                                               count_guidance=True)
+                                               dict(platform=platform), "", ["q"], "scripted", False, count_guidance=True)

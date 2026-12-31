@@ -93,16 +93,18 @@ class Pages(unittest.TestCase):
         self.assertIsNone(p.summary(r))
 
     def test_options(self):
-        for opt in (dict(page_guidance=1), dict(trace=True), dict(scope_guide=True),
+        for opt in (dict(page_guidance=1), dict(page_guidance="retain"), dict(scope_guide=True),
                     dict(evidence="other"), dict(aggregates=True)):
-            with self.assertRaisesRegex(experiments.Problem, "page guidance"):
-                experiments.validate_options(None, [], **(dict(page_guidance=True) | opt))
+            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+                experiments.validate_options(NS(models=["scripted"]), ["q"], **(dict(page_guidance=True) | opt))
+        with self.assertRaisesRegex(experiments.Problem, "page guidance"):
+            experiments.validate_options(NS(models=["scripted"]), ["q"], page_guidance=True, trace=True)
         for sites, template, platform in (({}, "minimum", "dkan"), ({"x": 1}, "sum", "ckan"),
                                            ({"x": 1}, "maximum", "other")):
             with patch.object(experiments.netpolicy, "portal_url", return_value=("x", "")), self.assertRaisesRegex(
                     experiments.Problem, "Page guidance"):
                 experiments.validate_selection(NS(sites=sites), [NS(id="a", template=template)], dict(platform=platform),
-                                               "", ["a"], "scripted", False, "off", False, page_guidance=True)
+                                               "", ["a"], "scripted", False, page_guidance=True)
         base = dict(page_guidance=p.VERSION, questions=[dict(template="minimum")])
         for invalid in (dict(scope_guide=True), dict(manual_prompt="x"), dict(aggregate_tools=True),
                         dict(questions=[dict(template="sum")]), dict(page_guidance="v2")):

@@ -468,13 +468,32 @@ class Terminal(unittest.TestCase):
         self.assertNotIn(answer["answer"], str(graded))
 
     def test_private(self):
-        from .test_workspace_claims import ClaimChecks
+        import secrets
+        from .test_workspace_agents import LiveAgents
         from .provider_fake import openai_reply
         from opendata_agent_check.workspace.owner import listen
-        a, fake = ClaimChecks.mixed(self)
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        fake = a.provider()
+        entry = dict(table=a.q["fields"]["table_id"], kind="manual", question="Which values repeat?")
+        draft = a.api.actions["stageGrading"](nonce=secrets.token_hex(16), source=a.settings["source"],
+                                             file=json.dumps(dict(format="portalscope/grading/1", questions=[entry])))
+        manual = draft["rows"][0]["question"]["id"]
+        source = a.api.actions["saveQuestion"](id=draft["id"], nonce=secrets.token_hex(16), selected=[manual])["id"]
+        a.settings.update(source=source, selected=[a.q["id"], manual])
         fake.script[:] = [openai_reply(text) for n in (202, 200, 202)
                           for text in (f"ANSWER: {n}", "Later rows repeat values such as 323500")]
-        first, repeat, current = [a.trial()["id"] for _ in range(3)]
+        self.flags = ["--workspace", str(a.root), "--attach"]
+        with listen(a.api):
+            cmd = ["trials", source, "--select", a.q["id"], "--select", manual, "--condition", "fetch",
+                   "--interval", 0, "--model", "local-test"]
+            preview = self.call(*cmd, "--dry-run")
+            self.call(*cmd, "--consent", "outdated", code=2)
+            self.assertFalse(fake.requests)
+            first = self.call(*cmd, "--consent", preview["approval"])["id"]
+        repeat, current = [a.trial(baseline=first)["id"] for _ in range(2)]
         hits = len(a.portal.hits)
         self.flags = ["--workspace", str(a.root), "--attach"]
         with listen(a.api):
@@ -1006,94 +1025,6 @@ class Terminal(unittest.TestCase):
             else:
                 self.assertEqual(after, prior)
 
-        calls.clear()
-        args.append("--retain-extrema")
-        self.call(*args, "--approve", plan["approval"], code=2)
-        keep = run()
-        self.assertEqual(keep["pagination"], dict(tracked["pagination"], version="running-extreme-v1"))
-        self.assertEqual(self.call("repeat", keep["id"], "--dry-run")["steps"][0]["page_guidance"], "retain")
-        self.assertIn("Running extreme v1", self.call("report", keep["id"])["content"])
-        for prior, after in zip(on, calls, strict=True):
-            if after[1][-1]["role"] == "tool":
-                first, data = after[1][-1]["text"].split("\n", 1)
-                self.assertIn("running minimum or maximum", first)
-                self.assertIn("offset=10", first)
-                self.assertEqual(prior[1][-1]["text"].split("\n", 1)[1], data)
-            else:
-                self.assertEqual(after, prior)
-
-    def test_fixed_pages(self):
-        from copy import deepcopy
-        from unittest.mock import patch
-        from opendata_agent_check.workspace.journey import Probe
-        from .task_fixtures import TASK_DATASETS
-        datasets = deepcopy(TASK_DATASETS[:1])
-        rows = [dict(award_id=f"private-{i}", amount_usd=i) for i in range(202)]
-        datasets[0]["resources"][0]["table"] = dict(fields=list(rows[0]), rows=rows)
-        self.portal.routes = fixtures.dkan_routes(self.url, datasets=datasets)
-        source = self.call("questions", self.url, "--interval", 0)
-        q = next(q for q in source["run"]["view"]["questions"] if q["template"] == "maximum")
-        args = ["trials", source["id"], "--select", q["id"], "--interval", 0]
-        self.call(*args, "--fixed-pages", "--condition", "fetch", "--dry-run", code=2)
-        self.call(*args, "--fixed-pages", "--trace", "--dry-run", code=2)
-        plan = self.call(*args, "--fixed-pages", "--dry-run")
-        self.assertEqual(plan["bounds"][0]["max_tool_calls_per_trial"], 0)
-        self.assertEqual(plan["bounds"][0]["fixed_pages"]["page_size"], 100)
-        self.assertEqual(plan["steps"][0]["conditions"], ["alone"])
-        self.call(*args, "--fixed-pages-retain", "--approve", plan["approval"], code=2)
-        prompts = []
-        original = Probe.complete
-
-        def capture(probe, system, messages, tools, max_tokens, **kwargs):
-            prompts.append(deepcopy((messages, tools)))
-            probe._left = [dict(text="unused-reply\nANSWER: " + str([99, 198, 201][(len(prompts)-1)%3]))]
-            return original(probe, system, messages, tools, max_tokens, **kwargs)
-
-        for flag, version in [("fixed-pages", "fixed"), ("fixed-pages-retain", "fixed-retain")]:
-            with patch.object(Probe, "complete", capture):
-                r = self.call(*args, "--"+flag)["run"]
-            row, = self.call("show", r["id"])["run"]["view"]["journeys"]
-            self.assertEqual(row["calls"], [])
-            self.assertEqual(row["fixedSizes"], [100, 200, 202])
-            self.assertEqual(len(set(row["fixedDigests"])), 3)
-            if flag == "fixed-pages":
-                digests = row["fixedDigests"]
-            else:
-                self.assertEqual(digests, row["fixedDigests"])
-            self.assertEqual(row["fixedPages"], [dict(rows=100, outcome="correct"), dict(rows=200, outcome="wrong"),
-                                                  dict(rows=202, outcome="correct")])
-            self.assertEqual(r["view"]["tasks"]["trials"][0]["outcome"], "correct")
-            self.assertEqual(r["view"]["tasks"]["page_guidance"], flag+"-v1")
-            self.assertEqual(self.call("repeat", r["id"], "--dry-run")["steps"][0]["page_guidance"], version)
-            self.assertNotIn("pagination", r)
-            report = self.call("report", r["id"])["content"]
-            self.assertIn("Fixed pages", report)
-            self.assertIn("200 rows · 0/1 correct", report)
-            self.assertIn("Of 1 correct starts, 1 ended correct", report)
-            self.assertNotIn(digests[-1], report)
-            self.assertNotIn("Fetch only", report)
-        def truncated(probe, *inputs, **kwargs):
-            probe._left = [dict(text="ANSWER: 201", stop="length" if len(prompts) == 6 else "end")]
-            prompts.append(None)
-            return original(probe, *inputs, **kwargs)
-
-        self.assertEqual(len(prompts), 6)
-        with patch.object(Probe, "complete", truncated):
-            extra = self.call(*args, "--fixed-pages")["run"]
-        self.assertEqual([x["outcome"] for x in extra["view"]["journeys"][0]["fixedPages"]],
-                         ["limit", "wrong", "correct"])
-        for i, (messages, tools) in enumerate(prompts[:6]):
-            self.assertEqual(tools, [])
-            prompt, = messages
-            text = prompt["text"]
-            self.assertEqual(prompt["role"], "user")
-            self.assertNotIn("unused-reply", text)
-            self.assertNotIn("private-101", text)
-            self.assertEqual("running minimum" in text, i >= 3)
-            self.assertIn("97,98,99]", text)
-            self.assertEqual("198,199]" in text, i%3 >= 1)
-            self.assertEqual("[200,201]" in text, i%3 == 2)
-
     def test_count_guidance(self):
         from copy import deepcopy
         from unittest.mock import patch
@@ -1145,18 +1076,6 @@ class Terminal(unittest.TestCase):
         rid = runs[1]["id"]
         self.assertTrue(self.call("repeat", rid, "--dry-run")["steps"][0]["count_guidance"])
         self.assertIn("MCP count guidance v1", self.call("report", rid)["content"])
-
-        small = self.call(*args, "--minimal-count", "--dry-run")
-        self.assertEqual(small["bounds"][0]["count_guidance"], "mcp-count-minimal-v1")
-        self.call(*args, "--minimal-count", "--approve", guided["approval"], code=2)
-        captured.clear()
-        with patch.object(Probe, "complete", capture):
-            minimal = self.call(*args, "--minimal-count", "--approve", small["approval"])["run"]
-        tool = next(d for d in captured[0][2] if d["name"] == "query_rows")
-        self.assertNotIn("columns", tool["schema"]["properties"])
-        self.assertEqual(minimal["view"]["tasks"]["count_guidance"], "mcp-count-minimal-v1")
-        self.assertEqual(self.call("repeat", minimal["id"], "--dry-run")["steps"][0]["count_guidance"], "minimal")
-        self.assertIn("Minimal MCP count v1", self.call("report", minimal["id"])["content"])
 
     def test_target_rows(self):
         from copy import deepcopy
@@ -1244,7 +1163,6 @@ class Terminal(unittest.TestCase):
         self.assertIn("query_rows", bound["mcp"]["operations"])
         self.call(*args, code=2)
         self.call(*args, "--attempts", 2, "--approve", preview["approval"], code=2)
-        self.assertIn("without extra operations", self.call(*args, "--aggregates", "--dry-run", code=2)["error"])
         self.assertEqual(len(self.portal.hits), hits)
         result = self.call(*args, "--approve", preview["approval"], "--compact")
         self.assertEqual(result["run"]["methods"]["mcp"]["correct"], 2)
@@ -1688,109 +1606,6 @@ class Terminal(unittest.TestCase):
         self.call("delete-report", rid, "--confirm", rid)
         self.assertFalse(self.call("list")["reports"])
 
-    def test_brief(self):
-        from .test_verified_procurement import Verified
-        from .provider_fake import openai_reply
-        from opendata_agent_check.workspace.owner import listen
-        a, fake = Verified.workspace(self)
-        self.flags = ["--workspace", str(a.root), "--attach"]
-        with listen(a.api):
-            cmd = ["trials", a.settings["source"], "--select", a.settings["selected"][0],
-                   "--condition", "fetch-guided", "--interval", 0, "--model", "local-test"]
-            full = self.call(*cmd, "--scope-guide", "--dry-run")
-            short = self.call(*cmd, "--brief-scope-guide", "--dry-run")
-            self.assertEqual(short["bounds"][0]["scope_guide"], "procurement-scopes-brief-v1")
-            self.assertNotEqual(short["approval"], full["approval"])
-            for flags in (["--aggregates", "--dry-run"], ["--scope-guide", "--dry-run"],
-                          ["--consent", full["approval"]]):
-                self.call(*cmd, "--brief-scope-guide", *flags, code=2)
-            self.assertFalse(fake.requests)
-            fake.script[:] = [openai_reply("ANSWER: -950")]
-            rid = self.call(*cmd, "--brief-scope-guide", "--consent", short["approval"])["id"]
-            self.assertEqual(self.call("export", rid)["plan"]["steps"][0]["scope_guide"], "brief")
-            self.assertEqual(self.call("repeat", rid, "--dry-run")["bounds"], short["bounds"])
-            self.assertIn("Brief procurement guide v1", self.call("report", rid)["content"])
-
-    def test_procurement_scopes(self):
-        from .test_verified_procurement import Verified
-        from .provider_fake import openai_reply
-        from opendata_agent_check.workspace.owner import listen
-        from opendata_agent_check.workspace import procurement
-        a, fake = Verified.workspace(self)
-        self.flags = ["--workspace", str(a.root), "--attach"]
-        with listen(a.api):
-            cmd = ["trials", a.settings["source"], "--select", a.settings["selected"][0],
-                   "--condition", "fetch-guided", "--interval", 0, "--model", "local-test"]
-            plain, original, guide, clear = [
-                self.call(*cmd, *flags, "--dry-run") for flags in
-                ([], ["--aggregates"], ["--scope-guide"], ["--scope-guide", "--aggregates"])]
-            self.assertEqual(len({x["approval"] for x in (plain, original, guide, clear)}), 4)
-            self.assertNotIn("scope_guide", original["steps"][0])
-            self.assertNotIn("aggregate_tools", guide["bounds"][0])
-            self.assertEqual(clear["bounds"][0]["scope_guide"], procurement.GUIDE)
-            self.call(*cmd, "--scope-guide", "--aggregates", "--consent", guide["approval"], code=2)
-            self.assertFalse(fake.requests)
-            fake.script[:] = [openai_reply("ANSWER: -950")]
-            result = self.call(*cmd, "--scope-guide", "--consent", guide["approval"])
-            self.assertTrue(self.call("export", result["id"])["plan"]["steps"][0]["scope_guide"])
-            report = self.call("report", result["id"])["content"]
-            self.assertIn("Procurement scope guide v2", report)
-            self.assertIn("Fetch only", report)
-
-    def test_verified_procurement(self):
-        from .test_verified_procurement import Verified
-        from .provider_fake import openai_reply
-        from opendata_agent_check.workspace.owner import listen
-        from opendata_agent_check.workspace import procurement
-        a,fake = Verified.workspace(self)
-        args = dict(operation="sum",scope="amendments_2025")
-        fake.script[:] = [openai_reply(calls=[("r",procurement.NAME,args)],stop="tool_calls"),
-                          openai_reply("ANSWER: 950")]
-        self.flags = ["--workspace", str(a.root), "--attach"]
-        with listen(a.api):
-            cmd = ["trials",a.settings["source"],"--select",a.settings["selected"][0],
-                   "--condition","fetch-guided","--interval",0,"--model","local-test"]
-            baseline = self.call(*cmd,"--dry-run")
-            receipt = self.call(*cmd,"--aggregates","--dry-run")
-            self.assertEqual(receipt["bounds"][0]["aggregate_tools"],procurement.VERSION)
-            self.assertNotEqual(baseline["approval"],receipt["approval"])
-            self.assertFalse(fake.requests)
-            result = self.call(*cmd,"--aggregates","--consent",receipt["approval"])
-            run = self.call("show",result["id"])["run"]
-            self.assertEqual(run["view"]["tasks"]["trials"][0]["outcome"],"wrong")
-            call, = run["view"]["journeys"][0]["calls"]
-            self.assertFalse(call["answerAgrees"])
-            self.assertEqual(call["calculation"]["selected"],["P11","P12","P14","P17","P19"])
-            self.assertTrue(self.call("export",result["id"])["plan"]["steps"][0]["aggregates"])
-            report = self.call("report",result["id"])["content"]
-            self.assertIn("0 of 1 comparable results",report)
-            self.assertNotIn("-950",report)
-
-    def test_native_guidance(self):
-        from .test_workspace_claims import ClaimChecks
-        from .provider_fake import openai_reply
-        from .support import page
-        from opendata_agent_check.workspace import operations as ops
-        from opendata_agent_check.workspace.owner import listen
-        a, fake = ClaimChecks.mixed(self)
-        args = ops.arguments("ckan", ops.DUPLICATES)
-        doc = dict(success=True, result=dict(meta=dict(id=args["table_id"]),
-                   fields=[dict(id="amount_usd", info=dict(notes=ops.native_note("ckan")))]))
-        a.portal.routes["/api/3/action/datastore_info"] = page(json.dumps(doc).encode(), content_type="application/json")
-        fake.script[:] = [openai_reply(calls=[("one", ops.DUPLICATES, args)], stop="tool_calls"),
-                          openai_reply(ClaimChecks.split_reply())]
-        self.flags = ["--workspace", str(a.root), "--attach"]
-        with listen(a.api):
-            cmd = ["trials", a.settings["source"], "--select", a.settings["selected"][1], "--condition", "fetch",
-                   "--interval", 0, "--model", "local-test", "--evidence", "execute-align-skeleton-operation"]
-            receipt = self.call(*cmd, "--dry-run")
-            self.assertFalse(fake.requests)
-            self.call(*cmd, "--consent", "outdated", code=2)
-            self.assertFalse(fake.requests)
-            run = self.call(*cmd, "--consent", receipt["approval"])
-            self.assertNotIn("G-2025-0173", str(run))
-            self.assertEqual(len(fake.requests), 2)
-
     def test_entry_points(self):
         guide = self.call("guide")["content"]
         self.assertIn("workspace capabilities", guide)
@@ -1806,7 +1621,7 @@ class Terminal(unittest.TestCase):
             self.assertEqual(self.call("example", "--kind", name)["format"], caps[key])
         self.assertFalse(self.portal.hits)
         self.assertIn("sum", caps["templates"])
-        self.assertIn("execute-align-skeleton-operation", caps["evidence"])
+        self.assertNotIn("evidence", caps)
         questions = self.call("questions", self.url, "--interval", 0)
         table = questions["run"]["view"]["questions"][0]["fields"]["table_id"]
         for op in ("import", "grade"):
@@ -1939,7 +1754,6 @@ class Terminal(unittest.TestCase):
         "variation": {"variation": "variation"},
         "profiles": {"profiles":"profiles","saveProfile":"save-profile","deleteProfile":"delete-profile"},
         "suitability": {"suitability":"suitability"},
-        "fixed_pages": {"trials": "trials", "read": "show", "preview": "report"},
         "count_guidance": {"trials": "trials", "preview": "report"},
         "next_page": {"trials": "trials", "read": "show", "preview": "report"},
         "target_rows": {"trials": "trials", "read": "show", "preview": "report"},
@@ -1962,10 +1776,6 @@ class Terminal(unittest.TestCase):
                       "previewImport": "import", "checkImport": "import", "stageGrading": "grade"},
         "targets": {"start":"scan","generate":"questions","read":"compare","preview":"report","studyPlan":"export"},
         "sampling": {"generate": "questions", "studyPlan": "export"},
-        "brief": {"trials": "trials", "studyPlan": "export", "report": "report"},
-        "procurement_scopes": {"trials": "trials", "studyPlan": "export"},
-        "verified_procurement": {"trials": "trials", "report": "report"},
-        "native_guidance": {"trials": "trials"},
         "manage": {"edit": "edit", "remove": "remove", "deleteReport": "delete-report"},
     }
 

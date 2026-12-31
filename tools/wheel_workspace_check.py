@@ -215,7 +215,14 @@ def exercise(binary, platform, *, upgrade=None):
             assert frozen and portal.poll() is not None and worker.poll() is not None
             upgraded = [upgrade, "workspace", "--workspace", str(copy)]
             for query, prior in zip(queries, expected):
-                assert call(*query, command=upgraded) == prior, (platform, query[0], "0.13.0 evidence changed")
+                current = call(*query, command=upgraded)
+                if query == ("show", result["steps"][1]["id"]):
+                    # Only the question set offered these launch controls. The
+                    # ordinary fixture never qualified for either experiment.
+                    assert prior["run"]["kind"] == current["run"]["kind"] == "questions"
+                    for field in ("aggregateIds", "evidenceIds"):
+                        assert prior["run"].pop(field) == [] and field not in current["run"]
+                assert current == prior, (platform, query[0], "0.13.0 evidence changed")
             assert inventory(copy) == frozen == inventory(old), "offline read changed saved file contents"
             print(platform, "offline upgrade preserved evidence and files", flush=True)
         print(platform, "study, retry, detached repeat and both report formats passed", flush=True)

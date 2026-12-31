@@ -133,7 +133,7 @@ class Bulk(unittest.TestCase):
             saved = self.save(ids)
             self.assertEqual(saved["settings"]["addedIds"], ids)
             self.assertEqual(saved["view"]["questions"][:-2], self.src["view"]["questions"])
-            self.assertEqual(saved["aggregateIds"], [])
+            self.assertNotIn("aggregateIds", saved)
             self.assertNotIn("123461.69", json.dumps([saved, self.a.api.index()]))
             with self.assertRaises(Problem):
                 self.save(ids[:1])
@@ -145,7 +145,7 @@ class Bulk(unittest.TestCase):
             self.a.api.remove(saved["id"])
             self.assertFalse((self.a.root/saved["id"]).exists())
 
-    def test_grant_eligibility(self):
+    def test_import_has_only_generic_tools(self):
         for platform in ("ckan", "dkan"):
             self.a = calculations.Calculations.workspace(self, platform, sample()[0], grant=True)
             self.api, self.source = self.a.api.actions, self.src["id"]
@@ -155,12 +155,12 @@ class Bulk(unittest.TestCase):
             draft = self.check(self.specs([data]))
             selected = [draft["rows"][0]["question"]["id"]]
             saved = self.save(selected)
-            self.assertIn(selected[0], saved["aggregateIds"])
+            self.assertNotIn("aggregateIds", saved)
             self.assertFalse(fake.requests)
             fake.script[:] = [openai_reply("ANSWER: 0")]
-            run = self.a.trial(source=saved["id"], selected=selected, trace=True, aggregates=True)
+            run = self.a.trial(source=saved["id"], selected=selected, trace=True)
             payload = fake.requests[0][2]
-            self.assertEqual(len(json.loads(payload)["tools"]), 8)
+            self.assertEqual(len(json.loads(payload)["tools"]), 1)
             self.assertIn(data["question"].encode(), payload)
             for value in (payload, (self.a.root / run["id"] / "trace.jsonl").read_bytes(),
                           self.a.api.preview(run["id"])["markdown"].encode()):

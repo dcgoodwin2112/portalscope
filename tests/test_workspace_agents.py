@@ -242,6 +242,26 @@ class LiveAgents(unittest.TestCase):
             self.start("trials", **self.settings, model="local-test", consent=True)
         self.assertEqual(self.portal.count(), n)
 
+    def test_first_request_sent_before_retry(self):
+        self.generate()
+        fake = self.provider()
+        fake.script[:] = [{"status": 503, "body": {}, "headers": [("Retry-After", "2")]}]
+        waiting, release = threading.Event(), threading.Event()
+
+        def hold(seconds):
+            waiting.set()
+            release.wait(5)
+
+        self.w.wiring.sleep = hold
+        key = self.start("trials", **self.settings)
+        try:
+            self.assertTrue(waiting.wait(5))
+            self.assertTrue(self.api.read(key)["run"]["view"]["journeys"][0]["sent"])
+            self.w.stop(key)
+        finally:
+            release.set()
+        self.finish(key, "stopped")
+
     def test_stop_during_provider_retry(self):
         self.generate()
         fake = self.provider()
