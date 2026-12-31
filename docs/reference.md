@@ -2647,7 +2647,7 @@ distinct award IDs and predict the correct result. The format score
 checks the expected object shape and supported field and operation
 names. Case-insensitive operation scoring is an offline diagnostic
 only. An independent reading of the prose is reported separately in the
-[study](../phases/live-workspace.md#six-table-grant-benchmark).
+[study](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/live-workspace.md#six-table-grant-benchmark).
 
 ## Independent API discovery
 

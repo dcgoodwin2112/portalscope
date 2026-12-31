@@ -93,7 +93,7 @@ the [operator guide](src/opendata_agent_check/workspace/guide.md),
 
 ## Prior work
 
-- [0.11.0 checkpoint and earlier phase index](phases/release-011-history.md)
+- [0.11.0 checkpoint and earlier phase index](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/release-011-history.md)
 - [Publication review](phases/publication.md) and [checklist](docs/publication.md)
 - [Previous presenter handoff](phases/demo-handoff.md) and [presenter card](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/demo-presenter.md) for the separate recorded demonstration
-- [Design decisions](DECISIONS.md) and [earlier revisions](phases/plan-history.md)
+- [Design decisions](DECISIONS.md) and [earlier revisions](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/plan-history.md)

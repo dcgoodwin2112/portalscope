@@ -64,7 +64,7 @@ Both models gained on both sites when the rules were paired with execution. Rule
 
 ## 4. Where discovery stopped
 
-The [API discovery screen](live-workspace.md#independent-api-discovery) began with a dataset identifier and portal software. Agents still needed to find the table. Each route had 60 starts, one per table, model and site. Guided added route help. Optimized also offered a verified scope summary. Evidence meant all required rows or a verified summary. A submission had to follow delivery.
+The [API discovery screen](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/live-workspace.md#independent-api-discovery) began with a dataset identifier and portal software. Agents still needed to find the table. Each route had 60 starts, one per table, model and site. Guided added route help. Optimized also offered a verified scope summary. Evidence meant all required rows or a verified summary. A submission had to follow delivery.
 
 | Route | Table found | Evidence reached model | Finished with evidence | First pass | Final pass |
 |---|---:|---:|---:|---:|---:|
@@ -83,11 +83,11 @@ The [API discovery screen](live-workspace.md#independent-api-discovery) began wi
 
 Thus **15 of 16 additional passes** were in slots where only Optimized finished with evidence. All ten Guided timeouts after delivery involved Qwen. The split describes observed paths. It cannot isolate a change in reasoning. Of 44 Optimized submissions after delivery, 19 still missed at least one requirement.
 
-The native DKAN tool rejected all 240 proposed calls before sending them. Nineteen Guided trials stopped at 200 of 202 rows. The single Native trial with all rows timed out. The original per-request limit was 120 seconds. [Later Qwen trials](live-workspace.md#discovery-response-limits) at 240 seconds passed 5/12 Guided at 4,096 tokens and 8/12 at 8,192. Optimized passed 12/12 at both budgets. Keep these follow-ups separate because scheduling and response budgets changed.
+The native DKAN tool rejected all 240 proposed calls before sending them. Nineteen Guided trials stopped at 200 of 202 rows. The single Native trial with all rows timed out. The original per-request limit was 120 seconds. [Later Qwen trials](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/live-workspace.md#discovery-response-limits) at 240 seconds passed 5/12 Guided at 4,096 tokens and 8/12 at 8,192. Optimized passed 12/12 at both budgets. Keep these follow-ups separate because scheduling and response budgets changed.
 
 ## 5. What agents missed after receiving the evidence
 
-In the [assigned grant benchmark](live-workspace.md#six-table-grant-benchmark) agents had access to the relevant table and could request a scope-aware summary. The [field note](../src/opendata_agent_check/discovery/grant_benchmark.py) explicitly directed agents to request that summary first and explained which fields to use. Only the note was automatically supplied in Auto. Agents had to call the summary tool in both arms. The summary supplied evidence for the answer. Receiving the note alone did not satisfy the evidence requirement. The original 288 trials and three additional configurations comprise 720 scheduled starts.
+In the [assigned grant benchmark](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/live-workspace.md#six-table-grant-benchmark) agents had access to the relevant table and could request a scope-aware summary. The [field note](../src/opendata_agent_check/discovery/grant_benchmark.py) explicitly directed agents to request that summary first and explained which fields to use. Only the note was automatically supplied in Auto. Agents had to call the summary tool in both arms. The summary supplied evidence for the answer. Receiving the note alone did not satisfy the evidence requirement. The original 288 trials and three additional configurations comprise 720 scheduled starts.
 
 **669** ended in a submission after the summary. The other 51 include three malformed provider responses. Among those 669, **263 (39.3%)** failed at least one requirement. Count each miss once at its first unmet check, even if later checks also failed.
 

@@ -1,8 +1,8 @@
 # Brief: a live view of a model at work
 
-> **16 December 2026** — [Phases 5a and 5b](live-workspace.md) replace the proposed Watch and Ask sequence with a local testing workspace. The offline viewer stays independent.
+> **16 December 2026** — [Phases 5a and 5b](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/live-workspace.md) replace the proposed Watch and Ask sequence with a local testing workspace. The offline viewer stays independent.
 
-The [offline Observatory](observatory.md) is approved separately. This brief concerns live sessions only.
+The [offline Observatory](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/observatory.md) is approved separately. This brief concerns live sessions only.
 
 **Status: a brief, not a plan.** Written on 15 December 2026 for the session that picks this up. Nothing here is decided or built. The owner's idea, in their words: an "interactive visualization tool to let users interact with models". It is outside `PLAN.md` today; the first step is the owner's decisions below, then a stage plan in this file and a plan review (`AGENTS.md`, Full tier).
 
