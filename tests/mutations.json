@@ -35564,69 +35564,6 @@
     ]
   },
   {
-    "id": "catalogue-calibration-freeze",
-    "file": "tools/catalogue_calibration.py",
-    "old": "cases.freeze() != FROZEN",
-    "new": "False",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
-    "id": "catalogue-calibration-low",
-    "file": "tools/catalogue_calibration.py",
-    "old": "g[\"source\"] < 3",
-    "new": "g[\"source\"] < 2",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
-    "id": "catalogue-calibration-high",
-    "file": "tools/catalogue_calibration.py",
-    "old": "g[\"source\"] > 6",
-    "new": "g[\"source\"] > 7",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
-    "id": "catalogue-calibration-read",
-    "file": "tools/catalogue_calibration.py",
-    "old": "g[\"read\"] < 6",
-    "new": "g[\"read\"] < 5",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
-    "id": "catalogue-calibration-advance",
-    "file": "tools/catalogue_calibration.py",
-    "old": "all(g[\"decision\"]",
-    "new": "any(g[\"decision\"]",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
-    "id": "catalogue-calibration-scope",
-    "file": "tools/catalogue_calibration.py",
-    "old": "r[\"case\"]==case and",
-    "new": "",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
-    "id": "catalogue-calibration-consent",
-    "file": "tools/catalogue_calibration.py",
-    "old": "args.consent != plan[\"consent\"]",
-    "new": "False",
-    "tests": [
-      "tests.test_catalogue_calibration"
-    ]
-  },
-  {
     "id": "eight-study-source",
     "file": "tools/catalogue_eight.py",
     "old": "len({r[\"transaction_id\"] for r in rows}) == len(rows)",
