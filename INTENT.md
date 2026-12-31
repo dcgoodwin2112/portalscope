@@ -1,39 +1,32 @@
 # PortalScope · AI Agent Observatory
 
-[Active plan](PLAN.md) · [Roadmap](ROADMAP.md) · [Development workflow](AGENTS.md)
+[Roadmap](ROADMAP.md) · [Current checkpoint](PLAN.md#current-checkpoint) · [Workflow](AGENTS.md)
 
 ## Project intent
 
-PortalScope helps open data publishers see how AI agents find, interpret and use their data, identify where the process breaks down, and verify which changes make reliable answers easier and less expensive to obtain.
+PortalScope helps open data publishers and developers **follow one question from the agent's starting information to its answer**. See which requests ran, what the portal returned, what evidence was available and where the record ends. Repeat the test to see whether a change helped.
 
-An agent should be able to operate PortalScope from the command line, starting with an authorized portal URL and the questions people need answered. A publisher should be able to inspect the same work in the optional Observatory, intervene, compare results and share a decision with the evidence behind it.
+An agent can do this from the CLI without a browser. A person can use the optional Observatory to launch a run, inspect a step, replay the journey and compare attempts. Both clients should tell the same story from the same evidence. A short, privacy-safe export lets someone else reproduce a problem. A scheduled check should still work for someone who never opens the Observatory.
 
-## Three responsibilities
+## What a journey must tell us
 
-- **Observatory.** Show how agents find and use open data. Trace failures to the earliest observable stage. The dashboard lets people explore the same work an agent can perform with the CLI.
-- **Advisor.** Prioritize fixes by affected tasks, evidence strength, risk and effort. Say who owns each change, why it might help and how to tell if it worked.
-- **Optimization agent.** Prepare reviewable drafts for metadata, documentation, schemas, configuration or implementation patches. Tie each proposal to its evidence and target. Include risks, prerequisites, verification and restoration steps. Withhold the draft when evidence cannot support one.
+1. **What was supplied?** Identify the question, starting point, actor, access method, instructions and limits. A known table, supplied shortlist or connected tool changes what we can claim about discovery.
+2. **What happened?** Separate setup reads, scripted probes, agent calls and evaluator checks. Distinguish a client refusal, an attempted request, an empty response and a failure. Preserve order, retries, missing steps and cost.
+3. **What evidence was available?** Distinguish reported totals, returned rows, retained previews and content written into a subsequent request. A successful write cannot establish model receipt, understanding or use. Leave unknowns visible. Never invent reasoning.
+4. **Was the answer supported?** Check source, scope, method, evidence and factual accuracy separately from formatting. A justified decline, an unsupported answer and a missing reply mean different things.
+5. **What should we repeat?** Identify an observable gap and a bounded next check. Compare like attempts, unchanged repeats, losses and cost. A single difference cannot establish causality.
 
-**Only publishers decide whether to apply, deploy or restore changes.** PortalScope never edits a publisher's site. A generated patch, a passing check and a saved report confer no permission to deploy. Keep proposals inert.
+For example, a first-page script receives 10 rows and a reported total of 137. It can quote the total. It cannot establish a distinct count from the sample alone. If it stops there by design, the record says nothing about whether the portal allows another page.
 
-## The questions every evaluation should help answer
+## Product boundaries
 
-1. **What could an agent discover independently?** Start from a realistic request. Trace the portal’s catalogue, documentation, APIs, downloads and available tools. Identify what the agent was told in advance.
-2. **What actually reached the agent?** Distinguish information a portal publishes from information the agent found, received and used. Record relevant guidance, fields, rows, pages, units, dates and limits where observable. Label unknowns.
-3. **Was the result justified?** Verify the dataset, scope, calculation, claims and citations. Score factual accuracy separately from formatting. Reward necessary clarification and justified refusals. Count avoidable deferrals and unsupported answers.
-4. **What did it cost?** Compare requests, transferred data, tokens, elapsed time, retries and failures where measured. Count the cost of failed attempts. Compare efficiency at comparable quality and coverage.
-5. **Who can fix it?** Distinguish a publisher change from an agent instruction, model behavior, tool limitation or evaluation error. Recommend a specific reversible test. State what evidence could change the recommendation.
-6. **Did the change help?** Compare the same tasks before and after a change against unchanged repeats. Show gains, losses, missing attempts and uncertainty by portal, model and method. Preserve the evidence for another operator to check.
+- Start with DKAN and CKAN. Ordinary datasets must work through questions, input configuration and shared capabilities. No subject-specific command, prompt branch, field alias or result screen belongs in the default runtime.
+- Preserve the findings from research. Keep the smallest portable test that demonstrates each reusable lesson. Keep experimental runners, private records and presentation stories outside the shipped product.
+- Keep a dependency-free core, explicit authority, bounded read-only access, redaction and private storage. Use disposable copies for interventions. Publishers alone decide whether to deploy or restore a change.
+- Use recommendations only when the evidence supports them. A report is an export from a run. Ranked advice, proposed edits and presentation design are secondary to accurate observation and reproducibility.
 
-## Product commitments
-
-- **Agent-first operation.** Every evaluation action has a documented CLI path with discoverable capabilities, structured inputs and outputs, explicit permissions and limits, stable run references and actionable errors. No browser or dashboard service is required.
-- **One evaluation record.** The CLI and Observatory share execution, evidence, scoring and permissions. People can start, monitor and inspect work, then export a readable report. Either client can pick up where the other left off.
-- **Independent discovery first.** Separate what a typical agent can do unaided from what it can do with extra instructions, supplied identifiers, retries or PortalScope-provided tools. Keep publisher changes and agent changes independently measurable.
-- **Evidence over scores.** A readiness finding suggests a test. A correct number can come from the wrong table. A missing search result cannot establish that data is absent. Say what was observed and leave uncertainty visible.
-- **Safe, repeatable improvement.** Begin with DKAN and CKAN. Use authorized, bounded, read-only operations on real sites. Keep experiments on disposable local copies, respect privacy and keep private research separate from product releases. The publisher controls any deployment.
-- **Continuous verification.** Save reusable evaluations and regression checks so publishers can see when a portal, data update or model change breaks previously successful tasks.
+These commitments describe the intended product. See the [cleanup plan](docs/cleanup.md) for the limits of today's implementation.
 
 ## Priority rule
 
-Favor work that helps a publisher make a better decision on a real question. When evidence is weak, improve the measurement or design a test that can distinguish competing explanations. Stop repeating experiments when the result will no longer change the decision.
+First remove work that distracts from a trustworthy journey. Before adding anything, name the recurring user task, show why existing controls are insufficient, and specify what can be simplified or removed. A finding can survive the experiment that produced it.

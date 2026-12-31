@@ -1,48 +1,45 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · 30 December 2026 · [Roadmap](ROADMAP.md)
+**AI Agent Observatory** · 31 December 2026 · [Roadmap](ROADMAP.md)
 
 ## Current checkpoint
 
-**The owner adopted the roadmap on 30 December 2026. Implementation is paused for review.** Continue by
-direct prompt. No scheduled goal is active. The [roadmap](ROADMAP.md)
-sets the order and [review assignments](REVIEWERS.md) govern the work.
-Internal phase labels are independent of release numbers.
+**Planning complete. Cleanup execution and new development are paused.**
+The [cleanup plan](docs/cleanup.md) supersedes the broad 1B benchmark
+assignment and the previous sequence. Work by explicit prompt. Do not
+launch the earlier 1B assignment. The previous 1A work remains a reference
+until its retained changes are selected and verified. No merge, release,
+human sessions, live portal work, inference or staging is implied.
 
 ## Active goal
 
-Help a publisher diagnose a failed question, choose a defensible next
-step and detect a regression. The CLI and Observatory share one record.
-The [project intent](INTENT.md) leaves deployment with the publisher.
-Use the following pair only after the owner starts implementation.
+Reduce the maintained product to the capabilities needed to observe,
+verify and reproduce an agent journey. An operator must be able to do
+the work from the CLI. The optional Observatory remains interactive.
+Protect private evidence, general tests and publisher control.
 
-| Work | Driver | First reviewer | First handoff |
-|---|---|---|---|
-| 1A · Release readiness | Astra | Fable | Compare the release candidate against the published 0.13.0 baseline. Document exclusions and verify the complete workflow from installation through a decision on both platforms. |
-| 1B · Evaluation validity | Fable | Astra | Own the independent offline reference cases, grading tests, rules and stopping criteria. Opus checks the methods and denominators. |
-
-Keep 1B separate from the product candidate. Astra supplies a screened
-record schema, validator and scorer entry points, aggregate rejection counts,
-known omissions and file boundaries. Fable returns a versioned manifest,
-synthetic inputs, provenance, expected states, attribution rules and tests.
-Use the [phase template](phases/template.md) when starting each assignment.
+**Next assignment when started** · Fable leads the read-only 1B inventory.
+Use the [disposition tables](docs/cleanup.md#workspace-operation-disposition)
+as hypotheses. Identify each consumer, test, stored format, permission
+and package dependency. Challenge every proposed keep. Return the deletion
+order, blocked cuts, findings register and release decisions. Astra checks
+the inventory against the actual sources and package. Opus challenges
+safety and compatibility. Do not start a new benchmark or redesign.
 
 ### Evaluation checks
 
-A fresh non-author labels a held-out sample blind. Record disagreements
-and resolve or explicitly exclude disputed cases. Require the grader to
-pass known good and bad controls. Preserve unknown causes. For future
-rejections use safe reason codes and report the unknown share. Avoid
-retaining raw queries. Astra independently reproduces the results in
-a clean checkout. Apply the critical checks for grading changes.
+Phase 1C protects existing behavior before deleting writers or shared
+logic. Use small synthetic cases, independent blind judgments, known
+good and bad results and explicit unknowns. Capture authoritative old
+outputs on the public build. Record differences on the proposed build.
+No broad corpus, production grader redesign or new event schema.
 
 ### Rotation checkpoint
 
-After 1A and 1B compare reproducibility, handoff time, avoidable rework,
-missed defects and unaided operator outcomes. Keep the rotation if each
-deliverable is independently usable. If handoffs dominate, narrow the
-interface before starting Advisor work. Record any reassignment and
-unresolved tradeoffs.
+After 1B and 1C check reproducibility, handoff cost, rework and missed
+risks. Preserve independent non-author review of every affected boundary.
+Astra coordinates the later deletion batches. Record the tested revision
+and any unresolved exceptions before the [1F decision](docs/cleanup.md#exit-checks).
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 

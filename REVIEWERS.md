@@ -1,6 +1,6 @@
 # Independent review and collaboration
 
-30 December 2026 · [AGENTS.md](AGENTS.md) defines required checks.
+31 December 2026 · [AGENTS.md](AGENTS.md) defines required checks.
 The [roadmap](ROADMAP.md#sequence-and-accountable-leads) assigns each
 phase. Check [current status](PLAN.md#current-checkpoint) before starting.
 
@@ -9,8 +9,8 @@ phase. Check [current status](PLAN.md#current-checkpoint) before starting.
 | Role | Accountable work | Review responsibility |
 |---|---|---|
 | Astra (Codex) | Release readiness, integration, execution, compatibility and operational boundaries. Coordinates the repository and owner communication. | Review Fable-led components and reproduce results independently before integration. |
-| Claude Fable 5.2 | Evaluation validity, publisher experience, Advisor rules, observation records and study design. | Challenge Astra-led work against agreed contracts and operator examples. |
-| Claude Opus 5.6 | Independent methods and assurance review. Lead review of regression monitoring and new execution support. | Test assumptions, denominators and failure modes. Check combined behavior and independently audit fixes where eligible. |
+| Claude Fable 5.2 | Cleanup inventory, evidence checks, blind review preparation and research preservation. | Challenge Astra-led work against agreed contracts and operator examples. |
+| Claude Opus 5.6 | Independent methods and assurance review. Lead review of preserved evidence and final deletion checks. | Test assumptions, denominators and failure modes. Check combined behavior and independently audit fixes where eligible. |
 
 The driver owns the plan, implementation, tests, documentation, fixes and
 handoff. The named reviewer is the first independent reviewer. For work
@@ -47,14 +47,16 @@ out of reviewer roles.
 
 ## Shared interfaces
 
-Freeze examples and expected behavior before integration. Keep a single
-author per component. For the Advisor, Fable owns ordering and abstention.
-Astra owns CLI, Observatory and export integration. If a rule defect appears
-during integration, return it to Fable and have Opus review the change.
-Bump the contract version if its meaning changes. Fable checks the clients against the frozen
-contract. Opus checks the combined result. Apply the same division to
-study design and runtime implementation. Divide work further if no
-independent reviewer remains.
+Fable maps callers and existing evidence semantics before any destructive
+change. Astra authors cleanup batches and owns integration. Opus checks
+methods, consent, disclosure, historical compatibility and installed
+artifacts. No author labels their own blind sample or approves their own
+fix. When one person writes a control, assign a different reviewer to
+verify it against the original version. Keep the final critical audit fresh.
+
+The [cleanup plan](docs/cleanup.md) governs removals. Use the existing
+phase record to document before and after counts, compatibility checks,
+retained findings, risks and rollback. No new feature work before 1F.
 
 ## Working in parallel
 
