@@ -51402,5 +51402,50 @@
     ],
     "old": "The CKAN adapter did not request an API description document.",
     "new": "CKAN publishes no machine-readable description of its API"
+  },
+  {
+    "id": "neutral-aggregate-measure",
+    "file": "src/opendata_agent_check/tasks/metrics.py",
+    "old": "c != measure",
+    "new": "c != \"amount_usd\"",
+    "tests": [
+      "tests.test_workspace_calculations.Calculations.test_metric_order"
+    ]
+  },
+  {
+    "id": "neutral-aggregate-group",
+    "file": "src/opendata_agent_check/tasks/metrics.py",
+    "old": "c != group",
+    "new": "c != \"award_type\"",
+    "tests": [
+      "tests.test_workspace_calculations.Calculations.test_metric_order"
+    ]
+  },
+  {
+    "id": "neutral-aggregate-resource",
+    "file": "src/opendata_agent_check/tasks/questions.py",
+    "old": "(metric_order or {}).get(key, (None, None))",
+    "new": "next(iter((metric_order or {}).values()), (None, None))",
+    "tests": [
+      "tests.test_workspace_calculations.Calculations.test_metric_order"
+    ]
+  },
+  {
+    "id": "neutral-aggregate-origin",
+    "file": "src/opendata_agent_check/workspace/operations.py",
+    "old": "if platform in native.TABLES and platform in native.ORIGINS and url == native.ORIGINS[platform] + \"/\":",
+    "new": "if platform in native.TABLES:",
+    "tests": [
+      "tests.test_workspace_calculations.Calculations.test_metric_order"
+    ]
+  },
+  {
+    "id": "neutral-aggregate-registration",
+    "file": "src/opendata_agent_check/workspace/experiments.py",
+    "old": "metric_order=operations.metric_order(s[\"url\"], adapter.platform)",
+    "new": "metric_order=None",
+    "tests": [
+      "tests.test_workspace_calculations.Calculations.test_metric_order"
+    ]
   }
 ]

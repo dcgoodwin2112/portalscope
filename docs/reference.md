@@ -1596,8 +1596,11 @@ when the portal stays the same.
 
 #### Generated calculations
 
-On each fully read table, PortalScope looks for one numeric measure and
-one low-cardinality category field. These questions also work with ordinary
+On each fully read table, the workspace selects the first eligible numeric
+measure and category in field order. Only the registered local grant table
+prefers `amount_usd` and `award_type`. New sets on other tables with those names
+can therefore differ from earlier sets. Saved questions retain their fields.
+These questions also work with ordinary
 fetch on sites without dedicated tools. Selection is heuristic. Review the
 measure and units before launching a test.
 

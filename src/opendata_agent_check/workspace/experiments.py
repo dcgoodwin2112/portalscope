@@ -694,6 +694,7 @@ class Job:
             self.publish("Reading sampled tables")
             questions, skipped = q.generate(q.Source(adapter), run.sampled, redactor,
                                             seed=options.seed, aggregates=True,
+                                            metric_order=operations.metric_order(s["url"], adapter.platform),
                                             per_template=s.get("per_template", q.PER_TEMPLATE))
             if s.get("use_selection"):
                 represented = {(item.inputs.get("dataset"), item.inputs.get("resource")) for item in questions}

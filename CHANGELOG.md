@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+* Generated calculations on ordinary tables now use the first eligible fields.
+  Columns named `amount_usd` and `award_type` only get priority on the
+  registered grant fixture. Check new question sets before comparing them
+  with older ones. Saved questions retain their selected columns.
+* CKAN checks now distinguish an unverified API description from a missing
+  document. Existing grades, recorded checks and requests are unchanged.
+
 ## 0.13.0 · Pre-release preview
 
 * Planned comparisons now lead with progress and explain missing steps.

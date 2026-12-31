@@ -69,16 +69,17 @@ def valid_categories(names, column, redactor):
             and len(set(map(normal, names))) == len(names) and names == sorted(names))
 
 
-def candidates(base, whole, columns, redactor):
+def candidates(base, whole, columns, redactor, *, preferred=(None, None)):
     # Keep the same measure for all four operations and sample at most
-    # one grouping per table. Prefer the grant fields when present.
+    # one grouping per table. Preserve field order unless explicitly configured.
+    measure, group = preferred
     eligible = [c for c in columns if not IDENTIFIER.search(c)]
-    for column in sorted(eligible, key=lambda c: c != "amount_usd"):
+    for column in sorted(eligible, key=lambda c: c != measure):
         if all(number(row.get(column)) is not None for row in whole.rows):
             for template in NUMERIC:
                 yield template, dict(base, column=column)
             break
-    for column in sorted(eligible, key=lambda c: c != "award_type"):
+    for column in sorted(eligible, key=lambda c: c != group):
         if not CATEGORY.search(column):
             continue
         values = [row.get(column) for row in whole.rows]

@@ -14,6 +14,13 @@ NAMES = ("row_count", *OPERATIONS)
 FAILURE = "Could not verify the grant table. Check portal access, fixture data and request limits."
 
 
+def metric_order(url, platform):
+    """Only the registered local study requests specific aggregate fields."""
+    if platform in native.TABLES and platform in native.ORIGINS and url == native.ORIGINS[platform] + "/":
+        return {native.TABLES[platform]: ("amount_usd", "award_type")}
+    return {}
+
+
 def eligible(url, platform, question):
     fields = question["fields"]
     return (platform in native.TABLES and url == native.ORIGINS[platform] + "/"

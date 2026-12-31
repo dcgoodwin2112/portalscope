@@ -405,7 +405,7 @@ def _keyed(base, whole, columns, seed, redactor):
     return None
 
 
-def generate(source, sampled, redactor, *, seed, per_template=PER_TEMPLATE, aggregates=False):
+def generate(source, sampled, redactor, *, seed, per_template=PER_TEMPLATE, aggregates=False, metric_order=None):
     """(questions, skipped) for a run's sampled datasets. `skipped` says what could
     not be made a question, and why: [{"template", "resource", "reason"}]."""
     templates = GENERATED + metrics.ALL if aggregates else GENERATED
@@ -441,7 +441,8 @@ def generate(source, sampled, redactor, *, seed, per_template=PER_TEMPLATE, aggr
                 continue
             candidates["distinct-values"] += [{**base, "column": column} for column in columns]
             if aggregates:
-                for template, values in metrics.candidates(base, whole, columns, redactor):
+                preferred = (metric_order or {}).get(key, (None, None))
+                for template, values in metrics.candidates(base, whole, columns, redactor, preferred=preferred):
                     candidates[template].append(values)
             keyed = _keyed(base, whole, columns, seed, redactor)
             if keyed is not None:
