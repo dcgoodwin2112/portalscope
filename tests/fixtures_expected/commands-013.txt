@@ -1,0 +1,68 @@
+access: --details --help --json --trace
+agent-paths: --guided --help --json --native --out --require-evidence --tools
+aggregates: --ca-file --help --json
+check: --allow-origin --allow-private --ca-file --help --interval --max-requests --mcp --mcp-arg --mcp-command --mcp-env --mcp-generation --mcp-hide-path --out --platform --profile --same-sample --sample --seed --test-disallowed-api --validate --vantage
+compare: --common-with --help
+observe: --after-checks --after-paths --after-tasks --agent-paths --change --change-path --checks --grant-source --help --include-trace --maximum-demo --minimum-demo --out --quality-demo --repeat-checks --repeat-tasks --tasks --zero-demo
+questions: --allow-private --ca-file --help --interval --max-requests --out --per-template --platform --sample --seed
+recover-format: --attempt --help --model --platform
+recover-grants: --attempt --ca-file --help --model --platform
+serve: --agent-model --attach-cli --ca-file --ckan-mcp --ckan-mcp-entry --dkan-mcp --help --import-check --import-discovery --local --port --workspace
+suggest: --base-path --help --out --platform
+tasks: --allow-private --answer-format --base-url --ca-file --conditions --guidance --help --interval --judge-model --max-requests --max-seconds --max-tokens --mcp --mcp-arg --mcp-command --mcp-env --mcp-generation --mcp-hide-path --mcp-max-calls --mcp-max-requests --model --model-key-env --model-local --out --platform --price-in --price-out --profile --provider --questions --reply-tokens --trace --track-data --track-guidance --trials --vantage
+trace: --help --out
+workspace: --agent-model --approve --attach --ca-file --ckan-mcp --ckan-mcp-entry --compact --consent --detach --dkan-mcp --dry-run --help --import-check --import-discovery --json --jsonl --local --out --request-id --target --workspace
+workspace build: --column --help --private --save --template --wording
+workspace capabilities: --help
+workspace claims: --help --kind --private --value
+workspace compare: --help --models
+workspace compare-three: --help
+workspace configure: --help
+workspace decision: --change --control --help --max-losses --min-coverage --restored --save
+workspace delete-profile: --confirm --help
+workspace delete-report: --confirm --help
+workspace discover: --arm --baseline --case --help --model --reply-tokens --site --timeout --trial-seconds --workers
+workspace edit: --help --label --pin --unpin
+workspace evaluate: --help --skip-earlier --slot
+workspace evaluations: --help
+workspace example: --help --kind
+workspace export: --help
+workspace find-source: --baseline --budget --help --interval --method --model --question --resource --rotation
+workspace grade: --help --row --save
+workspace grant-case: --help
+workspace guidance: --help --private
+workspace guide: --help
+workspace impact: --format --help --save
+workspace import: --help --private --row --save --verify
+workspace intervention: --change --control --help --restored --save
+workspace list: --help --kind
+workspace optimize: --candidate --help
+workspace payments: --help --id --ledger --matched --model --site
+workspace performance: --help --profile --save --scan
+workspace plan: --help
+workspace plan-comparison: --before --change --help --max-losses --min-coverage --restored
+workspace planned-decision: --help --save
+workspace procurement: --baseline --catalogue --help --ledger --model --rounds --site --timing --workers
+workspace profiles: --help
+workspace questions: --budget --finding --help --interval --origin-run --per-template --sample --sample-seed --use-selection
+workspace rebaseline: --help --purpose
+workspace regression: --gate --help --max-losses --min-coverage --save
+workspace remove: --confirm --help
+workspace repeat: --cell --help --reply-tokens --timeout --trial-seconds --workers
+workspace report: --baseline --format --help --models --save
+workspace retire-evaluation: --confirm --help
+workspace review: --decision --help --private
+workspace run: --help
+workspace save-evaluation: --help
+workspace save-profile: --access --area --current --format --grain --help --max-age --max-interval --subject
+workspace saved-report: --format --help
+workspace scan: --baseline --budget --dataset --help --interval --reuse --sample
+workspace show: --help
+workspace skill: --help
+workspace starter: --format --help --stage
+workspace stop: --help
+workspace suitability: --access --area --baseline --current --dataset --format --grain --help --max-age --max-interval --profile --save --subject
+workspace trials: --aggregates --attempts --baseline --brief-scope-guide --budget --condition --count-guidance --evidence --first --fixed-pages --fixed-pages-retain --guidance --help --interval --minimal-count --model --page-guidance --retain-extrema --scope-guide --seconds --select --tokens --trace --with-mcp
+workspace variation: --help --save
+workspace watch: --cursor --help
+workspace worker: --help

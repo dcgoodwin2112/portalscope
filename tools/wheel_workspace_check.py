@@ -1,8 +1,10 @@
 """Exercise an installed PortalScope from an empty directory with no model or browser."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import signal
 import subprocess
 import sys
@@ -10,14 +12,14 @@ import tempfile
 import time
 
 
-def exercise(binary, platform):
+def exercise(binary, platform, *, upgrade=None):
     fixture = Path(__file__).with_name("fixture_portal.py").resolve()
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory)
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
         command = [binary, "workspace", "--workspace", str(folder/"store")]
 
-        def call(*args):
+        def call(*args, command=command):
             result = subprocess.run([*command, *args], cwd=folder, env=env, capture_output=True,
                                     text=True, check=True, timeout=90)
             *progress, data = map(json.loads, result.stdout.splitlines())
@@ -223,9 +225,39 @@ def exercise(binary, platform):
             reopened = call("saved-report", saved["report_id"], "--format", fmt)
             assert reopened["content"] == (folder/fmt).read_text()
             assert url not in reopened["content"]
+        if upgrade:
+            # First exercise the old installed writer. Reopen only a disposable
+            # copy with the candidate, after the fixture and worker have stopped.
+            old = folder / "store"
+            copy = folder / "upgrade"
+
+            def inventory(root):
+                return {f.relative_to(root): hashlib.sha256(f.read_bytes()).digest()
+                        for f in root.rglob("*") if f.is_file()}
+
+            queries = [("show", first), ("show", result["steps"][1]["id"]), ("show", baseline),
+                       ("compare", baseline, repeated), ("evaluations",),
+                       ("saved-report", difference["report_id"], "--format", "html"),
+                       ("saved-report", saved["report_id"], "--format", "markdown")]
+            expected = [call(*query) for query in queries]
+            frozen = inventory(old)
+            shutil.copytree(old, copy)
+            assert frozen and portal.poll() is not None and worker.poll() is not None
+            upgraded = [upgrade, "workspace", "--workspace", str(copy)]
+            for query, prior in zip(queries, expected):
+                assert call(*query, command=upgraded) == prior, (platform, query[0], "0.13.0 evidence changed")
+            assert inventory(copy) == frozen == inventory(old), "offline read changed saved file contents"
+            print(platform, "offline upgrade preserved evidence and files", flush=True)
         print(platform, "study, retry, detached repeat and both report formats passed", flush=True)
 
 
 if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3):
+        sys.exit("usage: wheel_workspace_check.py CANDIDATE_BIN [BASELINE_013_BIN]")
+    candidate = Path(sys.argv[1]).resolve() / "portalscope"
+    previous = Path(sys.argv[2]).resolve() / "portalscope" if len(sys.argv) == 3 else None
+    if previous:
+        assert subprocess.check_output([previous, "--version"], text=True).strip() == "PortalScope 0.13.0"
+        assert previous != candidate
     for name in ("dkan", "ckan"):
-        exercise(Path(sys.argv[1]).resolve()/"portalscope", name)
+        exercise(previous or candidate, name, upgrade=candidate if previous else None)
