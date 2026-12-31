@@ -195,9 +195,9 @@ class Published(unittest.TestCase):
                        dict(page_guidance=1), dict(count_guidance="false"), dict(evidence="OFF")):
             with self.subTest(change=change):
                 step = dict(op="trials", **a.settings, **change)
-                with self.assertRaisesRegex(Problem, "read-only"):
+                with self.assertRaisesRegex(Problem, "Unsupported trial option"):
                     studies.validate(None, studies.recipe(dict(op="scan"), step))
-                with self.assertRaisesRegex(Problem, "read-only"):
+                with self.assertRaisesRegex(Problem, "Unsupported trial option"):
                     a.start("trials", **(a.settings | change))
                 # Exercise the owner paths on the in-memory copy. Never rewrite a saved approval.
                 row["settings"] = original | change
@@ -215,6 +215,34 @@ class Published(unittest.TestCase):
                 row["settings"] = original
         self.assertEqual(len(a.portal.hits), hits)
         self.assertEqual(evidence, {f: f.read_bytes() for f in a.root.rglob("*") if f.is_file()})
+
+    def test_archived_regression(self):
+        from .test_workspace_agents import LiveAgents
+        from opendata_agent_check.workspace import regression
+        a = LiveAgents()
+        self.addCleanup(a.doCleanups)
+        a.setUp()
+        a.generate()
+        first = a.trial()["id"]
+        key = evaluations.save(a.w, first, "Original")["id"]
+        nonce = "b"*32
+        approval = evaluations.preview(a.w, key, nonce)["approval"]
+        last = a.finish(evaluations.launch(a.w, key, nonce, approval)["id"])["id"]
+        baseline, repeat = a.w.lookup(first), a.w.lookup(last)
+        hits = len(a.portal.hits)
+        # Simulate retired setup metadata. Keep all saved grade and file checks intact.
+        for row in (baseline, repeat):
+            row["settings"]["aggregates"] = True
+        with self.assertRaisesRegex(Problem, "dependencies changed"):
+            regression.assess(a.w, last, 100, 0)
+        baseline["evaluation"]["pin"] = evaluations.recorded_definition(a.w, baseline)[1]
+        self.assertEqual(regression.assess(a.w, last, 100, 0)["decision"], "within-limits")
+        repeat["settings"]["aggregates"] = False
+        self.assertEqual(regression.assess(a.w, last, 100, 0)["decision"], "incompatible")
+        with patch.object(evaluations, "read_file", side_effect=AssertionError):
+            with self.assertRaisesRegex(Problem, "read-only"):
+                evaluations.preview(a.w, key, nonce)
+        self.assertEqual(len(a.portal.hits), hits)
 
     def test_delivered_results(self):
         from opendata_agent_check.workspace import calculation

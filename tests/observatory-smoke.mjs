@@ -172,6 +172,8 @@ async function smoke(){
     agent.view.tasks={conditions:{},admission:[],skipped:[],trials:[{question:questions[8].id,
       attempt:1,condition:"fetch",outcome:"wrong"}]};
     await journeyPage(agent.id,"7",epoch);
+    check($("#journey-count").textContent.includes("2 of 2 planned attempts recorded")&&
+      $("#journey-count a").hash==="#run/base","Recorded attempts use the full schedule");
     const steps=[...page.querySelectorAll(".journey-steps button")];
     check(steps.map(b=>b.textContent).join("/")=="Question/Call 1/Call 3/Result"&&
       $("#journey-attempt").selectedOptions[0].textContent.includes("Source Q9")&&
@@ -191,6 +193,14 @@ async function smoke(){
     check($(".journey-steps").childElementCount===1&&$("#recording").textContent.includes("No result recorded"),"Incomplete attempt");
     await journeyPage(agent.id,"9",epoch);
     check(!$(".journey-steps")&&$("#journey-attempt").selectedIndex===-1,"Unavailable attempt cannot silently change identity");
+    agent.settings.attempts=2;
+    agent.view.journeys.push({...path,number:99,trial:9});
+    await journeyPage(agent.id,"review",epoch);
+    check($("#journey-count").textContent.includes("3 of 4 planned attempts recorded")&&
+      $("#journey-count").textContent.includes("1 unavailable")&&
+      $("#recording").textContent.includes("No manual review"),"Skipped, missing and incomplete attempts remain distinct");
+    agent.view.journeys.pop();
+    agent.settings.attempts=1;
     agent.view.tasks.trials[0].reason="manual-review";
     await journeyPage(agent.id,"review",epoch);
     check($(".reveal-review")&&$(".reply").hidden,"Manual review stays private until requested");

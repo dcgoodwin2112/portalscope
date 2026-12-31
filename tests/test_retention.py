@@ -90,7 +90,7 @@ class Retention(TestCase):
                 compare._protocols(base | bad)
         for case in (dict(count_guidance=1), dict(count_guidance="minimal"), dict(count_guidance=True, page_guidance="retain"),
                      dict(count_guidance=True, evidence="lookup"), dict(count_guidance=True, scope_guide=True)):
-            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
                 experiments.validate_options(SimpleNamespace(models=["scripted"]), ["q"], conditions=["mcp"], **case)
         for option in (dict(conditions=["fetch"]), dict(conditions=["mcp"], page_guidance=True),
                        dict(conditions=["mcp"], trace=True)):

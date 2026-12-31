@@ -95,7 +95,7 @@ class Pages(unittest.TestCase):
     def test_options(self):
         for opt in (dict(page_guidance=1), dict(page_guidance="retain"), dict(scope_guide=True),
                     dict(evidence="other"), dict(aggregates=True)):
-            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
                 experiments.validate_options(NS(models=["scripted"]), ["q"], **(dict(page_guidance=True) | opt))
         with self.assertRaisesRegex(experiments.Problem, "page guidance"):
             experiments.validate_options(NS(models=["scripted"]), ["q"], page_guidance=True, trace=True)

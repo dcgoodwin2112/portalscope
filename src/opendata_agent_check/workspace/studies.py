@@ -56,7 +56,7 @@ def check_operations(plan):
         if type(step) is not dict or type(step.get("op")) is not str or step["op"] not in DEFAULTS:
             raise Problem("Unknown study operation.")
         if step["op"] == "trials":
-            experiments.require_current_trial(step)
+            experiments.check_trial_options(step)
         allowed = DEFAULTS[step["op"]].keys() | {"op"}
         if step["op"] == "trials":
             allowed.update(INACTIVE)

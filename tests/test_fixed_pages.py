@@ -12,7 +12,7 @@ class Fixed(unittest.TestCase):
         workspace = SimpleNamespace(models=["scripted"])
         for method, mode in [(["alone"], False), (["fetch"], "fixed"), (["alone"], True),
                              (["mcp"], "fixed-retain"), (None, "fixed")]:
-            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
                 experiments.validate_options(workspace, ["x"], conditions=method, page_guidance=mode)
         for mode in ("fixed-pages-v1", "fixed-pages-retain-v1"):
             for methods in (["fetch"], ["alone", "mcp"], []):
@@ -47,7 +47,7 @@ class Fixed(unittest.TestCase):
             self.assertNotIn("PRIVATE", text)
             self.assertNotIn("Fetch only", text)
             self.assertIsNone(pagination.summary(row))
-            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
                 studies.check_operations(studies.recipe(dict(op="trials", **settings)))
             self.assertEqual(row, original)
 
@@ -68,5 +68,5 @@ class Fixed(unittest.TestCase):
                 self.assertEqual(pagination.summary(row)["version"], version)
             else:
                 self.assertEqual(pagination.count_version(mode), version)
-            with self.assertRaisesRegex(experiments.Problem, "read-only"):
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
                 studies.check_operations(studies.recipe(dict(op="trials", **settings)))

@@ -185,13 +185,18 @@ def require_current_trial(settings):
         raise Problem("This study is read-only. Inspect its saved results or start a new agent test.")
 
 
+def check_trial_options(settings):
+    if retired_trial(settings):
+        raise Problem("Unsupported trial option. Remove retired study settings and use true or false for page and count guidance.")
+
+
 def validate_options(w, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
           budget=120, interval=1, tokens=100000, seconds=600, trace=False, baseline="", consent=False, aggregates=False,
           evidence="off", scope_guide=False, page_guidance=False, count_guidance=False):
-    require_current_trial(dict(aggregates=aggregates, scope_guide=scope_guide, evidence=evidence,
-                               page_guidance=page_guidance, count_guidance=count_guidance, conditions=conditions))
+    check_trial_options(dict(aggregates=aggregates, scope_guide=scope_guide, evidence=evidence,
+                             page_guidance=page_guidance, count_guidance=count_guidance, conditions=conditions))
     if count_guidance and (page_guidance or not isinstance(conditions, list) or "mcp" not in conditions or trace):
-        raise Problem("Use count guidance with MCP and no other interventions or traces.")
+        raise Problem("Include MCP for count guidance. Disable page guidance and traces.")
     if page_guidance and trace:
         raise Problem("Use page guidance without traces.")
     if conditions is None:

@@ -59,6 +59,21 @@ def find(w, key):
 
 
 def definition(w, row):
+    """Only current settings can start a new evaluation or series."""
+    if row.get("kind") == "agent":
+        experiments.require_current_trial(row["settings"])
+    return recorded_definition(w, row)
+
+
+def recorded_step(w, row):
+    """Reconstruct the original pin for offline assessment, without exporting a runnable recipe."""
+    settings = row["settings"]
+    fields = studies.DEFAULTS["trials"].keys() | studies.INACTIVE.keys()
+    step = studies.TRIALS | {k: settings[k] for k in fields if k in settings}
+    return dict(step, op="trials", digest=w.lookup(settings["source"])["digest"])
+
+
+def recorded_definition(w, row):
     """Only dependencies and resolved settings are pinned. Never store an approval."""
     if row.get("kind") != "agent" or row["state"] != "finished" or row["id"] not in w.docs:
         raise Problem("Choose a finished agent test with an intact baseline.")
@@ -71,7 +86,7 @@ def definition(w, row):
         raise Problem("The baseline results are missing.") from None
     if experiments.digest(raw) != row["digest"]:
         raise Problem("The baseline results changed.")
-    step = studies.TRIALS | studies.export(w, row["id"])["steps"][0]
+    step = recorded_step(w, row)
     step.update(baseline=row["id"], trace=False)
     plan = studies.recipe(step)
     pin = studies.digest([row["digest"], row["settings"]["url"], plan])

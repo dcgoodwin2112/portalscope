@@ -44678,7 +44678,7 @@
   {
     "id": "regression-settings",
     "file": "src/opendata_agent_check/workspace/regression.py",
-    "old": "studies.TRIALS | studies.export(w, id)[\"steps\"][0] != step",
+    "old": "evaluations.recorded_step(w, current) != step",
     "new": "False",
     "tests": [
       "tests.test_terminal.Terminal.test_regression"
@@ -48395,7 +48395,7 @@
   {
     "id": "retire-option-plan",
     "file": "src/opendata_agent_check/workspace/studies.py",
-    "old": "experiments.require_current_trial(step)",
+    "old": "experiments.check_trial_options(step)",
     "new": "pass",
     "tests": [
       "tests.test_compatibility.Published.test_archived_settings"
@@ -48422,8 +48422,8 @@
   {
     "id": "retire-option-before-queue",
     "file": "src/opendata_agent_check/workspace/experiments.py",
-    "old": "require_current_trial(dict(aggregates=",
-    "new": "False and require_current_trial(dict(aggregates=",
+    "old": "check_trial_options(dict(aggregates=",
+    "new": "False and check_trial_options(dict(aggregates=",
     "tests": [
       "tests.test_compatibility.Published.test_archived_settings"
     ]
@@ -48507,6 +48507,15 @@
     "new": "pass",
     "tests": [
       "tests.test_compatibility.Published.test_archived_settings"
+    ]
+  },
+  {
+    "id": "retire-evaluation-early",
+    "file": "src/opendata_agent_check/workspace/evaluations.py",
+    "old": "experiments.require_current_trial(row[\"settings\"])",
+    "new": "pass",
+    "tests": [
+      "tests.test_compatibility.Published.test_archived_regression"
     ]
   }
 ]

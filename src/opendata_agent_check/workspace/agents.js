@@ -516,7 +516,7 @@ async function journeyPage(id,trialId,my){
     ${runs.length?html`<div class="journey-pickers">
       <label>Agent test<select id="journey-run">${selected?"":html`<option value="">Choose a test</option>`}${options(runs)}</select></label>
       <label hidden>Recorded attempt<select id="journey-attempt"></select></label>
-    </div><div id="recording" class="space"></div>`:
+    </div><div id="journey-count" class="note"></div><div id="recording" class="space"></div>`:
       html`<section class="panel pad"><h2>No agent tests yet</h2>
         <p class="sub">Run a test to follow a question through the recorded calls and check the result. A scripted test works without a model.</p>
         <a class="btn primary space" href="#agent">Prepare questions →</a></section>`}`);
@@ -527,9 +527,21 @@ async function journeyPage(id,trialId,my){
   if(!selected){say("This agent test is unavailable.");return}
   picker.value=selected.id;
   recording.textContent="Reading recorded attempts…";
-  const [{run:r},positions]=await Promise.all([api("read",{id:selected.id}),sourcePositions(selected.settings.source)]);
+  let data,positions;
+  try{
+    [data,positions]=await Promise.all([api("read",{id:selected.id}),sourcePositions(selected.settings.source)]);
+  }catch(e){
+    if(my===epoch)recording.textContent="Could not read these attempts. Reopen the full run to check its status.";
+    throw e;
+  }
   if(my!==epoch)return;
-  const paths=(r.view?.journeys||[]).filter(j=>r.view.questions[j.number-1]);
+  const r=data.run, s=r.settings, rows=r.view?.journeys||[];
+  const paths=rows.filter(j=>j&&r.view.questions?.[j.number-1]);
+  const planned=s.selected?.length*s.conditions?.length*s.attempts;
+  put($("#journey-count"),html`<p>${Number.isSafeInteger(planned)&&planned>=rows.length?
+    rows.length+" of "+planned+" planned attempts recorded.":countLabel(rows.length,"recorded attempt","recorded attempts")+"."}
+    ${rows.length!==paths.length?html`<span>${rows.length-paths.length} unavailable here because the question is missing.</span>`:""}
+    <a href="#run/${r.id}">Check the trial matrix for skipped or missing attempts →</a></p>`);
   if(!paths.length){
     put(recording,html`<p class="callout">No recorded attempts available. <a href="#run/${r.id}">Inspect the run status and activity →</a></p>`);
     return;
@@ -547,7 +559,7 @@ async function journeyPage(id,trialId,my){
   };
   if(!initial){
     attempt.selectedIndex=-1;
-    recording.textContent="This attempt is unavailable. Choose a recorded attempt above.";
+    recording.textContent=review?"No manual review attempts are available.":"This attempt is unavailable. Choose a recorded attempt above.";
     return;
   }
   attempt.value=String(initial.trial);
@@ -574,7 +586,7 @@ async function journeyPage(id,trialId,my){
       put($("#journey-detail"),!i?html`<h2>Starting point</h2>
         <p class="sub wrap">${r.platform?.toUpperCase()} · ${site(r)} · ${topic(q)}</p>
         ${provenance(q)}
-        ${j.guidance?html`<p class="note">${j.guidance==="adapter"?"PortalScope guide":"Portal description"} · ${j.sent?"Included in the request":"Delivery unconfirmed"}</p>`:""}
+        ${j.guidance?html`<p class="note">${j.guidance==="adapter"?"PortalScope guide":"Portal description"} · ${script?"Scripted probe":j.sent?"Included in the request":"Delivery unconfirmed"}</p>`:""}
         <p class="note">${script?"Scripted test":j.sent?"Request written":"No confirmed request write"} · ${countLabel(j.turns,"recorded reply","recorded replies")}</p>`:
         call?recordedCall(r,j,call):attemptPanel(r,q,j.condition,j.attempt,false));
       if(i&&!call)bindReview({run:r});

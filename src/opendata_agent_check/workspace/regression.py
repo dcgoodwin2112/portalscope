@@ -50,7 +50,7 @@ def assess(w, id, min_coverage, max_losses):
     if current.get("kind") != "agent" or not current.get("evaluationRun") or current["state"] != "finished":
         raise Problem("Choose a finished repeat of an active named evaluation.")
     old, item = evaluations.find(w, current["evaluationRun"])
-    plan, pin = evaluations.definition(w, old)
+    plan, pin = evaluations.recorded_definition(w, old)
     if pin != item["pin"]:
         raise Problem("The fixed baseline or its dependencies changed.")
     try:
@@ -66,7 +66,7 @@ def assess(w, id, min_coverage, max_losses):
                   min_coverage=min_coverage, max_losses=max_losses,
                   decision="incompatible", methods=[], reason="The repeat differs from the fixed trial settings.")
     step = plan["steps"][0]
-    if (studies.TRIALS | studies.export(w, id)["steps"][0] != step
+    if (evaluations.recorded_step(w, current) != step
             or current["settings"]["url"] != old["settings"]["url"]):
         return result
     delta = experiments.comparison(w, old, current)
