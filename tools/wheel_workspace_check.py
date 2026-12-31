@@ -252,6 +252,8 @@ def exercise(binary, platform, *, upgrade=None):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        sys.exit("Run without optimization so verification assertions are active.")
     if len(sys.argv) not in (2, 3):
         sys.exit("usage: wheel_workspace_check.py CANDIDATE_BIN [BASELINE_013_BIN]")
     candidate = Path(sys.argv[1]).resolve() / "portalscope"
@@ -259,5 +261,16 @@ if __name__ == "__main__":
     if previous:
         assert subprocess.check_output([previous, "--version"], text=True).strip() == "PortalScope 0.13.0"
         assert previous != candidate
+        # A development wheel may have the same version as the released build.
+        # Check the installed Python sources against the candidate checkout.
+        locate = "import opendata_agent_check as p; print(p.__file__)"
+        package = Path(subprocess.check_output(
+            [candidate.with_name("python"), "-I", "-c", locate], text=True).strip()).parent
+        assert "site-packages" in package.parts
+        source = Path(__file__).resolve().parents[1] / "src" / package.name
+        def sources(root):
+            return {p.relative_to(root): hashlib.sha256(p.read_bytes()).digest() for p in root.rglob("*.py")}
+        expected = sources(source)
+        assert expected and sources(package) == expected, "candidate wheel differs from checkout"
     for name in ("dkan", "ckan"):
         exercise(previous or candidate, name, upgrade=candidate if previous else None)
