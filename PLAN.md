@@ -1,48 +1,28 @@
 # PortalScope project plan
 
-**AI Agent Observatory** · 30 December 2026 · [Roadmap](ROADMAP.md)
+**AI Agent Observatory** · 31 December 2026 · [Roadmap](ROADMAP.md)
 
 ## Current checkpoint
 
-**The owner adopted the roadmap on 30 December 2026. Implementation is paused for review.** Continue by
-direct prompt. No scheduled goal is active. The [roadmap](ROADMAP.md)
-sets the order and [review assignments](REVIEWERS.md) govern the work.
-Internal phase labels are independent of release numbers.
+**Direction agreed. Execution remains paused.** Use the [roadmap](ROADMAP.md) and [cleanup inventory](docs/cleanup.md) for the next assignment. The previous 1A candidate is a reference. The earlier 1B benchmark brief and launcher are superseded. No automatic start, merge, release, site access, model trials or publisher sessions.
 
 ## Active goal
 
-Help a publisher diagnose a failed question, choose a defensible next
-step and detect a regression. The CLI and Observatory share one record.
-The [project intent](INTENT.md) leaves deployment with the publisher.
-Use the following pair only after the owner starts implementation.
+Verify a known-table task, understand an attempt and retest one controlled change. An operator must be able to work from the CLI alone. The optional Observatory provides interactive investigation. A short finding and structured output must agree on what the evidence supports.
 
-| Work | Driver | First reviewer | First handoff |
-|---|---|---|---|
-| 1A · Release readiness | Astra | Fable | Compare the release candidate against the published 0.13.0 baseline. Document exclusions and verify the complete workflow from installation through a decision on both platforms. |
-| 1B · Evaluation validity | Fable | Astra | Own the independent offline reference cases, grading tests, rules and stopping criteria. Opus checks the methods and denominators. |
+### First assignments when authorized
 
-Keep 1B separate from the product candidate. Astra supplies a screened
-record schema, validator and scorer entry points, aggregate rejection counts,
-known omissions and file boundaries. Fable returns a versioned manifest,
-synthetic inputs, provenance, expected states, attribution rules and tests.
-Use the [phase template](phases/template.md) when starting each assignment.
+- **Astra** pins 1A and records the cleanup start and review date in the phase record. Bring proposed retained fixes and exclusions to the owner. Keep the draft on hold.
+- **Fable** leads a read-only 1B inventory against those revisions. Return the consumer and dependency map, findings to preserve, immediate cuts, published retirements and blockers. Astra verifies the map. Opus checks the safety and compatibility assumptions.
+- **Astra** may explore the [three interface concepts](ROADMAP.md#explore-the-experience-during-cleanup) from existing sanitized records alongside the inventory. Use sketches to guide cuts. No product changes or participant recruitment in this exercise.
 
 ### Evaluation checks
 
-A fresh non-author labels a held-out sample blind. Record disagreements
-and resolve or explicitly exclude disputed cases. Require the grader to
-pass known good and bad controls. Preserve unknown causes. For future
-rejections use safe reason codes and report the unknown share. Avoid
-retaining raw queries. Astra independently reproduces the results in
-a clean checkout. Apply the critical checks for grading changes.
+In 1C, Fable protects existing semantics before shared code or writers are removed. Use small synthetic controls, blind judgments and explicit unknowns. Opus reviews methods. Astra independently reproduces the checks. No new benchmark or instrumentation project. Preserve a safe export path throughout cleanup. The new one-page layout belongs to 2A.
 
 ### Rotation checkpoint
 
-After 1A and 1B compare reproducibility, handoff time, avoidable rework,
-missed defects and unaided operator outcomes. Keep the rotation if each
-deliverable is independently usable. If handoffs dominate, narrow the
-interface before starting Advisor work. Record any reassignment and
-unresolved tradeoffs.
+Review [1F readiness](docs/cleanup.md#exit-checks) after two weeks or sooner if ready. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. A notice-period command is still maintained work. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 
