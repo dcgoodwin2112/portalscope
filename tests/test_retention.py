@@ -1,5 +1,4 @@
 """Offline controls for running extrema and count-specific descriptions."""
-from collections import Counter
 from copy import deepcopy
 from types import SimpleNamespace
 from unittest import TestCase
@@ -8,36 +7,9 @@ from unittest.mock import Mock, patch
 from opendata_agent_check import compare
 from opendata_agent_check.workspace import experiments, pagination as p
 from opendata_agent_check.workspace.journey import query_shape
-from tools import grant_retention
 
 
 class Retention(TestCase):
-    def test_schedule(self):
-        pages, counts = grant_retention.schedule()
-        self.assertEqual(len(set(n.casefold() for n in pages+counts)), 88)
-        self.assertEqual((len(pages), len(counts)), (24, 64))
-        orders = set()
-        for arm in ("BA", "BZ"):
-            codes = [n.split("-")[2] for n in pages if n.endswith(arm)]
-            for i in range(3):
-                self.assertEqual(sorted(Counter(codes[i::3]).values()), [1, 1, 2])
-            orders.update(tuple(codes[i:i+3]) for i in range(0, 12, 3))
-        self.assertEqual(len(orders), 6)
-        for i in range(0, 24, 6):
-            self.assertEqual([n.split("-")[2] for n in pages[i:i+3]],
-                             [n.split("-")[2] for n in pages[i+3:i+6]][::-1])
-        first = {}
-        for i in range(0, 64, 2):
-            a, b = (n.split("-") for n in counts[i:i+2])
-            self.assertEqual(a[:2]+a[3:], b[:2]+b[3:])
-            self.assertEqual({a[2], b[2]}, set("CX" if i < 32 else "DY"))
-            key = tuple(a[:2]+a[3:])
-            if i < 32:
-                first[key] = a[2] == "C"
-            else:
-                self.assertNotEqual(first[key], a[2] == "D")
-        self.assertEqual(sum(first.values()), 8)
-
     def test_descriptions(self):
         base = Mock()
         menu = [dict(name=n, description="original", schema={"properties": {"resource": {}}})

@@ -171,12 +171,14 @@ encode model, portal, wave and copy. The prior copies use
 earlier and later minimum respectively. Two-position comparisons
 pair within wave. The four-way comparison joins the same question
 operation, portal, model, route and attempt across both waves.
-`tools.grant_boundary_analysis` accepts these normalized counters.
+The [0.13.0 analysis](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tools/grant_boundary_analysis.py)
+accepts these normalized counters.
 The total flag is true only for confirmed 202 totals. A target
 state comes from the finished workspace summary. First-page evidence
 requires an unfiltered page at explicit offset zero with 100 retained
 rows and no clipping or partial flag. Run
-`python -m unittest tests.test_grant_boundary` for offline examples.
+`python -m unittest tests.test_grant_boundary` in the 0.13.0 checkout
+for the original analysis examples.
 
 The final suite passed 2,650 tests and 589 affected reverse mutations.
 Four initial survivors prompted targeted checks of collision rejection,

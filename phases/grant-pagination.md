@@ -85,9 +85,10 @@ from text, expected answers, tool limits or other resources.
 The pre-observation section above was frozen before running models
 (SHA-256 `cd2610f33d3ad5fb0cc20c8cffb3024c4dd97bfef0151b464d4d82c4c63e8180`
 for the original phase file). [Results and follow-up](../docs/grant-pagination.md)
-include both fresh arms and both count waves. The schedule and normalized
-pairing logic are in `tools/grant_pagination.py` and
-`tools/grant_pagination_analysis.py`. The local runs used the workspace
+include both fresh arms and both count waves. The schedule is in
+`tools/grant_pagination.py`. For the normalized pairing logic and its
+tests use the [0.13.0 analysis](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tools/grant_pagination_analysis.py)
+in its original checkout. The local runs used the workspace
 CLI. No private workspace, model reply, resource ID or host is needed
 for the committed tests.
 
