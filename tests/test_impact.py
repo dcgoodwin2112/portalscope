@@ -2,7 +2,8 @@
 from copy import deepcopy
 import unittest
 
-from opendata_agent_check.workspace import impact, source_choice
+from opendata_agent_check.workspace import source_choice
+from tools import source_impact as impact
 from opendata_agent_check.workspace.engine import Problem
 from tools import source_schedule
 

@@ -131,7 +131,9 @@ def options(argv):
     cmd.add_argument("--budget", type=int)
     cmd.add_argument("--interval", type=int)
     cmd.add_argument("--baseline")
-    add("show", "id")
+    add("show", "id").description = (
+        "Inspect a run. For agent tests, full output includes recorded attempts and tool calls "
+        "in data.run.view.journeys. Match each call's requests to data.run.requests by seq.")
     model_help = "Compare two different local models on matched graded trials."
     add("compare", "before", "id").add_argument("--models", action="store_true", help=model_help)
     add("export", "id")

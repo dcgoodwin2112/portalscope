@@ -44,7 +44,7 @@ def manifest(ids):
 def audit(workspace, plan, block_digests):
     """Check the complete named local experiment independently of operator-selected summaries."""
     from opendata_agent_check.aggregates import ORIGINS
-    from opendata_agent_check.workspace import impact
+    from tools import source_impact as impact
 
     def require(condition):
         if not condition:

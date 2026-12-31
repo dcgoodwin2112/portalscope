@@ -8,16 +8,19 @@ from unittest.mock import patch
 from opendata_agent_check import compare
 from opendata_agent_check.workspace import procurement as p, experiments, reports
 from opendata_agent_check.workspace.api import Actions
-from tools import run_procurement_scopes as study
+from tools import procurement_schedules as study
 from .test_verified_procurement import archive
 
 
 class Scope(unittest.TestCase):
-    def test_launch(self):
-        with patch("sys.argv", ["study", "--r"]), patch("sys.stderr"), patch.object(study.os, "umask"), \
-                patch.object(study, "prepare") as prepare, self.assertRaises(SystemExit):
-            study.main()
-        prepare.assert_not_called()
+    def test_archived_exports_require_the_matching_revision(self):
+        import runpy
+        from pathlib import Path
+        for module in ("verified_procurement_results", "procurement_scope_results", "procurement_brief_results"):
+            with self.subTest(module=module), patch.object(study.study, "call") as call, \
+                    self.assertRaisesRegex(SystemExit, "v0.13.0 .*9f66f2ce"):
+                runpy.run_path(str(Path(__file__).resolve().parents[1] / "tools" / (module + ".py")), run_name="__main__")
+            call.assert_not_called()
 
     def test_design(self):
         rows = list(study.schedule())

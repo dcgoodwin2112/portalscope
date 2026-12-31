@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from opendata_agent_check import tracepage
-from opendata_agent_check.tasks import paths, quality
+from opendata_agent_check.tasks import quality
+from tools import grant_paths as paths
 
 from .aggregate_paths import record
 

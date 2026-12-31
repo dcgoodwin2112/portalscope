@@ -3,7 +3,7 @@ from functools import lru_cache
 import json
 
 from opendata_agent_check.aggregates import read, require
-from tools import grouped_ledgers as data, run_payment_discovery as pay, run_procurement as source
+from tools import grouped_ledgers as data, run_payment_discovery as pay, procurement_study as source
 from tools import run_procurement_receipts as study
 
 api,base = pay.api,pay.base

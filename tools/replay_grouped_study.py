@@ -1,6 +1,6 @@
 """Replay the original private format/1 corpus without trusting legacy JSON grades.
 
-Run from the checkout with PYTHONPATH=src. The fixed digest binds the order,
+Run with PYTHONPATH=src python -m tools.replay_grouped_study. The fixed digest binds the order,
 source recordings and boundary measurements. A different study needs its own
 review. No prompt, answer, portal field or free-text identifier is exported.
 """
@@ -13,7 +13,8 @@ from types import SimpleNamespace
 
 from opendata_agent_check import compare, observatory, tracepage
 from opendata_agent_check.observatory import replay
-from opendata_agent_check.tasks import evidence, grouped, paths, quality, shown
+from opendata_agent_check.tasks import grouped, quality, shown
+from tools import grant_evidence as evidence, grant_paths as paths
 from opendata_agent_check.tasks.fetchtool import FetchTools
 
 DESIGN = "438a93a580836e0ba7ed4639d546cdf01240580f26135ccd6d68bb010d60da31"

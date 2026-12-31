@@ -219,6 +219,8 @@ class Actions:
             if (row.get("kind") != "agent" or row["state"] != "finished" or not isinstance(name, str)
                     or len(name) > 72 or clean(name, 72) != name or name and not name.strip()):
                 raise Problem("Choose a finished test and a short configuration name.")
+            if name:
+                experiments.require_current_trial(row["settings"])
             if name and self.w.lookup(row["settings"]["source"])["state"] != "finished":
                 raise Problem("The saved questions are unavailable.")
             self.w._publish(dict(row, configuration=name.strip()))

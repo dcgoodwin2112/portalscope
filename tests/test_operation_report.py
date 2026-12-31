@@ -5,15 +5,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from opendata_agent_check import observatory, tracepage
-from opendata_agent_check.tasks import paths
+from tools import grant_paths as paths
 from .aggregate_paths import record
 
 
 class OperationReport(unittest.TestCase):
     def test_source_amounts(self):
-        from opendata_agent_check.aggregates import ORDERED_AMOUNTS
         from .ckan_guidance import sample
-        self.assertEqual(tuple(row["amount_usd"] for row in sample()[0]), ORDERED_AMOUNTS)
+        self.assertEqual(tuple(row["amount_usd"] for row in sample()[0]), paths.ORDERED_AMOUNTS)
 
     @classmethod
     def setUpClass(cls):

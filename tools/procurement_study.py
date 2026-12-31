@@ -1,9 +1,6 @@
-"""A controlled local study using the ordinary workspace CLI, stores and reports."""
-import argparse
+"""Procurement fixture validation and evidence checks for completed studies."""
 import hashlib
-from concurrent.futures import ThreadPoolExecutor
 import json
-import os
 import re
 from pathlib import Path
 import subprocess
@@ -107,11 +104,11 @@ def inspect(site, *, paired=False, annual=False, transfer=False):
     return result
 
 
-def call(site, *args, body=None, root=None):
+def call(site, *args, root=None):
     root = root or ROOT
     cmd = [sys.executable, "-m", "opendata_agent_check", "workspace", "--workspace", root/site,
            "--local", ORIGINS[site]+"=127.0.0.1", "--ca-file", CA, *args]
-    p = subprocess.run(cmd, input=body, text=True, capture_output=True, timeout=1300)
+    p = subprocess.run(cmd, text=True, capture_output=True, timeout=1300)
     if p.returncode:
         try:
             msg = json.loads(p.stdout)
@@ -181,45 +178,9 @@ def study_root(paired, annual):
     return ANNUAL_ROOT if annual else VIEW_ROOT if paired else ROOT
 
 
-def prepare(site, *, paired=False, annual=False, root=None):
-    root = root or study_root(paired, annual)
-    tables = inspect(site, paired=paired, annual=annual, transfer=root in TRANSFER_STORES)
-    cached = root / f"q-{site}.json"
-    fresh = not cached.exists()
-    if fresh:
-        sample = ["--sample", "18", "--per-template", "20"] if annual else ["--sample", "15" if paired else "10"]
-        if root in TRANSFER_STORES:
-            sample.extend(["--sample-seed", "1"])
-        generated = call(site, "questions", ORIGINS[site], *sample, "--interval", "0", "--budget", "200",
-                         "--compact", root=root)
-    else:
-        generated = json.loads(cached.read_text())["data"]
-    source = generated["id"]
-    row = call(site, "show", source, root=root)["run"]
-    require(row["platform"] == site and row["state"] == "finished" and row["settings"]["url"] == ORIGINS[site]+"/")
-    if root in TRANSFER_STORES:
-        require(row["settings"].get("sample_seed") == 1 and row["settings"]["sample"] == 18
-                and row["settings"]["per_template"] == 20)
-    if not set(tables.values()) <= {q["fields"]["table_id"] for q in row["view"]["questions"]}:
-        raise RuntimeError("Missing benchmark tables. Check the portal sample and any cached question source.")
-    if fresh:
-        save(cached, {"data": generated})
-    for case, rid in bindings(tables).items():
-        path = root / f"{site}-{case}.json"
-        if not path.exists():
-            content = json.dumps(entries(case, rid))
-            draft = call(site, "grade", source, "-", body=content, root=root)
-            require(draft["state"] == "verified" and len(draft["rows"]) == len(questions(case)))
-            ids = [q["question"]["id"] for q in draft["rows"]]
-            saved = call(site, "grade", source, "-", "--save", "--approve", draft["approval"], body=content, root=root)
-            save(path, dict(source=saved["id"], ids=ids, table=rid))
-        print(site, case, "verified and prepared", flush=True)
-    return tables
-
-
 def verify_keys(site, case, selection, *, root=None):
     root = root or ROOT
-    # show/preview validates the saved revision. Also check the private values, which
+    # The report preview validates the saved revision. Also check the private values, which
     # are deliberately absent from public prompts and can change without changing IDs.
     keys = grading.read_private(root/site/selection["source"], grading.KEYS)
     expected = entries(case, selection["table"])["questions"]
@@ -305,21 +266,17 @@ def verify_revision(settings, parent):
             and settings.get("per_template") == 20)
 
 
-def plan(site, case, name, rid, *, root=None):
-    root = root or ROOT
+def review_approval(site, case, name, rid, *, root):
+    """Recompute the fetch-only approval for comparison with a saved marker."""
+    require(root in (ROOT, VIEW_ROOT, ANNUAL_ROOT) and case not in rounds.TRANSFER_RUNS)
     selection = json.loads((root/f"{site}-{case}.json").read_text())
     require(selection["table"] == rid)
     source = selection["source"]
     saved = call(site, "show", source, root=root)["run"]
     selected = [q for q in saved["view"]["questions"] if q["id"] in selection["ids"]]
     require([q["id"] for q in selected] == selection["ids"] and len(selected) == len(questions(case)))
-    require((case in rounds.TRANSFER_RUNS) == (root in TRANSFER_STORES))
     fixtures = views.tables(case not in CASES)
-    if case in rounds.TRANSFER_RUNS:
-        original = json.loads((root/f"q-{site}.json").read_text())["data"]["id"]
-        verify_revision(saved["settings"], original)
-        fixtures = views.transfer_tables()
-    elif case in rounds.ALL_RUNS:
+    if case in rounds.ALL_RUNS:
         fixtures.update(views.tables())
         fixtures.update(views.annual_tables())
     for q, key, item in zip(selected, questions(case), entries(case, rid)["questions"], strict=True):
@@ -337,124 +294,11 @@ def plan(site, case, name, rid, *, root=None):
                  "--interval", "0", "--tokens", "350000", "--seconds", "1200"])
     for key in selection["ids"]:
         args.extend(["--select", key])
-    execute, guide = treatment(root)
-    if execute or guide:
-        require(case in rounds.ALL_RUNS and set(selection["ids"]) <= set(saved["procurementIds"]))
-    if guide:
-        args.append("--brief-scope-guide" if guide == "brief" else "--scope-guide")
-    if execute:
-        args.append("--aggregates")
     preview = call(site, *args, "--dry-run", root=root)
     require(preview["targets"] == {ORIGINS[site]+"/": "127.0.0.1"} and preview["recipients"] == [model])
     require(preview["endpoint"] == "http://127.0.0.1:1234/v1" and len(preview["steps"]) == 1)
     step, bound = preview["steps"][0], preview["bounds"][0]
-    require(step["conditions"] == methods(case) and step["aggregates"] is execute and step["evidence"] == "off")
-    mode = step.get("scope_guide", False)
-    require(type(mode) is type(guide) and mode == guide)
-    require(bound.get("scope_guide") == expected_guide(guide))
-    require(bound.get("aggregate_tools") == ("procurement-v1" if execute else None))
+    require(step["conditions"] == methods(case) and step["aggregates"] is False and step["evidence"] == "off")
+    require(step.get("scope_guide", False) is False and bound.get("scope_guide") is None and bound.get("aggregate_tools") is None)
     require(not bound["trace"] and bound["trials"] == len(methods(case))*len(questions(case)) and bound["reply_tokens"] == 4096)
-    return args, preview["approval"]
-
-
-def preflight(site, tables, root):
-    """Check every saved annual batch before starting missing ones."""
-    for case, rid in bindings(tables).items():
-        for name in MODELS:
-            preview = plan(site, case, name, rid, root=root)
-            if case in rounds.ALL_RUNS:
-                check_batch(site, case, name, preview[1], root)
-
-
-def check_batch(site, case, name, approval, root):
-    path = root/f"{site}-{case}-{name}.json"
-    if path.exists():
-        verify_run(site, case, name, approval, json.loads(path.read_text()), root=root)
-        return True
-    if case in rounds.ALL_RUNS:
-        # A worker alone cannot prove that its post-run source check succeeded.
-        # Include workers launched before the local launch receipt was introduced.
-        def orphan(file):
-            worker = json.loads(read_file(root/site, file.name, 32_000_000))
-            if worker.get("nonce") == approval[:32]:
-                return True
-            if worker.get("kind") != "agent":
-                return False
-            # A different CA or CLI version can change the approval of the same batch.
-            selection = json.loads((root/f"{site}-{case}.json").read_text())
-            settings = worker["settings"]
-            return settings["source"] == selection["source"] and settings["model"] == MODELS[name]
-
-        if path.with_suffix(".started").exists() or any(
-                orphan(f) for f in (root/site).glob("*.json") if re.fullmatch("[0-9a-f]{16}", f.stem)):
-            raise RuntimeError("Unverified prior batch. Preserve the study and use a fresh workspace.")
-    return False
-
-
-def run(site, case, name, tables, root=None):
-    paired = len(tables) > len(CASES)
-    annual = case in rounds.ALL_RUNS
-    root = root or study_root(paired, annual)
-    path = root/f"{site}-{case}-{name}.json"
-    args, approval = plan(site, case, name, bindings(tables)[case], root=root)
-    if check_batch(site, case, name, approval, root):
-        return
-    require(inspect(site, paired=paired, annual=annual, transfer=root in TRANSFER_STORES) == tables)
-    if annual:
-        save(path.with_suffix(".started"), dict(approval=approval))
-    print(site, case, name, "starting", flush=True)
-    result = call(site, *args, "--consent", approval, "--request-id", approval[:32], "--compact", root=root)
-    require(inspect(site, paired=paired, annual=annual, transfer=root in TRANSFER_STORES) == tables)
-    marker = dict(approval=approval, result=result)
-    if root in LENGTH_ROOTS.values():
-        marker["study"] = "procurement-brief-v1/"+root.name
-    if root in (CONTROL_ROOT, VERIFIED_ROOT, *SCOPE_ROOTS.values(), *TRANSFER_STORES):
-        marker["evidence"] = evidence_digest(call(site, "show", result["id"], root=root)["run"])
-    verify_run(site, case, name, approval, marker, root=root)
-    save(path, marker)
-    print(site, case, name, result["state"], result["run"]["methods"], flush=True)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-local-models", action="store_true", help="Authorize both fixed local models after preview")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--annual", action="store_true", help="Three guided rounds including annual amendments")
-    mode.add_argument("--compare-views", action="store_true", help="Fresh raw controls and paired derived views")
-    opts = parser.parse_args()
-    os.umask(0o077)
-    root = study_root(opts.compare_views, opts.annual)
-    root.mkdir(parents=True, exist_ok=True)
-    tables = {site: prepare(site, paired=opts.compare_views, annual=opts.annual) for site in ORIGINS}
-    for site in tables:
-        preflight(site, tables[site], root)
-    count = sum(len(methods(case))*len(questions(case)) for case in bindings(tables["dkan"]))
-    print("Previewed", count*len(MODELS)*len(ORIGINS), "trials · 2 local portals · Gemma 4 E2B and GPT-OSS 20B",
-          "· three guided rounds" if opts.annual else "· direct and guided", flush=True)
-    if not opts.run_local_models:
-        return
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        if opts.annual:
-            for case, (ledger, n) in rounds.RUNS.items():
-                models = list(MODELS)
-                if (ledger == "maple") == (n % 2 == 1):
-                    models.reverse()
-                for name in models:
-                    jobs = [pool.submit(run, site, case, name, mapping) for site, mapping in tables.items()]
-                    for job in jobs:
-                        job.result()
-            return
-        for ledger, order in (("cedar", ("gemma", "oss")), ("maple", ("oss", "gemma"))):
-            batches = [(ledger, model) for model in order]
-            if opts.compare_views:
-                # Reverse the representation order within each model on the second ledger.
-                batches = [(ledger+suffix, model) for model in order for suffix in
-                           (("", "-views") if model == order[0] else ("-views", ""))]
-            for case, name in batches:
-                jobs = [pool.submit(run, site, case, name, mapping) for site, mapping in tables.items()]
-                for job in jobs:
-                    job.result()
-
-
-if __name__ == "__main__":
-    main()
+    return preview["approval"]

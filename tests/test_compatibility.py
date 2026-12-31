@@ -142,6 +142,12 @@ class Published(unittest.TestCase):
                     self.assertEqual(path.read_bytes(), original)
                     self.assertEqual(len(list(root.glob("*.json"))), n)
 
+    def test_show_explains_request_links(self):
+        code, text, _ = run(["workspace", "show", "--help"])
+        self.assertEqual(code, 0)
+        self.assertIn("data.run.view.journeys", text)
+        self.assertIn("data.run.requests", text)
+
     def test_archived_flags(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -199,6 +205,8 @@ class Published(unittest.TestCase):
                 self.assertTrue(compact.result(a.api.index())["evaluations"][0]["readOnlyStudy"])
                 with self.assertRaisesRegex(Problem, "read-only"):
                     a.api.study_plan(id=first)
+                with self.assertRaisesRegex(Problem, "read-only"):
+                    a.api.configuration(first, "Retired shortcut")
                 with self.assertRaisesRegex(Problem, "read-only"):
                     a.start("trials", **a.settings, baseline=first)
                 for new in (True, False):

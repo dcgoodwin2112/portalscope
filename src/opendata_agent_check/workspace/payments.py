@@ -1,7 +1,5 @@
 """Anonymous grouped-answer measurements shared by the workspace and offline report."""
-from importlib.resources import files
 from itertools import product
-import json
 
 MODELS = {"gemma": "Gemma 4 E2B", "oss": "GPT-OSS 20B"}
 SITES = ("dkan", "ckan")
@@ -110,9 +108,3 @@ def compare(rows, model="", site="", ledger="", matched=False):
                 labels=CONDITIONS, planned=len(selected), comparable=len(common), matched=matched,
                 conditions={c:summarize([g[c] for g in cohort]) for c in CONDITIONS},
                 trials=[g[c] for g in cohort for c in CONDITIONS])
-
-
-def saved(model="", site="", ledger="", matched=False):
-    """Only the packaged snapshot is available. No caller-supplied path or trace."""
-    data = files(__package__).joinpath("catalogue_sample.json").read_text(encoding="utf-8")
-    return compare(json.loads(data), model, site, ledger, matched)

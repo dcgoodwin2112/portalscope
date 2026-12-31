@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from opendata_agent_check import tracepage
-from opendata_agent_check.tasks import paths
+from tools import grant_paths as paths
 
 from . import aggregate_paths
 

@@ -32,12 +32,16 @@ The following options have also been removed.
 | `observe` | `--agent-paths`, `--after-paths`, `--grant-source`, `--quality-demo`, `--zero-demo`, `--minimum-demo`, `--maximum-demo` |
 
 Back up the workspace and work on a copy. Trials with retired settings
-are available for inspection only. Check `readOnlyStudy` in full
+are available for inspection only. Check `readOnlyStudy` in
 `workspace show RUN` or `workspace evaluations` output. Preserve the
 original plans. Prepare a separate test with current settings and fresh
 approval. For eligible local questions, use
 [`--page-guidance`](../src/opendata_agent_check/workspace/guide.md#test-next-page-guidance)
 or [`--count-guidance`](../src/opendata_agent_check/workspace/guide.md#test-mcp-count-guidance).
+New calculations use the first eligible measure and category in table
+order, including on former study tables. Check the chosen columns before
+comparing newly generated questions. Saved sets retain their original fields.
+
 The workspace `repeat` command no longer accepts a cell, worker count,
 timeout, reply limit or trial deadline override.
 

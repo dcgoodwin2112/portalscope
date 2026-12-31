@@ -17,7 +17,7 @@ from opendata_agent_check.tasks import questions, shown, solver
 from opendata_agent_check.tasks.budget import Budget
 from opendata_agent_check.workspace.engine import read_file
 from tools import procurement as raw, procurement_browser as api
-from tools.run_procurement import MODELS
+from tools.procurement_study import MODELS
 from tools.verified_procurement_results import TARGET, oracle
 
 ROOT = Path("private/observatory/procurement-discovery-v2")

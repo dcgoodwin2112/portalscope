@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from opendata_agent_check.tasks.record import COMPLETED
-from tools import run_procurement as study
+from tools import procurement_study as study
 from tools.procurement import CASES, EXPECTED
 from opendata_agent_check.aggregates import ORIGINS, require
 
@@ -58,13 +58,13 @@ def observations(row, site, case, name):
                    delivery=delivery(calls, sizes[study.resource(case, question)]))
 
 
-def collect(site, case, *, paired=False, root=None, inspect_trial=None):
+def collect(site, case, *, paired=False):
     annual = case in study.rounds.ALL_RUNS
-    root = root or study.study_root(paired, annual)
+    root = study.study_root(paired, annual)
     keys, rows = [], []
     selection = json.loads((root/f"{site}-{case}.json").read_text())
     for name in MODELS:
-        _, approval = study.plan(site, case, name, selection["table"], root=root)
+        approval = study.review_approval(site, case, name, selection["table"], root=root)
         marker = json.loads((root/f"{site}-{case}-{name}.json").read_text())
         row = study.verify_run(site, case, name, approval, marker, root=root)
         keys.append(row["id"])
@@ -77,19 +77,12 @@ def collect(site, case, *, paired=False, root=None, inspect_trial=None):
                             tokens=sum(counts[:3]), estimated=bool(trial["usage_estimated"]),
                             calls=counts[3], output_limit=trial["reason"] == "output-tokens",
                             model_timeout=trial["outcome"] == "provider-error" and trial["reason"] == "timeout")
-        if case in study.rounds.TRANSFER_RUNS:
-            for item, trial in zip(batch, row["view"]["tasks"]["trials"], strict=True):
-                if item["outcome"] == "other":
-                    item["incomplete"] = trial["outcome"] if trial["outcome"] in ("provider-error", "limit") else "other"
         if annual:
             require([item["question"] for item in batch] == list(study.questions(case)))
             for item in batch:
                 item["run"] = row["id"]
                 item["ledger"], item["round"] = study.rounds.ALL_RUNS[case]
                 item["representation"], item["question"] = item["question"].split("-")
-        if inspect_trial:
-            for item, trial, journey in zip(batch, row["view"]["tasks"]["trials"], row["view"]["journeys"], strict=True):
-                inspect_trial(item, trial, journey, row)
         rows.extend(batch)
     delta = study.call(site, "compare", *keys, "--models", "--compact", root=root)["delta"]
     require(delta["comparable"] and not delta["provisional"] and
@@ -213,13 +206,13 @@ The comparisons include usage and trial coverage.</p><nav>{links}</nav>
 They do not rank portals or isolate which part of a calculation went wrong.</footer></main></html>"""
 
 
-def publish(documents, parent=Path("dist"), *, paired=False, annual=False, verified=False, scopes=False, transfer=False, brief=False, discovery=False, native=False, receipts=False, grouped=False, catalogue=False):
+def publish(documents, parent=Path("dist"), *, paired=False, annual=False, discovery=False, native=False, receipts=False, grouped=False, catalogue=False):
     parent.mkdir(exist_ok=True)
     require(not parent.is_symlink())
     for attempt in range(1000):
         suffix = f"-{attempt}" if attempt else ""
         prefix = ("catalogue-payments" if catalogue else "grouped-payments" if grouped else "procurement-receipts" if receipts else "procurement-native" if native else "procurement-discovery" if discovery else
-                  "procurement-brief" if brief else "procurement-transfer" if transfer else "procurement-scopes" if scopes else "procurement-verified" if verified else "procurement-annual" if annual else
+                  "procurement-annual" if annual else
                   "procurement-views" if paired else "procurement")
         directory = parent/f"{prefix}-{date.today()}{suffix}"
         archive = directory.with_suffix(".zip")

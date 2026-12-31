@@ -9,11 +9,12 @@ import os
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
-from .. import aggregates as inventory, compare, observatory, tracepage
-from ..adapters.aggregates import CKAN_SEARCH, CKAN_SQL, DKAN_STORE, OPERATORS, TABLES, sql_text
-from ..jsonio import as_dict
-from ..observatory import replay
-from . import evidence, grader, grouped, quality, questions, shown
+from opendata_agent_check import aggregates as inventory, compare, observatory, tracepage
+from opendata_agent_check.adapters.aggregates import CKAN_SEARCH, CKAN_SQL, DKAN_STORE, OPERATORS, TABLES, sql_text
+from opendata_agent_check.jsonio import as_dict
+from opendata_agent_check.observatory import replay
+from tools import grant_evidence as evidence
+from opendata_agent_check.tasks import grader, grouped, quality, questions, shown
 
 SETUPS = ("native", "guided", "tools")
 NAMES = {"distinct_count": "distinct_count", "sum": "sum", "average": "average",
@@ -21,7 +22,27 @@ NAMES = {"distinct_count": "distinct_count", "sum": "sum", "average": "average",
 GROUPS = dict(zip(grouped.GRANT_CATEGORIES, (45, 54, 45, 58), strict=True))
 ANSWERS = {"distinct_count": 200, "sum": 96494500, "average": "477695.54", "minimum": 13000,
            "maximum": 991500, "grouped_counts": GROUPS}
-AMOUNTS = frozenset(inventory.ORDERED_AMOUNTS)
+# Whole dollars in award ID order for verifying historical recordings and source claims.
+ORDERED_AMOUNTS = (
+    504750, 299000, 412750, 622250, 715250, 323500, 561750, 430750, 640250, 319250, 969250, 159500,
+    759750, 977000, 214500, 726250, 897750, 876750, 58250, 16500, 279000, 433500, 341250, 21000,
+    124500, 681750, 292250, 967250, 146750, 420250, 452250, 883000, 463750, 256750, 373000, 919500,
+    917500, 252500, 571500, 930000, 933750, 51500, 901000, 24250, 849000, 569500, 516500, 100000,
+    740500, 885750, 85500, 646750, 507250, 176250, 317750, 315000, 549750, 843000, 422250, 155250,
+    315250, 811500, 697750, 526500, 816750, 20000, 561000, 254500, 415000, 50750, 311500, 127250,
+    633000, 99750, 57750, 275750, 957000, 164000, 922500, 765000, 707500, 184000, 65250, 497000,
+    754000, 168250, 304500, 991500, 824500, 762500, 490250, 434250, 617000, 266500, 265000, 257000,
+    449500, 292500, 900250, 623250, 481250, 177500, 234500, 976250, 178250, 442750, 581750, 439250,
+    573250, 49750, 906250, 870250, 259250, 922750, 100250, 495750, 857000, 531250, 590750, 966750,
+    32750, 644750, 862500, 961750, 827750, 721750, 963750, 870500, 683750, 921500, 476000, 327500,
+    109250, 273250, 861500, 492250, 321750, 516750, 51000, 535750, 592000, 771250, 134750, 110250,
+    672250, 415750, 140250, 199250, 508750, 399500, 64000, 68000, 590750, 142750, 549500, 82000,
+    496500, 407500, 472000, 427500, 554500, 380750, 457250, 519500, 658250, 292000, 162500, 181500,
+    591750, 414500, 905000, 372750, 439250, 458250, 281500, 644000, 969000, 896250, 899000, 886000,
+    417750, 625500, 181250, 127750, 877000, 578500, 474750, 13000, 680750, 700500, 538000, 227500,
+    18750, 410000, 77500, 391250, 26000, 20250, 422750, 717250, 66500, 163750,
+)
+AMOUNTS = frozenset(ORDERED_AMOUNTS)
 DISTINCT = {
     "dkan": ("qcedf62bbfd86f409", "5dc3e9ef8839d3d310461c91a1804160acc0459887be2172c097b8d989c3b89f"),
     "ckan": ("q186ac8272b6e9604", "8d9faa250af8dc64e36a21622ec820f8f337b6d5570d84bc2b0f762b4c7a2748"),

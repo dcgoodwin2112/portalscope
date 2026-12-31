@@ -1,15 +1,17 @@
-"""Audit the paired full and brief fetch glossaries. Offline after inference."""
+"""Compare the archived full and brief fetch glossaries."""
+
+if __name__ == "__main__":
+    raise SystemExit("To verify and export this archived study, use PortalScope v0.13.0 (9f66f2ce).")
+
 from collections import Counter
 from itertools import product
-import json
-import os
 
 from opendata_agent_check.aggregates import require, ORIGINS
 from opendata_agent_check.workspace import procurement
-from tools import procurement_scope_results as scope, run_procurement_scopes as design
+from tools import procurement_scope_results as scope, procurement_study as study
 from tools.procurement_view_results import table
 
-study, reports = design.study, scope.reports
+reports = scope.reports
 ARMS = tuple(study.LENGTH_ROOTS)
 
 
@@ -105,24 +107,3 @@ other data. The same synthetic ledgers were used for the four-way transfer study
 <div>{table(("Table","Full characters","Brief characters"),sizes)}</div>
 <h2>Workspace evidence</h2><p>Each report compares models on the same site, round, ledger and glossary.
 <a href="trials.json">Trial records</a></p><nav>{links}</nav></main></html>"""
-
-
-def collect():
-    design.check_stores(study.LENGTH_ROOTS)
-    rows, documents = [], {}
-    for arm, root in study.LENGTH_ROOTS.items():
-        for site, case in product(ORIGINS, study.rounds.TRANSFER_RUNS):
-            batch, html = reports.collect(site, case, root=root, inspect_trial=scope.verified.audit)
-            for item in batch:
-                require(item["arm"] == "control")
-                item["arm"] = arm
-            rows.extend(batch)
-            documents[f"{arm}-{site}-{case}.html"] = html
-    documents["index.html"] = index(rows)
-    documents["trials.json"] = json.dumps(rows, indent=2)
-    return documents
-
-
-if __name__ == "__main__":
-    os.umask(0o077)
-    print(reports.publish(collect(), brief=True))

@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from opendata_agent_check import tracepage
-from opendata_agent_check.tasks import paths, evidence, quality, shown
+from opendata_agent_check.tasks import quality, shown
+from tools import grant_paths as paths, grant_evidence as evidence
 from tools import replay_grouped_study as study
 
 from .aggregate_paths import record

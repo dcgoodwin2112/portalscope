@@ -15,7 +15,7 @@ from opendata_agent_check.workspace import experiments, grading, procurement as 
 from opendata_agent_check.workspace.api import Actions
 from opendata_agent_check.workspace.engine import Workspace, request_view, save
 from tools import procurement as raw, procurement_views as views, procurement_rounds as rounds
-from tools import run_verified_procurement as paired
+from tools import procurement_schedules as paired
 
 TARGETS = dict(rows=("physical_rows","count"), awards=("awards_2025","count"),
                active=("active_year_end","count"), amendments=("amendments_2025","sum"),
@@ -250,10 +250,10 @@ class Verified(unittest.TestCase):
         self.assertEqual(missed["No calculation requested"],1)
 
     def test_schedule(self):
-        pairs = list(paired.schedule())
+        pairs = list(paired.paired_schedule())
         self.assertEqual(len(set(pairs)),24)
         self.assertEqual(len(pairs),24)
-        self.assertEqual(sum(r==paired.ROOTS[0] for _,_,r in pairs[::2]),6)
+        self.assertEqual(sum(r==paired.PAIRED_ROOTS[0] for _,_,r in pairs[::2]),6)
         for left,right in zip(pairs[::2],pairs[1::2],strict=True):
             self.assertEqual(left[:2],right[:2])
             self.assertNotEqual(left[-1],right[-1])

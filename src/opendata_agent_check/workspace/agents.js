@@ -821,7 +821,7 @@ async function agentDetail(row,baseline,my,copy,models=false){
       if(r.state==="finished"&&r.questionCount)setupTrials(r,copy);
       else if(r.state==="finished")put($("#schedule"),html`<p class="callout">No eligible questions. Review the sample and request limit. ${r.view.skipped.join(", ")}</p>`);
     }else{
-      put($("#actions"),html`${r.readOnlyStudy?html`<span class="tag">Archived settings</span>`:html`<a class="btn" href="#new/${id}">${r.state==="finished"&&byId(s.source)?"Retest these questions":"Rerun"}</a>${r.state==="finished"&&byId(s.source)?html`<button id="save-config">${r.configuration?"Edit configuration":"Save configuration"}</button>`:""}`}<button id="report" class="primary">Generate report</button>`);
+      put($("#actions"),html`${r.readOnlyStudy?html`<span class="tag">Read-only study · Trial settings retired</span>`:html`<a class="btn" href="#new/${id}">${r.state==="finished"&&byId(s.source)?"Retest these questions":"Rerun"}</a>${r.state==="finished"&&byId(s.source)?html`<button id="save-config">${r.configuration?"Edit configuration":"Save configuration"}</button>`:""}`}<button id="report" class="primary">Generate report</button>`);
       if($("#save-config"))on($("#save-config"),()=>saveSetup(r));
       const saved=index.evaluations?.find(e=>e.baseline===id);
       const origin=index.evaluations?.find(e=>e.id===r.evaluationRun);

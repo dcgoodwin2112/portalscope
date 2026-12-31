@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from opendata_agent_check import aggregates, netpolicy
 from opendata_agent_check.adapters import ADAPTERS
 from opendata_agent_check.adapters.aggregates import TABLES, operation_url, source_url
-from opendata_agent_check.tasks import grouped, paths, questions, runner, scripted
+from opendata_agent_check.tasks import grouped, questions, runner, scripted
+from tools import grant_paths as paths
 from opendata_agent_check.tasks.fetchtool import FetchTools
 from opendata_agent_check.tasks.solver import Result
 from opendata_agent_check.redact import Redactor

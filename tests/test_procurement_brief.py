@@ -7,7 +7,7 @@ from opendata_agent_check import compare
 from opendata_agent_check.workspace import procurement as p, experiments, reports
 from opendata_agent_check.workspace.api import Actions
 from opendata_agent_check.workspace.engine import Problem
-from tools import run_procurement_scopes as design
+from tools import procurement_schedules as design
 from .test_verified_procurement import archive
 
 

@@ -20,7 +20,7 @@ Keep the original workspace backed up and use a copy for an upgrade.
 Read saved reports with `saved-report`. An old report or study plan
 does not imply that the same operation is available for a new run.
 Do not remove unsupported steps or treat different methods as equivalent.
-Use full `show RUN` or `evaluations` output to check `readOnlyStudy`.
+Use `show RUN` or `evaluations` output to check `readOnlyStudy`.
 If true, the test used retired settings. Keep it for inspection and
 create any new test independently with current settings and approval.
 
@@ -335,6 +335,9 @@ append `--attach` to each command. Keep grants on that owner.
 Use `show RUN` to inspect a test. In `data.run.view.journeys`, `number`
 is the one-based question position in `data.run.view.questions`. Match
 that question ID, `condition` and `attempt` to `data.run.view.tasks.trials`.
+For each call, match the sequence numbers in `calls[].requests` to
+`data.run.requests[].seq`. Use full output for this detail. `--compact`
+omits the call list. A request can be recorded even if it was never sent.
 In **Journey**, select a test and attempt, then **Question**, a call or
 **Result** when available. A call can be refused before a request is
 sent. A later request can include a result without yielding a reply.

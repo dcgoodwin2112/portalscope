@@ -7,7 +7,7 @@ response is evidence only when that same call reached a later model turn.
 
 from urllib.parse import urlsplit
 
-from . import quality, shown
+from opendata_agent_check.tasks import quality, shown
 
 VERSION = "portalscope/grouped-evidence/1"
 

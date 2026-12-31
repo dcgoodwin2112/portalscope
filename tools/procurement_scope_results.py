@@ -1,13 +1,14 @@
-"""Offline four-way procurement comparison. Reads approved workspaces, never calls a model."""
-import argparse
+"""Compare archived procurement trials across four scope conditions."""
+
+if __name__ == "__main__":
+    raise SystemExit("To verify and export this archived study, use PortalScope v0.13.0 (9f66f2ce).")
+
 from itertools import product
-import json
-import os
 
 from opendata_agent_check.aggregates import ORIGINS, require
 from tools import procurement_results as reports, procurement_annual_results as annual
 from tools import verified_procurement_results as verified
-from tools.run_procurement_scopes import ARMS, ROOTS, study
+from tools.procurement_schedules import ARMS, study
 from tools.procurement_view_results import table
 
 STYLE = """
@@ -231,28 +232,3 @@ comparisons with no claim about unseen data.</p>
 <h2>Workspace evidence</h2><p>Each report compares the two models within one condition, site, ledger and round.
 Its matched denominator can differ from the four-way comparison. <a href="trials.json">Trial records</a></p>
 <nav>{links}</nav></main></html>"""
-
-
-def collect(*, transfer=False):
-    rows, documents = [], {}
-    roots = study.TRANSFER_ROOTS if transfer else ROOTS
-    runs = study.rounds.TRANSFER_RUNS if transfer else annual.RUNS
-    for arm, root in roots.items():
-        for site, case in product(ORIGINS, runs):
-            batch, html = reports.collect(site, case, root=root, inspect_trial=verified.audit)
-            for item in batch:
-                require(item["arm"] == ("verified" if arm in ("original", "clear") else "control"))
-                item["arm"] = arm
-            rows.extend(batch)
-            documents[f"{arm}-{site}-{case}.html"] = html
-    documents["index.html"] = index(rows, transfer=transfer)
-    documents["trials.json"] = json.dumps(rows, indent=2)
-    return documents
-
-
-if __name__ == "__main__":
-    os.umask(0o077)
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--transfer", action="store_true", help="Audit only the Birch and Willow study")
-    transfer = parser.parse_args().transfer
-    print(reports.publish(collect(transfer=transfer), scopes=True, transfer=transfer))
