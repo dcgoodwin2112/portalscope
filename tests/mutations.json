@@ -26858,7 +26858,7 @@
   {
     "id": "operator-progress",
     "file": "src/opendata_agent_check/workspace/terminal.py",
-    "old": "emit(compact.pick(data, \"id\", \"state\", \"step\", \"seq\", \"elapsed\", \"recorded\"))",
+    "old": "emit(compact.pick(data, \"id\", \"state\", \"step\", \"seq\", \"elapsed\", \"recorded\", \"agentProgress\"))",
     "new": "emit(data)",
     "tests": [
       "tests.test_terminal.Terminal.test_compact"
@@ -48723,6 +48723,105 @@
     "new": "if False:",
     "tests": [
       "tests.test_finding"
+    ]
+  },
+  {
+    "id": "progress-calls",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "calls += 1",
+    "new": "calls += 0",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-gaps",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "or path.get(\"cut\") or path.get(\"trial\")",
+    "new": "or path.get(\"trial\")",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-returns",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "if call[\"state\"] == \"returned\":",
+    "new": "if True:",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-write",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "if call[\"shown\"]:",
+    "new": "if True:",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-reply",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "replies += int(call[\"turn\"] < path[\"turns\"])",
+    "new": "replies += 1",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-results",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "if results > len(paths):",
+    "new": "if False:",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-legacy",
+    "file": "src/opendata_agent_check/workspace/journey.py",
+    "old": "if not isinstance(view, dict) or type(view.get(\"journeys\")) is not list:",
+    "new": "if not isinstance(view, dict):",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-public",
+    "file": "src/opendata_agent_check/workspace/api.py",
+    "old": "data[\"agentProgress\"] = progress(data[\"view\"])",
+    "new": "data[\"agentProgress\"] = None",
+    "tests": [
+      "tests.test_terminal.Terminal.test_compact"
+    ]
+  },
+  {
+    "id": "progress-compact",
+    "file": "src/opendata_agent_check/workspace/compact.py",
+    "old": "out[\"agentProgress\"] = r[\"agentProgress\"]",
+    "new": "pass",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-watch",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "recorded=(r[\"agentProgress\"] or {}).get(\"results\")",
+    "new": "recorded=0",
+    "tests": [
+      "tests.test_progress"
+    ]
+  },
+  {
+    "id": "progress-brief",
+    "file": "src/opendata_agent_check/workspace/terminal.py",
+    "old": "\"elapsed\", \"recorded\", \"agentProgress\"",
+    "new": "\"elapsed\", \"recorded\"",
+    "tests": [
+      "tests.test_progress"
     ]
   }
 ]

@@ -12,6 +12,39 @@ from ..tasks.scripted import Scripted
 from . import targets
 
 
+def progress(view):
+    """Cumulative counts for one recorded snapshot. None means a gap in the recording."""
+    if not isinstance(view, dict) or type(view.get("journeys")) is not list:
+        return None
+    paths = view["journeys"]
+    tasks = view.get("tasks")
+    if tasks is not None and (not isinstance(tasks, dict) or type(tasks.get("trials")) is not list):
+        return None
+    results = len(tasks["trials"]) if tasks is not None else 0
+    if results > len(paths):
+        return None
+    calls = returned = handoffs = replies = 0
+    for i, path in enumerate(paths, 1):
+        if (not isinstance(path, dict) or path.get("cut") or path.get("trial") != i
+                or type(path.get("turns")) is not int or path["turns"] < 0
+                or type(path.get("calls")) is not list):
+            return None
+        for j, call in enumerate(path["calls"], 1):
+            if (not isinstance(call, dict) or call.get("trial") != i or call.get("call") != j
+                    or call.get("state") not in ("returned", "error", "refused", "stopped")
+                    or type(call.get("shown")) is not bool or type(call.get("turn")) is not int
+                    or not 1 <= call["turn"] <= path["turns"]):
+                return None
+            calls += 1
+            if call["state"] == "returned":
+                returned += 1
+                if call["shown"]:
+                    handoffs += 1
+                    replies += int(call["turn"] < path["turns"])
+    return dict(attempts=len(paths), calls=calls, returned=returned,
+                handedOff=handoffs, followedByReply=replies, results=results)
+
+
 class Probe(Scripted):
     """Exercise one real fetch per trial. Only use the data delivered in the tool message."""
 

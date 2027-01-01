@@ -53,6 +53,8 @@ def public(record):
                                          help="Choose requirements. Add --baseline EARLIER to verify a change.")
         data["publisher"] = advice
     if record.get("kind") == "agent":
+        from .journey import progress
+        data["agentProgress"] = progress(data["view"])
         # Include setup in sent totals. Task usage separately records budget charges.
         sent = [r for r in data["requests"] or [] if r["sent"]]
         protocol = sum((r.get("purpose") or "").startswith("mcp:") for r in sent)

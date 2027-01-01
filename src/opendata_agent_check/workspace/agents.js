@@ -509,14 +509,18 @@ function targetComparison(r,q,n){
 // missing starts and unavailable methods, which remain in the run matrix.
 async function journeyPage(id,trialId,my){
   const runs=sorted().filter(r=>r.kind==="agent");
-  const selected=id?runs.find(r=>r.id===id):runs.find(r=>r.state==="finished")||runs[0];
+  const selected=id?runs.find(r=>r.id===id):runs.find(active)||runs.find(r=>r.state==="finished")||runs[0];
   const changing=document.activeElement?.id==="journey-run";
   put(page,html`<div class="row"><h1>Journey</h1>
     ${selected?html`<a class="btn right" href="#run/${selected.id}">Inspect full run →</a>`:""}</div>
     ${runs.length?html`<div class="journey-pickers">
       <label>Agent test<select id="journey-run">${selected?"":html`<option value="">Choose a test</option>`}${options(runs)}</select></label>
       <label hidden>Recorded attempt<select id="journey-attempt"></select></label>
-    </div><div id="journey-count" class="note"></div><div id="recording" class="space"></div>`:
+    </div>
+    <div class="row sub"><b id="journey-state" role="status" tabindex="-1"></b><span id="journey-seq"></span>
+      <button id="journey-toggle" hidden>Pause display</button></div>
+    <div id="journey-progress" class="note"></div>
+    <div id="journey-count" class="note"></div><div id="recording" class="space"></div>`:
       html`<section class="panel pad"><h2>No agent tests yet</h2>
         <p class="sub">Run a test to follow a question through the recorded calls and check the result. A scripted test works without a model.</p>
         <a class="btn primary space" href="#agent">Prepare questions →</a></section>`}`);
@@ -527,46 +531,147 @@ async function journeyPage(id,trialId,my){
   if(!selected){say("This agent test is unavailable.");return}
   picker.value=selected.id;
   recording.textContent="Reading recorded attempts…";
-  let data,positions;
-  try{
-    [data,positions]=await Promise.all([api("read",{id:selected.id}),sourcePositions(selected.settings.source)]);
-  }catch(e){
-    if(my===epoch)recording.textContent="Could not read these attempts. Reopen the full run to check its status.";
-    throw e;
+  const toggle=$("#journey-toggle"),state=$("#journey-state"),progress=$("#journey-progress");
+  const source=sourcePositions(selected.settings.source);
+  let r,positions,paused=false,busy=false,version=0,pin,selectedStep;
+  let lastCounts;
+  const here=()=>my===epoch&&recording.isConnected;
+  function controls(text,button){
+    if(state.textContent!==text)state.textContent=text;
+    $("#journey-seq").textContent=r?.seq==null?"":"Snapshot "+r.seq;
+    if(!button&&document.activeElement===toggle)state.focus({preventScroll:true});
+    toggle.hidden=!button;
+    if(button)toggle.textContent=button;
   }
-  if(my!==epoch)return;
-  const r=data.run, s=r.settings, rows=r.view?.journeys||[];
-  const paths=rows.filter(j=>j&&r.view.questions?.[j.number-1]);
-  const planned=s.selected?.length*s.conditions?.length*s.attempts;
-  put($("#journey-count"),html`<p>${Number.isSafeInteger(planned)&&planned>=rows.length?
-    rows.length+" of "+planned+" planned attempts recorded.":countLabel(rows.length,"recorded attempt","recorded attempts")+"."}
-    ${rows.length!==paths.length?html`<span>${rows.length-paths.length} unavailable here because the question is missing.</span>`:""}
-    <a href="#run/${r.id}">Check the trial matrix for skipped or missing attempts →</a></p>`);
-  if(!paths.length){
-    put(recording,html`<p class="callout">No recorded attempts available. <a href="#run/${r.id}">Inspect the run status and activity →</a></p>`);
-    return;
+  on(toggle,()=>{
+    if(!here()||toggle.hidden)return;
+    clearTimeout(timer);
+    version++; // Discard even a late response from before a rapid pause and resume.
+    paused=!paused;
+    if(paused)controls("Display paused · Execution continues independently.","Resume display");
+    else{
+      controls("Refreshing…","Pause display");
+      return poll(true);
+    }
+  });
+  async function poll(force=false){
+    if(!here()||paused||busy)return;
+    busy=true;
+    const reading=version;
+    try{
+      const data=await api("read",{id:selected.id,cursor:force?undefined:r?.seq});
+      positions=await source;
+      if(!here()||reading!==version)return;
+      if(data.run){
+        if(data.run.id!==selected.id)throw Error();
+        r=data.run;
+        try{render()}catch{
+          paused=true;
+          recording.textContent="Unable to display the recorded steps in this snapshot.";
+          controls("Incomplete recording","Retry update");
+          return;
+        }
+      }else if(!active(data)){
+        // A cursor-only terminal notice cannot supply the final counters.
+        timer=setTimeout(()=>poll(true),650);
+        return;
+      }
+      if(active(r)){
+        controls("Live · "+label(r.state),"Pause display");
+        timer=setTimeout(poll,650);
+      }else{
+        controls(label(r.state));
+        // The workspace-wide status bar polls less frequently than this view.
+        finishActiveBanner(r.id,label(r.state));
+      }
+    }catch{
+      if(here()&&reading===version){
+        paused=true;
+        if(!r)recording.textContent="No snapshot available.";
+        controls("Stale · Unable to refresh this journey.","Retry update");
+      }
+    }finally{
+      busy=false;
+      if(here()&&!paused&&reading!==version)timer=setTimeout(()=>poll(true),0);
+    }
   }
-  const question=j=>r.view.questions[j.number-1];
-  const result=j=>r.view.tasks?.trials.find(t=>t.question===question(j).id&&t.attempt===j.attempt&&t.condition===j.condition);
-  const manual=j=>result(j)?.reason==="manual-review";
-  attempt.parentElement.hidden=false;
-  put(attempt,paths.map(j=>html`<option value="${j.trial}">Q${j.number}${sourceSuffix(positions,question(j),j.number-1)} · ${methodName(j.condition)} · Attempt ${j.attempt}${manual(j)?" · Manual review":""}</option>`));
-  const review=trialId==="review";
-  const initial=!trialId?paths[0]:paths.find(j=>review?manual(j):String(j.trial)===trialId);
-  attempt.onchange=()=>{
-    history.replaceState(null,"","#journey/"+r.id+"/"+attempt.value);
-    draw(paths[attempt.selectedIndex]);
-  };
-  if(!initial){
-    attempt.selectedIndex=-1;
-    recording.textContent=review?"No manual review attempts are available.":"This attempt is unavailable. Choose a recorded attempt above.";
-    return;
+  if(active(selected))controls("Waiting for first snapshot…","Pause display");
+  await poll(true);
+
+  // Keep focus on the count link and native selection when only call state changed.
+  function render(){
+    const p=r.agentProgress;
+    const handoff=r.settings.model==="scripted"?"Passed to script":"In later requests";
+    const counts={attempts:"Attempts started",calls:"Tool calls",returned:"Successful returns",handedOff:handoff,
+      followedByReply:"Followed by reply",results:"Trial results"};
+    put(progress,html`${Object.entries(counts).map(([key,name])=>html`<div>
+      <span>${name}</span><b data-count="${key}">${p?.[key]??"Unknown"}</b></div>`)}`);
+    const s=r.settings,rows=Array.isArray(r.view?.journeys)?r.view.journeys:[];
+    const paths=rows.filter(j=>j&&r.view.questions?.[j.number-1]&&Array.isArray(j.calls)
+      &&j.calls.every(c=>c&&Number.isSafeInteger(c.call)&&Array.isArray(c.requests))
+      &&new Set(j.calls.map(c=>c.call)).size===j.calls.length);
+    const planned=s.selected?.length*s.conditions?.length*s.attempts;
+    const description=html`<p>${!Array.isArray(r.view?.journeys)?"Recorded attempts unavailable.":Number.isSafeInteger(planned)&&planned>=rows.length?
+      rows.length+" of "+planned+" planned attempts recorded.":countLabel(rows.length,"recorded attempt","recorded attempts")+"."}
+      ${rows.length!==paths.length?html`<span>${rows.length-paths.length} unavailable here because the question or call record is missing or inconsistent.</span>`:""}
+      <a href="#run/${r.id}">Check the trial matrix for skipped or missing attempts →</a></p>`;
+    if(description.value!==lastCounts){
+      lastCounts=description.value;
+      const panel=$("#journey-count"),restore=panel.contains(document.activeElement);
+      put(panel,description);
+      if(restore)$("a",panel).focus({preventScroll:true});
+    }
+    attempt.parentElement.hidden=!paths.length;
+    if(!paths.length){
+      if(recording.contains(document.activeElement)||document.activeElement===attempt)state.focus({preventScroll:true});
+      recording.textContent=pin?"The selected attempt is unavailable.":"No recorded attempts available.";
+      return;
+    }
+    // Preserve existing options as new trials arrive, including when the picker has focus.
+    paths.forEach((j,i)=>{
+      const text="Q"+j.number+sourceSuffix(positions,question(j),j.number-1)+" · "+methodName(j.condition)+
+        " · Attempt "+j.attempt+(manual(j)?" · Manual review":"");
+      const opt=attempt.options[i];
+      if(!opt)attempt.add(new Option(text,String(j.trial)));
+      else if(opt.value!==String(j.trial)||opt.text!==text){
+        opt.value=String(j.trial);
+        opt.text=text;
+      }
+    });
+    if(attempt.length>paths.length)attempt.length=paths.length;
+    const review=trialId==="review"&&!pin;
+    const identity=j=>JSON.stringify([j.trial,question(j).id,j.condition,j.attempt]);
+    const initial=pin?paths.find(j=>identity(j)===pin):!trialId?paths[0]:
+      paths.find(j=>review?manual(j):String(j.trial)===trialId);
+    attempt.onchange=()=>{
+      const j=paths[attempt.selectedIndex];
+      if(!j)return;
+      history.replaceState(null,"","#journey/"+r.id+"/"+j.trial);
+      pin=identity(j);
+      selectedStep="Question";
+      draw(j,false,true);
+    };
+    if(!initial){
+      attempt.selectedIndex=-1;
+      recording.textContent=review?"No manual review attempts are available.":"This attempt is unavailable. Choose a recorded attempt above.";
+      return;
+    }
+    pin=identity(initial);
+    if(attempt.value!==String(initial.trial))attempt.value=String(initial.trial);
+    draw(initial,review);
   }
-  attempt.value=String(initial.trial);
-  draw(initial,review);
-  function draw(j,review=false){
+  function question(j){return r.view.questions[j.number-1]}
+  function result(j){return Array.isArray(r.view.tasks?.trials)&&r.view.tasks.trials.find(t=>t&&t.question===question(j).id&&t.attempt===j.attempt&&t.condition===j.condition)}
+  function manual(j){return result(j)?.reason==="manual-review"}
+  function draw(j,review=false,changed=false){
     const q=question(j),trial=result(j),script=r.settings.model==="scripted";
     const steps=["Question",...j.calls.map(c=>"Call "+c.call),...(trial?["Result"]:[])];
+    const focus=document.activeElement;
+    const focused=recording.contains(focus);
+    const link=focused&&focus.tagName==="A"?focus.getAttribute("href"):null;
+    const details=[...recording.querySelectorAll("details")];
+    const open=changed?[]:details.map(d=>d.open);
+    const summary=details.findIndex(d=>d.querySelector("summary")===focus);
     put(recording,html`<section class="panel pad">
       <div class="row"><span class="k">Q${j.number} · ${methodName(j.condition)} · Attempt ${j.attempt}</span>
         <span class="tag right">${script?"Scripted probe · No AI model":r.settings.model}</span></div>
@@ -578,9 +683,10 @@ async function journeyPage(id,trialId,my){
       ${j.calls.length?"":html`<p class="note">No tool call recorded.</p>`}
       ${trial?"":html`<p class="note">No result recorded for this attempt.</p>`}
     </section>
-    <p class="note">${active(r)?"Snapshot of a live test. Open the full run for updates. ":""}${script?"The script follows fixed instructions.":"A written request cannot establish receipt, understanding or use."}</p>`);
+    <p class="note">${script?"The script follows fixed instructions.":"A written request cannot establish receipt, understanding or use."}</p>`);
     const buttons=[...recording.querySelectorAll(".journey-steps button")];
     function step(i){
+      selectedStep=steps[i];
       buttons.forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
       const call=j.calls[i-1];
       put($("#journey-detail"),!i?html`<h2>Starting point</h2>
@@ -592,7 +698,16 @@ async function journeyPage(id,trialId,my){
       if(i&&!call)bindReview({run:r});
     }
     buttons.forEach((b,i)=>on(b,()=>step(i)));
-    step(review?steps.length-1:0);
+    const index=review?steps.length-1:steps.indexOf(selectedStep||"Question");
+    if(index>=0)step(index);
+    else $("#journey-detail").textContent="This step is no longer available. Choose another recorded step.";
+    const fresh=[...recording.querySelectorAll("details")];
+    fresh.forEach((d,i)=>{if(open[i])d.open=true});
+    if(focused){
+      const target=link?[...recording.querySelectorAll("a")].find(a=>a.getAttribute("href")===link):
+        summary>=0?fresh[summary]?.querySelector("summary"):buttons[steps.indexOf(focus.textContent)];
+      (target||state).focus({preventScroll:true});
+    }
   }
 }
 

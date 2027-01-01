@@ -2,7 +2,7 @@
 
 Started 31 December 2026. Readiness and the owner's scope decision govern the next phase. Base 37665fde, identical product tree to published 0.13.0 at 9f66f2c. [Cleanup plan](../docs/cleanup.md) · [Caller inventory](../docs/cleanup-dependencies.md) · [Preserved findings](../docs/experiment-findings.md).
 
-**Current status.** The [direct removal](#direct-removal) supersedes the earlier compatibility proposal.
+**Current status.** The owner accepted the [retained scope](#scope-review) at `c826ed4`. The [direct removal](#direct-removal) supersedes the earlier compatibility proposal.
 
 ## Scope and ownership
 

@@ -12,7 +12,7 @@ Start with a **known table** on DKAN and CKAN. State who chose it. Finding a tab
 
 ## Sequence and accountable leads
 
-The owner accepted the cleanup scope at `c826ed4`. Continue with [2A](phases/verify-replay.md). Track progress by verified removals, preserved evidence and safe upgrades. No calendar deadline grants a pass or authorizes a release. Reuse phase records, fixtures and existing test tools.
+The owner accepted the cleanup scope at `c826ed4`. [2A](phases/verify-replay.md) and [2B](phases/follow-journey.md) are implemented locally. [2C](phases/discovery-feasibility.md) ended with a decision to stop tuning on the same examples. Track progress by verified removals, preserved evidence and safe upgrades. No calendar deadline grants a pass or authorizes a release. Reuse phase records, fixtures and existing test tools.
 
 | Phase | Lead | First review | Deliverable |
 |---|---|---|---|
@@ -49,13 +49,15 @@ Once separately authorized, alternate the order for unfamiliar publishers and CL
 
 Prefer the simplest layout that improves correct diagnosis and next steps without increasing false attribution. If readers mistake a script for a model or a write for comprehension, fix the evidence labels first. If the short finding works as well, keep it prominent and make the timeline available on demand. Without reader evidence, the design choice remains provisional.
 
-## After cleanup
+## Verification and discovery
+
+The three items below reached their local checkpoints. The next useful evidence is a publisher or independent operator interpreting the finding, including when the correct action is to wait. Human observation and fresh model runs require separate authorization. Keep the experience CLI-first and let publishers control deployment.
 
 | Priority | Lead / review | Evidence to move on |
 |---|---|---|
-| 2A · Verify and replay | Astra / Fable | Complete the known-table workflow below on both platforms. Opus independently checks the comparison and disclosure boundaries. |
-| 2B · Follow live | Astra / Opus | Add live observation only if it helps diagnose an in-progress task. CLI and Observatory agree on events. Pausing the display leaves execution unchanged. Reopening the run reproduces the verified history. |
-| 2C · Test discovery feasibility | Fable / Astra | After an independent operator completes 2A and uses the finding to choose a next action, test a URL and question on unfamiliar catalogues with competing sources. Keep shortlists, supplied identifiers and connected access separate. |
+| [2A · Verify and replay](phases/verify-replay.md) | Astra / Fable | Complete the known-table workflow below on both platforms. Opus independently checks the comparison and disclosure boundaries. |
+| [2B · Follow live](phases/follow-journey.md) | Astra / Opus | Add live observation only if it helps diagnose an in-progress task. CLI and Observatory agree on events. Pausing the display leaves execution unchanged. Reopening the run reproduces the verified history. |
+| [2C · Test discovery feasibility](phases/discovery-feasibility.md) | Fable / Astra | After an independent operator completes 2A and uses the finding to choose a next action, test a URL and question on unfamiliar catalogues with competing sources. Keep shortlists, supplied identifiers and connected access separate. |
 
 ### 2A acceptance example
 

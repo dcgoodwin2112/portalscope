@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* Follow active agent attempts in Journey. Pause the display while the
+  trial continues. CLI `show` and `watch` expose the same snapshot counts.
+  For agent tests, progress `recorded` counts recorded results or is null
+  when unavailable.
+* Use `planned-decision EVALUATION --finding json` or `--finding html`
+  to export the same finding as the Observatory. The all-run verdict and
+  the pairwise regression gate answer different questions.
+
 * **Breaking change.** Removed [five file commands and eleven workspace
   operations](docs/reference.md#changes-to-supported-commands), including the
   synthetic starter and specialized discovery studies. Both command names

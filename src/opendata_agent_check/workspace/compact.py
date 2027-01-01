@@ -48,6 +48,8 @@ def summary(r):
                    skip_reasons=dict(Counter(reason if isinstance(reason, str) and reason in SKIPS else "other"
                                              for reason in v.get("skipped", []))))
     elif r["kind"] == "agent":
+        if "agentProgress" in r:
+            out["agentProgress"] = r["agentProgress"]
         if "requestsSent" in r:
             out["requestsSent"] = r["requestsSent"]
         if "pagination" in r:

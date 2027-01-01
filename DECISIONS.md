@@ -1640,3 +1640,7 @@ readers for historical comparisons. No portal changes are required.
 - **2026-12-31. Separate recorded evidence from launch settings.** Keep archived analysis and owner-controlled report access. Do not offer to rerun a retired setup, including through recipes or named evaluations. Supersede the grant field-order exception. A fresh set follows table order on every target. The [scope review](phases/verified-core.md#scope-review) records the cuts, previously blocked comparisons, checks and rollback.
 
 - **2026-12-31. Accept 1F and begin verification.** The owner accepted the [retained boundaries](docs/cleanup-dependencies.md#retained-boundaries) at `c826ed4`. Keep checkout research code separate. Reuse the [scheduled comparison](phases/verify-replay.md) for a shareable finding. Preserve ordinary decision output, gating and closed studies. Roll back this addition independently of cleanup if it compromises any of them.
+
+- **2026-12-31. Follow recorded snapshots.** A one-time Journey read could remain empty and CLI progress counted the wrong rows. Reuse the existing workspace cursor and share a count projection. Pause affects observation only. [Checks and rollback](phases/follow-journey.md) cover interrupted work and keyboard use.
+
+- **2026-12-31. Stop discovery tuning on the authored examples.** [2C](phases/discovery-feasibility.md) resolved specific cases only. Keep the temporary probe outside the product. Require fresh independent cases and a separate decision before expanding discovery or running real models.

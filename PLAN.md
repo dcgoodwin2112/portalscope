@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**1F accepted. [2A verification and replay](phases/verify-replay.md) in progress.** Use the [verified core record](phases/verified-core.md#scope-review), [breaking changes](docs/reference.md#changes-to-supported-commands) and [experiment findings](docs/experiment-findings.md). Keep the draft and earlier 1A work separate. No publication, live studies or human sessions are scheduled.
+**1F accepted. The local build covers [2A verification](phases/verify-replay.md) and [2B live observation](phases/follow-journey.md). The [2C feasibility check](phases/discovery-feasibility.md) is complete.** Use the [verified core record](phases/verified-core.md#scope-review), [breaking changes](docs/reference.md#changes-to-supported-commands) and [experiment findings](docs/experiment-findings.md). Keep the draft and earlier 1A work separate. No publication, live studies or human sessions are scheduled.
 
 ## Active goal
 
@@ -15,11 +15,21 @@ Verify a known-table task, understand an attempt and retest one controlled chang
 - **1A–1C** · The baseline, caller audit and safeguards for these cuts are in place. Recheck each affected reader, writer and authorization path before further removal.
 - **1D** · Trimmed the public base. Kept the CKAN wording fix and selected fields consistently across portals.
 - **1E** · Removed five root commands, eleven workspace operations and twenty options on retained commands. The CLI and Observatory use the same trial rules. Runs, Journey and Compare are the main destinations.
-- **1F** · Owner accepted the [remaining readers and controls](docs/cleanup-dependencies.md#retained-boundaries) at `c826ed4`. Proceed with [2A](ROADMAP.md#2a-acceptance-example).
+- **1F** · Owner accepted the [remaining readers and controls](docs/cleanup-dependencies.md#retained-boundaries) at `c826ed4`. See the [2A acceptance example](ROADMAP.md#2a-acceptance-example).
 
-### Readiness checkpoint
+### Verification checkpoint
 
-Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. Recheck the same protections at each removal. The owner accepted 1F on 31 December 2026. Human usability remains unmeasured.
+- **2A** · Select a known table, declare a comparison and review each attempt. The all-run finding and pairwise gate are separate. Use [the installed guide](src/opendata_agent_check/workspace/guide.md#forward-a-comparison-finding).
+- **2B** · Use [Journey or CLI watch](src/opendata_agent_check/workspace/guide.md#follow-an-active-journey) during a trial. A display pause leaves execution alone.
+- **2C** · Four authored questions tested a simple catalogue matcher. Two definite cases resolved with descriptions. Both ambiguous cases included an unrelated candidate. Keep the probe outside the product.
+
+**Next decision.** Prioritize a human walkthrough of a known-table comparison. Ask whether an operator can locate a missing call, explain an inconclusive finding and choose a safe retest. If the next priority is independent discovery, agree on a new evaluation using held-out cases before authorizing model trials. No publisher deployment or public pilot follows from either exercise.
+
+See [integrated checks](phases/follow-journey.md#integrated-verification) for test results, the repaired mutation target and the exact build boundaries.
+
+### Cleanup decision
+
+Recheck the [1F protections](docs/cleanup.md#exit-checks) at each removal. The owner accepted 1F on 31 December 2026. Human usability remains unmeasured.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 

@@ -158,6 +158,17 @@ function currentSection(path,base){
   return "runs";
 }
 let activityTimer;
+function disableStop(stop,text){
+  if(document.activeElement===stop)$("a",stop.parentElement).focus({preventScroll:true});
+  stop.disabled=true;
+  stop.textContent=text;
+}
+function finishActiveBanner(id,text){
+  const stop=$("#stop-active");
+  if(stop?.dataset.run!==id)return;
+  stop.dataset.finished="true";
+  disableStop(stop,text);
+}
 function workspaceActivity(my){
   const bar=$("#activity");
   const libraryVersion=data=>JSON.stringify([
@@ -171,7 +182,7 @@ function workspaceActivity(my){
       if(prior!==r.id){
         put(bar,html`<span class="activity-dot" aria-hidden="true"></span>
           <a href="#${runPath(r)}">Open active run ${short(r.id)} · ${typeName(r)}</a>
-          <button id="stop-active" class="right">Stop run</button>`);
+          <button id="stop-active" data-run="${r.id}" class="right">Stop run</button>`);
         on($("a",bar),()=>{
           go(runPath(r));
           page.tabIndex=-1;page.focus();
@@ -180,15 +191,17 @@ function workspaceActivity(my){
         const stop=$("#stop-active");
         on(stop,async()=>{
           if(stop.disabled)return;
-          if(document.activeElement===stop)$("a",bar).focus();
-          stop.disabled=true;
-          try{await api("stop",{id:r.id});stop.textContent="Stopping…"}
-          catch(e){stop.disabled=false;if(my===epoch)error(e)}
+          disableStop(stop,"Stopping…");
+          try{await api("stop",{id:r.id})}
+          catch(e){
+            if(stop.isConnected&&!stop.dataset.finished&&my===epoch){
+              stop.disabled=false;stop.textContent="Stop run";error(e);
+            }
+          }
         });
       }
       if(r.state==="stopping"&&!$("#stop-active").disabled){
-        $("#stop-active").textContent="Stopping…";
-        $("#stop-active").disabled=true;
+        disableStop($("#stop-active"),"Stopping…");
       }
       bar.hidden=false;
     }else if(prior){

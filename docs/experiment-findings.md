@@ -4,6 +4,10 @@ Use these findings to choose a check, never to predict a publisher's score. All 
 
 Unless marked otherwise, links pin the published [0.13.0 source](https://github.com/dcgoodwin2112/portalscope/tree/9f66f2ce285558450974a6fe9510a6e9af73aaa4). The [historical review](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/historical-findings.md), [methods](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/historical-methods.md) and [aggregate counts](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/historical-counts.csv) preserve 13 selected panels. The 4,790 keys are unique and all 2,124 paired movements reconcile. A blank reference differs from zero. These counts support arithmetic checks only.
 
+## How much does a catalogue description tell us?
+
+A [four-question feasibility check](../phases/discovery-feasibility.md) used a fixed keyword matcher on local fixtures. Adding descriptions resolved both specific questions. Both ambiguous questions still returned an extra candidate. Check source identity independently of the answer and preserve a chance to clarify.
+
 ## Did the relevant rows reach the agent?
 
 Gemma 4 E2B and GPT-OSS 20B used local DKAN and CKAN copies of 202 synthetic awards. Positions are one-based. The two extrema traded positions, leaving the correct answers unchanged. Use the linked protocols for the full launch orders and scoring rules.

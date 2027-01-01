@@ -2014,6 +2014,14 @@ class Terminal(unittest.TestCase):
         self.assertTrue(q["questions"][0]["id"])
         self.assertNotIn("fields", str(q))
         self.assertEqual(sum(q["skip_reasons"].values()), q["skipped"])
+        trial = self.call("trials", q["id"], "--first", 1, "--condition", "fetch", "--interval", 0,
+                          "--compact", "--jsonl")
+        expected = dict(attempts=1, calls=1, returned=1, handedOff=1, followedByReply=1, results=1)
+        self.assertEqual(trial["run"]["agentProgress"], expected)
+        self.assertEqual(self.progress[-1]["data"]["agentProgress"], expected)
+        self.assertEqual(self.progress[-1]["data"]["recorded"], 1)
+        self.assertEqual(self.call("show", trial["id"])["run"]["agentProgress"], expected)
+        self.assertEqual(self.call("watch", trial["id"], "--compact")["run"]["agentProgress"], expected)
         from opendata_agent_check.workspace import compact
         reduced = compact.summary(dict(kind="questions", settings={}, view=dict(
             skipped=["too-large", "too-large", "empty-values", "private data"])))
