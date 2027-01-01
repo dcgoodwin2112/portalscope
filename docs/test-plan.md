@@ -1,5 +1,9 @@
 # Test plan for the local sites
 
+**Historical test record.** The draft-generation cases below used a command
+that is no longer available. See the [0.13.0 reference](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#suggest)
+for its original behavior. Use the current local site guides for fresh checks.
+
 What to run against the two local test sites ([local-dkan.md](local-dkan.md), [local-ckan.md](local-ckan.md)), in which state, and what each run should find. The sites hold the sample federal catalogue (`tools/fed_sample.py`); every expected finding below is a seeded case named in the loader's `manifest.json`. The unit suite and the mutation run test the code; this plan tests the tool against two real installs.
 
 Run one site at a time (Solr is killed where both share 8 GB). `check ...` below stands for the full command of each site's page, with `--sample 19 --max-requests 300 --interval 0.2 --validate`.

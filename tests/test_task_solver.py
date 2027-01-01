@@ -49,6 +49,13 @@ class Base(unittest.TestCase):
 
 
 class Outcomes(Base):
+    def test_manual_metadata(self):
+        from opendata_agent_check.tasks.questions import Key
+        table = Table()
+        table.metadata_context = "Units in thousands"
+        self.solve([answer("7")], key=Key("manual", ""), tools=table)
+        self.assertIn("Units in thousands", self.model.requests[0][1][0]["text"])
+
     def test_a_right_a_wrong_and_no_answer(self):
         trial = self.solve([answer("7")])
         self.assertEqual(trial, Trial("%s" % COUNT.id, "alone", 1, "correct", None, False, 1, 0, 1, 10, 5, 0, False, False))

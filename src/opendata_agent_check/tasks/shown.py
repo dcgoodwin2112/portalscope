@@ -37,6 +37,8 @@ SYSTEM = _OPENING + (
 )
 
 MANUAL_VERSION = "explanation/1"
+
+# Decode historical manual prompt versions when reopening saved studies.
 GRANT_MODES = {"optional": "grant-optional/1", "required": "grant-required/1", "reconcile": "grant-reconcile/1",
                "structured": "grant-structured/5", "execute": "grant-execute/5",
                "fix-field": "grant-fix-field/4", "fix-field-result": "grant-fix-field-result/4",
@@ -113,93 +115,6 @@ def grant_mode(version):
     return None
 
 
-GRANT_CALCULATION = (
-    "In your explanation explicitly recommend the field to count and explain why. "
-    "Then put your proposed calculation on a separate final line as one JSON object. "
-    "Use exactly three keys: operation (string: count or count_distinct), field (string: amount_usd or award_id), "
-    "predicted (integer: how many awards your calculation will return). "
-    "count counts non-null values; count_distinct counts unique non-null values. "
-    "No code fences or other JSON. Your proposal must match the recommendation in the explanation."
-)
-GRANT_FIELDS_PLAN = (
-    "In your explanation explicitly recommend the field to count and explain why it keeps both awards separate. "
-    "Report the evidence and calculation together on a separate final line as one JSON object with exactly "
-    "seven keys: award_count (integer total awards), distinct_amounts (integer count of different amounts), "
-    "amount_usd (one repeated whole dollar amount as an integer), award_ids (array of the two matching award ID strings), "
-    "operation (string: count or count_distinct), field (string: amount_usd or award_id), "
-    "predicted (integer: how many awards your calculation will return). "
-    "count counts non-null values; count_distinct counts unique non-null values. "
-    "No code fences or other JSON. Your proposal must match the recommendation in the explanation."
-)
-GRANT_SEPARATE_PLAN = (
-    "In your explanation explicitly recommend the field to count and explain why it keeps both awards separate. "
-    "On a separate final line return one JSON object with exactly two keys, evidence and calculation. "
-    "The evidence object contains exactly award_count (integer total awards), distinct_amounts (integer count "
-    "of different amounts), amount_usd (one repeated whole dollar amount as an integer) and award_ids "
-    "(array of the two matching award ID strings). "
-    "The calculation object contains exactly operation (string: count or count_distinct), "
-    "field (string: amount_usd or award_id) and predicted (integer: how many awards your calculation will return). "
-    "count counts non-null values; count_distinct counts unique non-null values. "
-    "No code fences or other JSON. Your proposal must match the recommendation in the explanation."
-)
-GRANT_JSON_SKELETON = (
-    " Use this exact structure on the final line. Replace every null with a value of the requested type. "
-    "Keep both objects inside the same outer braces.\n"
-    '{"evidence":{"award_count":null,"distinct_amounts":null,"amount_usd":null,"award_ids":[null,null]},'
-    '"calculation":{"operation":null,"field":null,"predicted":null}}'
-)
-GRANT_GAP_PLAN = (
-    "First write two short sentences. Replace the placeholders with verified facts: "
-    "'Count [field] because [reason]. [number] repeated groups each lose [number] from the distinct count, "
-    "for a total loss of [number].' Then return one JSON object on its own final line, no fences. "
-    "Use exactly two keys: evidence and calculation. In evidence include award_count, distinct_amounts, "
-    "amount_usd and award_ids (one matching pair of ID strings), losses (one [amount_usd, lost_count] "
-    "array per repeated amount, inside a list) and total_loss. Each loss is group size minus one. "
-    "Their sum must equal award_count minus distinct_amounts. In calculation include operation "
-    "(count or count_distinct), field (award_id or amount_usd) and predicted (your result). "
-    "Use integers for all numbers. The calculation must match your recommendation."
-)
-GRANT_GAP_SKELETON = GRANT_JSON_SKELETON.replace(
-    '"award_ids":[null,null]', '"award_ids":[null,null],"losses":[[null,null]],"total_loss":null'
-) + " Repeat the placeholder pair in losses as many times as needed."
-
-_GRANT_DRAFT = _OPENING + (
-    "Correct the supplied draft calculation in one reply using the verified whole-table summary provided. "
-    "The draft is a test case and can be wrong. You have no tools. Do not claim to have run any. "
-)
-GRANT_FIELDS_CORRECTION = _GRANT_DRAFT + (
-    "Keep the explanation under 900 characters. Do not include URLs or credentials. "
-) + GRANT_FIELDS_PLAN
-GRANT_SEPARATE_CORRECTION = _GRANT_DRAFT + (
-    "Keep the explanation under 900 characters. Do not include URLs or credentials. "
-) + GRANT_SEPARATE_PLAN
-GRANT_CORRECTION = _GRANT_DRAFT + (
-    "Cite the total awards and distinct amount count, then cite one repeated dollar amount with both matching "
-    "award IDs in one sentence. Explain why your recommended field keeps those two awards separate. "
-    "Keep the explanation under 900 characters. Do not include URLs or credentials. "
-) + GRANT_CALCULATION
-
-GRANT_RECONCILE = (
-    "Reconcile your recommendation with the verified evidence before submitting. "
-    "Apply your proposed distinct field to the two cited awards. Would it preserve both awards? "
-    "Compare its result with the verified total and correct any inconsistency. "
-    "State which exact field to count and briefly explain why it works for this pair."
-)
-GRANT_LOOKUP_GUIDE = (
-    "Your first action should be a tool call to duplicate_amounts with these arguments: {arguments}. "
-    "This one call returns all the evidence. Use rows for award_count, distinct_amounts for the distinct count, "
-    "and one entry from duplicate_amounts for amount_usd and both award_ids. "
-    "row_count and distinct_count alone cannot supply the pair. Never invent missing values."
-)
-GRANT_FIELDS_REQUIREMENT = (
-    "Before submitting, call duplicate_amounts for the complete table. Use only evidence returned in this trial. "
-    "If unavailable, state the limitation. Report the counts and one matching pair in the JSON fields."
-)
-GRANT_REQUIREMENT = (
-    "Before submitting, call duplicate_amounts for the complete table. Cite the total number of awards, "
-    "the number of distinct amounts and a repeated amount with both matching award IDs in one sentence. "
-    "Name the field to count. Use only evidence returned in this trial. If unavailable, state the limitation."
-)
 MANUAL_SYSTEM = _OPENING + (
     "Give a brief explanation for a human reviewer in under 900 characters. "
     "Query the portal for relevant evidence before making claims about this table. "

@@ -208,16 +208,14 @@ function reviewControls(r,trial){
     <p class="evidence ${["provided","delivered"].includes(evidence)?"received":""}">${status[evidence]}</p>
     <p class="note">${evidence==="provided"?"Both counts and both pairs accompanied the draft. No model tools were available.":evidence==="delivered"?"A later model request included portal data. Check whether it supports the reply.":
       evidence==="unknown"?"This record cannot confirm delivery.":"No portal data reached a later turn. Check for unsupported claims."}</p>
-    ${location.hash.startsWith("#evidence")?"":html`<a href="#evidence/${r.id}/${number}">Inspect claims →</a>`}
     <div class="reply" hidden></div></div>`;
 }
 
 function bindReview(data){
   for(const block of document.querySelectorAll(".manual[data-trial]")){
     const params={id:block.dataset.run,trial:+block.dataset.trial},toggle=$(".reveal-review",block),reply=$(".reply",block);
-    const target=block.closest(".e-layout")?.querySelector("#claim-detail");
     function hide(){
-      target?.replaceChildren();reply.replaceChildren();reply.hidden=true;toggle.textContent="Review reply";
+      reply.replaceChildren();reply.hidden=true;toggle.textContent="Review reply";
     }
     on(toggle,async()=>{
       if(!reply.hidden){hide();return}
@@ -225,12 +223,8 @@ function bindReview(data){
       if(!block.isConnected)return;
       put(reply,html`<p class="note">Private model reply · Redacted, up to ${byId(params.id)?.settings.evidence?"4,000":"1,000"} characters. Excluded from accuracy.</p>
         <pre class="mono sub">${result.reply||"No reply text"}</pre>
-        <div class="claim-check"></div>
         <div class="row sub">${["accepted","needs-work","pending"].map(d=>html`<button data-decision="${d}">${label(d)}</button>`)}</div>`);
       reply.hidden=false;toggle.textContent="Hide reply";
-      const proof=$(".claim-check",reply);
-      if(target)target.replaceChildren(proof);
-      bindVerification(proof,params).catch(error);
       for(const b of reply.querySelectorAll("button"))on(b,async()=>{
         await api("review",{...params,decision:b.dataset.decision});
         const row=data.run.id===params.id?data.run:data.before;

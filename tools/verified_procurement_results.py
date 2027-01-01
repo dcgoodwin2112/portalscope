@@ -1,14 +1,15 @@
-"""Audit the two fresh guided arms and publish a portable matched report. No inference."""
+"""Audit recorded procurement calculations and compare the two guided arms."""
+
+if __name__ == "__main__":
+    raise SystemExit("To verify and export this archived study, use PortalScope v0.13.0 (9f66f2ce).")
+
 from collections import Counter, defaultdict
 from functools import lru_cache
-from itertools import product
-import json
-import os
 
 from opendata_agent_check.aggregates import ORIGINS, require
 from opendata_agent_check.workspace import procurement as menu
 from tools import procurement as raw, procurement_views as views, procurement_results as reports
-from tools import procurement_annual_results as annual, run_verified_procurement as design
+from tools import procurement_annual_results as annual, procurement_study as study
 from tools.procurement_view_results import table
 
 ARMS = ("control", "verified")
@@ -51,7 +52,7 @@ def audit(item, trial, journey, row):
     prompt = row["view"]["questions"][journey["number"]-1]
     rid = prompt["fields"]["table_id"]
     case = f"{ledger}-round-{item['round']}"
-    name = design.study.resource(case, item["representation"]+"-"+key)
+    name = study.resource(case, item["representation"]+"-"+key)
     require(menu.TABLES[site][rid] == (name, prompt["fields"]["dataset_id"]))
     kind = name.partition("-")[2] or "raw"
     target = TARGET[key]
@@ -312,21 +313,3 @@ discovery, or generalization to new ledgers.</p>
 <h2>Workspace reports</h2><p>Each report compares the two models within one arm.
 The companion trials.json contains the paired trial records and synthetic calculation receipts.</p>
 <nav>{links}</nav></main></html>"""
-
-
-def collect():
-    rows, documents = [], {}
-    for root,arm in zip(design.ROOTS, ARMS, strict=True):
-        for site, case in product(ORIGINS,annual.RUNS):
-            batch, html = reports.collect(site, case, root=root, inspect_trial=audit)
-            require(all(row["arm"] == arm for row in batch))
-            rows.extend(batch)
-            documents[f"{arm}-{site}-{case}.html"] = html
-    documents["index.html"] = index(rows)
-    documents["trials.json"] = json.dumps(rows, indent=2)
-    return documents
-
-
-if __name__ == "__main__":
-    os.umask(0o077)
-    print(reports.publish(collect(),verified=True))

@@ -2,7 +2,8 @@
 from copy import deepcopy
 import unittest
 
-from opendata_agent_check.workspace import impact, source_choice
+from opendata_agent_check.workspace import source_choice
+from tools import source_impact as impact
 from opendata_agent_check.workspace.engine import Problem
 from tools import source_schedule
 
@@ -62,6 +63,8 @@ class Matching(unittest.TestCase):
         ids = self.plan["groups"][0]["edit"][1]
         self.mark(ids[1],"good")
         self.mark(ids[3],"good")
+        decision = impact.assess(self, self.plan)
+        self.assertIn("## " + impact.DECISIONS[decision["decision"]], impact.lines(decision))
         d = self.assess()["edit"]["discovery"]
         self.assertEqual([(v["gained"],v["lost"]) for v in d["pairs"]],[(1,0),(0,1)])
         row = self.records[ids[1]]

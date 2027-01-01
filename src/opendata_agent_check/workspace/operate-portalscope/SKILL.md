@@ -1,6 +1,6 @@
 ---
 name: operate-portalscope
-description: Run PortalScope readiness checks, question verification, AI agent evaluations and Discovery comparisons on DKAN or CKAN portals. Inspect saved evidence and deliver portable reports without opening the dashboard.
+description: Run PortalScope readiness checks, question verification, AI agent evaluations and matched comparisons on DKAN or CKAN portals. Inspect saved evidence and deliver portable reports without opening the dashboard.
 ---
 
 # Operate PortalScope
@@ -11,10 +11,11 @@ Check `portalscope --version`, then read the installed instructions in
 If this release lacks the workspace commands, report the version and
 use only supported file-based operations within the requested scope.
 
-For a first-use exercise, `portalscope workspace starter` runs an offline
-synthetic DKAN comparison if available. Use `--format html --out synthetic.html`
-with a fresh filename to keep the report. The scripted grant count provides
-no evidence about real model accuracy. For input templates use `workspace example`.
+For an offline installation check, run `portalscope workspace example`.
+Expect `data.plan.format` equal to `portalscope/study/1`. This prints a
+template and starts no jobs. Check `portalscope workspace --help` before
+reusing a script. If a command is unavailable, report the gap and keep
+the original records intact.
 
 In a PortalScope-only shell, invoke the supplied executable directly,
 one command at a time in the foreground. Use its output flags instead of
@@ -44,18 +45,15 @@ and the desired conditions. Pass `--profile ID` instead of inline conditions
 on `workspace suitability RUN`. Site, selection and consent remain separate.
 Profile details stay in the private workspace and detailed CLI output.
 
-For measured performance, use a targeted scan, its exact question selection,
-a saved baseline, a rescan reusing that scan and a named repeat, in order.
-Run `workspace performance REPEAT --scan RESCAN --profile ID --save` offline.
-Use run IDs. Report tested and untested resources separately, give planned
-and paired counts by method and mark partial coverage inconclusive. Avoid
-causal claims. See the installed guide for setup and reporting.
+Use `workspace compare BASELINE REPEAT --compact` for agent answers.
+Report planned and paired attempts separately for each method. Keep
+these scores separate from resource suitability and avoid causal claims.
 
 Find question sets with `workspace list --kind questions --compact`.
 Use `workspace list --kind report --compact` to find saved checks by
 baseline, repeat and limits. Open the matching report ID with
-`workspace saved-report ID`. Use `workspace capabilities` to find the
-specialist commands under `data.specialists`.
+`workspace saved-report ID`. Use `portalscope workspace COMMAND --help`
+to check supported options.
 
 Use `workspace evaluations` to find named tests. If `needsNewBaseline`
 is true, inspect history and preview `workspace rebaseline ID --purpose

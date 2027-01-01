@@ -11,7 +11,6 @@ from opendata_agent_check.adapters.aggregates import TABLES
 
 from .ckan_guidance import sample
 from .support import Portal, page, redirect
-from .test_cli import run
 
 
 ANSWERS = {"distinct_count": 200, "sum": 96494500, "average": "477695.54", "minimum": 13000,
@@ -78,14 +77,13 @@ class Inventory(unittest.TestCase):
 
     def command(self, platform, *args):
         with patch.dict(inventory.ORIGINS, {platform: f"http://localhost:{self.portal.port}"}):
-            return run(["aggregates", platform, *args])
+            return inventory.run(platform, *args)
 
     def report(self, platform="ckan", code=1):
         self.calls.clear()
-        rc, out, err = self.command(platform, "--json")
-        self.assertEqual((rc, err), (code, ""), out)
-        self.assertNotIn("private-value", out)
-        report = json.loads(out)
+        report = self.command(platform)
+        self.assertEqual(all(row["status"] == "verified" for row in report["operations"]), code == 0)
+        self.assertNotIn("private-value", inventory.render(report, True))
         self.items = {item["operation"]: item for item in report["operations"]}
         self.assertEqual(list(self.items), list(ANSWERS))
         self.assertIs(report["agent_tested"], False)
@@ -223,15 +221,12 @@ class Inventory(unittest.TestCase):
         self.assertEqual(inventory.cents(Decimal("1.005")), "1.01")
         self.assertEqual(inventory.cents(Decimal("1.00499999999999999999")), "1.00")
 
-    def test_cli_text_and_bad_arguments(self):
-        rc, out, err = self.command("dkan")
-        self.assertEqual((rc, err), (0, ""))
+    def test_text_and_bad_certificate(self):
+        out = inventory.render(self.command("dkan"))
         self.assertIn("477695.54", out)
         self.assertIn("No agent tested", out)
-        for args in (["--sql", "private-value"], ["--ca-file", "/missing/private-value"]):
-            rc, out, err = self.command("ckan", *args)
-            self.assertEqual(rc, 2)
-            self.assertNotIn("private-value", out + err)
+        with self.assertRaises((OSError, ValueError)):
+            self.command("ckan", "/missing/private-value")
 
     def test_disagreeing_evidence(self):
         def change(name, doc):

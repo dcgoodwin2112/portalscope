@@ -6,7 +6,7 @@ import unittest
 from opendata_agent_check.aggregates import EvidenceError
 from opendata_agent_check.workspace import procurement as tools
 from tools import procurement as raw, procurement_views as views, procurement_rounds as rounds
-from tools import run_procurement as runner, run_procurement_scopes as design
+from tools import procurement_study as runner, procurement_schedules as design
 from tools import verified_procurement_results as verified, seed_procurement as seed
 
 

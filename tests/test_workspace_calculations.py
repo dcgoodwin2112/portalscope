@@ -7,7 +7,7 @@ from unittest.mock import patch
 from opendata_agent_check import aggregates, compare
 from opendata_agent_check.jsonio import Written
 from opendata_agent_check.redact import Redactor
-from opendata_agent_check.tasks import grouped, metrics, questions as q
+from opendata_agent_check.tasks import metrics, questions as q
 from . import fixtures, test_workspace_agents as agents
 from .ckan_guidance import sample
 from .provider_fake import openai_reply
@@ -50,22 +50,81 @@ class Calculations(unittest.TestCase):
         self.ids = [x["id"] for x in self.chosen]
         return a
 
+    def test_metric_order(self):
+        from opendata_agent_check.workspace import builder
+
+        def rows(measure, group):
+            return [dict(permit_id=i, review_days=i+1, status=("A", "B")[i%2],
+                         **{measure: 25+i, group: ("C", "D")[i%2]}) for i in range(4)]
+
+        def metrics_for(run):
+            return [(item["fields"]["column"], item["id"]) for item in run["view"]["questions"]
+                    if item["template"] in metrics.ALL]
+
+        aliases = rows("amount_usd", "award_type")
+        choices = builder.choices(q.Whole(tuple(aliases), tuple(aliases[0]), True), Redactor())
+        self.assertIn("sum", choices["amount_usd"])
+        self.assertIn("grouped-counts", choices["award_type"])
+        for platform in ("dkan", "ckan"):
+            with self.subTest(platform):
+                a = self.workspace(platform, rows("fee", "work_type"))
+                before = metrics_for(self.src)
+                ordinary = ["review_days"]*4 + ["status"]
+                self.assertEqual([name for name, _ in before], ordinary)
+                resource = a.data[0]["resources"][0]
+                resource["table"] = dict(fields=list(aliases[0]), rows=aliases)
+                renamed = a.generate(platform)
+                self.assertEqual(metrics_for(renamed), before)
+                self.check_file_questions(a, renamed, platform)
+                # A matching origin or resource on its own is insufficient.
+                with patch.dict(aggregates.ORIGINS, {platform: a.url}):
+                    self.assertEqual(metrics_for(a.generate(platform)), before)
+                other = "ckan" if platform == "dkan" else "dkan"
+                with patch.dict(aggregates.ORIGINS, {platform: a.url}):
+                    resource["id"] = aggregates.TABLES[other]
+                    self.assertEqual([c for c, _ in metrics_for(a.generate(platform))], ordinary)
+                resource["id"] = aggregates.TABLES[platform]
+                self.assertEqual([c for c, _ in metrics_for(a.generate(platform))], ordinary)
+                with patch.dict(aggregates.ORIGINS, {platform: a.url}):
+                    self.assertFalse(a.url.endswith("/"))
+                    pinned = a.generate(platform)
+                    self.assertEqual(pinned["settings"]["url"], a.url + "/")
+                    selected = metrics_for(pinned)
+                    self.assertEqual([c for c, _ in selected], ordinary)
+                # Reopen and grade the stored selection, without reapplying current defaults.
+                file = a.root / pinned["id"] / "questions.json"
+                saved = file.read_bytes()
+                loaded = q.load(saved, origin=a.url, platform=platform, redactor=Redactor())
+                self.assertEqual([(x.inputs["column"], x.id) for x in loaded if x.template in metrics.ALL], selected)
+                run = a.trial(selected=[key for _, key in selected])
+                self.assertEqual(run["view"]["tasks"]["counts"]["fetch"]["correct"], 5)
+                self.assertEqual(file.read_bytes(), saved)
+
+    def check_file_questions(self, a, workspace, platform):
+        from .test_cli import run
+        out = a.root / "standalone"
+        code, _, err = run(["questions", a.url+"/", "--allow-private", "--interval", "0", "--out", str(out)])
+        self.assertEqual((code, err), (0, ""))
+        file = q.load((out/"questions.json").read_bytes(), origin=a.url, platform=platform, redactor=Redactor())
+        self.assertEqual([x.id for x in file], [x["id"] for x in workspace["view"]["questions"]
+                                                if x["template"] in q.GENERATED])
+
     def test_both_grant_tables(self):
         for platform in ("dkan", "ckan"):
             a = self.workspace(platform, sample()[0], grant=True)
             self.assertEqual([x["template"] for x in self.chosen], list(metrics.ALL))
-            self.assertTrue(set(self.ids) <= set(self.src["aggregateIds"]))
-            self.assertEqual([x["fields"]["column"] for x in self.chosen], ["amount_usd"]*4+["award_type"])
+            self.assertNotIn("aggregateIds", self.src)
+            self.assertEqual([x["fields"]["column"] for x in self.chosen], ["amount_usd"]*4+["region"])
             self.assertEqual(tuple(v for k, v in self.chosen[-1]["fields"].items() if k.startswith("category ")),
-                             grouped.GRANT_CATEGORIES)
-            answers = ["96494500", "477695.54", "13000", "991500", "45 54 45 58"]
+                             ("Midwest", "Mountain", "Northeast", "Pacific", "Plains", "Southeast"))
+            answers = ["96494500", "477695.54", "13000", "991500", "43 37 23 27 36 36"]
             fake = a.provider()
             fake.script[:] = [openai_reply("ANSWER: " + value) for value in answers]
-            run = a.trial(selected=self.ids, trace=True, aggregates=True)
+            run = a.trial(selected=self.ids, trace=True)
             self.assertEqual(run["view"]["tasks"]["counts"]["fetch"]["correct"], 5)
             self.assertEqual(len(fake.requests), 5)
             for _, _, raw in fake.requests:
-                self.assertEqual(len(json.loads(raw)["tools"]), 8)
+                self.assertEqual(len(json.loads(raw)["tools"]), 1)
                 self.assertNotIn(b"fingerprint", raw)
                 for answer in answers:
                     self.assertNotIn(answer.encode(), raw)
@@ -87,7 +146,7 @@ class Calculations(unittest.TestCase):
         a = self.workspace("ckan", [dict(id=n, price=cost, status=s)
                                     for n, (cost,s) in enumerate([("10.01","B"),("3.42","A"),("2.00","A")])])
         self.assertEqual([x["fields"]["column"] for x in self.chosen], ["price"]*4+["status"])
-        self.assertEqual(self.src["aggregateIds"], [])
+        self.assertNotIn("aggregateIds", self.src)
         run = a.trial(selected=self.ids)
         self.assertEqual(run["view"]["tasks"]["counts"]["fetch"]["correct"], 5)
         self.assertEqual(run["view"]["tasks"]["counts"]["fetch-guided"]["correct"], 5)
@@ -113,7 +172,7 @@ class Calculations(unittest.TestCase):
         a = self.workspace("ckan", sample()[0], grant=True)
         fake = a.provider()
         fake.script[:] = [openai_reply("ANSWER: 96494501"), openai_reply("ANSWER: 477695.55"),
-                          openai_reply('{"Competitive":45,"Continuation":54,"Cooperative agreement":45,"Formula":58}')]
+                          openai_reply('{"Midwest":43,"Mountain":37,"Northeast":23,"Pacific":27,"Plains":36,"Southeast":36}')]
         run = a.trial(selected=[self.ids[0], self.ids[1], self.ids[-1]])
         trials = run["view"]["tasks"]["trials"]
         self.assertEqual([t["outcome"] for t in trials], ["wrong", "wrong", "no-answer"])

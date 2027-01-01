@@ -135,7 +135,7 @@ They cannot rank the two platforms or establish a general advantage.
 ## Reproduction and next steps
 
 Use the [workspace guide](../src/opendata_agent_check/workspace/guide.md)
-with the local grant fixtures, the [count schedule](../tools/grant_retention.py)
+with the local grant fixtures, the [historical count schedule](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tools/grant_retention.py)
 and the [two-arm page schedule](../tools/grant_pagination.py).
 For counts, C/D select count guidance and X/Y select minimal count.
 For BA/BZ, off selects fixed pages and on adds the reminder. Three

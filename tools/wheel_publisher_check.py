@@ -86,13 +86,12 @@ def exercise(current, previous, folder, portal, platform):
     call = client(current, folder, store, portal)
     assert "workspace decision" in call("guide")["content"]
     assert "workspace decision" in call("skill")["content"]
-    starter = call("starter")
-    assert starter["before"]["status"] == "fail" and starter["after"]["status"] == "pass"
-    assert starter["before"]["count"] == starter["after"]["count"] == 3
-    output = ("--format", "html", "--out", "starter.html")
-    call("starter", *output)
-    call("starter", *output, code=2)
-    assert (folder/"starter.html").read_bytes() == call("starter", "--format", "html")["content"].encode()
+    example = call("example")
+    assert example["plan"]["format"] == "portalscope/study/1"
+    output = ("--out", "example.json")
+    call("example", *output)
+    call("example", *output, code=2)
+    assert json.loads((folder/"example.json").read_text()) == example["plan"]
     assert not store.exists() and not portal.hits
 
     seed = folder/"prior" if previous else store
@@ -121,7 +120,7 @@ def exercise(current, previous, folder, portal, platform):
         untouched = files(seed)
         shutil.copytree(seed, store)
     before = files(store)
-    assert call("starter") == starter and files(store) == before
+    assert call("example") == example and files(store) == before
     assert call("saved-report", saved, "--format", "html")["content"] == old_html
     assert call("evaluations")["evaluations"][0]["runs"] == [control]
     assert call("variation", control)["title"] == "Repeat difference"
@@ -212,6 +211,10 @@ def exercise(current, previous, folder, portal, platform):
     entries = {r["id"]: r for r in call("list", "--kind", "report", "--compact")["reports"]}
     assert len(entries) == 4 and entries[report]["title"] == "Decision report"
     assert entries[report]["sources"] == [baseline, control, edited, restored]
+    output = (report, "--format", "html", "--out", "decision.html")
+    call("saved-report", *output)
+    call("saved-report", *output, code=2)
+    assert (folder/"decision.html").read_text() == call("saved-report", report, "--format", "html")["content"]
     exports = {}
     for record in (variation, comparison, result):
         for fmt in ("html", "markdown"):

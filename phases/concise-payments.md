@@ -211,7 +211,7 @@ PYTHONPATH=src .venv/bin/python -m opendata_agent_check workspace \
   payments --id f6a135d13969f8ca --model gemma --site dkan --matched
 ```
 
-For a fresh comparison, follow the [command reference](../docs/reference.md#live-payment-discovery).
+For a fresh comparison, follow the [command reference](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#live-payment-discovery).
 Select four rounds, four workers, both portals and both models. All
 ledgers, timing options and catalogue formats are included by default.
 The recipe has no grants or consent.

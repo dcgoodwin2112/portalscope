@@ -226,7 +226,7 @@ if __name__ == "__main__":
         from tools.run_native_procurement import preview
         preview()
     elif views:
-        from tools.run_procurement import inspect
+        from tools.procurement_study import inspect
         inspect(site, paired=options.annual, annual=options.transfer)  # reject source drift before administration
     found = connect(site).enumerate()
     targets = {("dataset-" if site == "dkan" else "") + table.slug for table in fixtures.values()}

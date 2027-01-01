@@ -10,7 +10,8 @@ from unittest.mock import patch
 from opendata_agent_check import compare, tracepage
 from opendata_agent_check.observatory import comparison
 from opendata_agent_check.redact import Redactor
-from opendata_agent_check.tasks import grouped, paths, quality, questions, shown
+from opendata_agent_check.tasks import grouped, quality, questions, shown
+from tools import grant_paths as paths
 from opendata_agent_check.tasks.model import Reply
 from opendata_agent_check.tasks.solver import Limits
 

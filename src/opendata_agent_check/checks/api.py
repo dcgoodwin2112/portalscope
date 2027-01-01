@@ -20,6 +20,8 @@ def description(run) -> None:
     else:
         item = from_got("api", got)
         summary = "The portal publishes no machine-readable description of its API."
+        if got.outcome == "unsupported" and run.adapter.platform == "ckan":
+            summary = "The CKAN adapter did not verify an API description. Check any homepage link separately."
         add(run, "api.description", 4, [item], summary if got.outcome == "unsupported" else f"{summary[:-1]}: {item.detail}",
             evidence={"description": "none"})
 

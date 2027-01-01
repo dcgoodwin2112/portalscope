@@ -1,14 +1,11 @@
 """Independent offline checks of the annual-amendment experiment."""
 from itertools import product
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from opendata_agent_check.aggregates import EvidenceError, ORIGINS
 from tools import procurement as raw, procurement_views as views, procurement_rounds as design
-from tools import procurement_annual_results as report, seed_procurement as seed, run_procurement as study
+from tools import procurement_annual_results as report, seed_procurement as seed, procurement_study as study
 
 
 def matrix():
@@ -83,34 +80,6 @@ class Annual(unittest.TestCase):
                         "-payments" if q in ("payments","paid") else "-contracts")
                     self.assertEqual(item["table"],inventory[ledger+suffix])
             self.assertTrue(all(v == {0,1,2} for v in position.values()))
-
-    def test_resume(self):
-        records = raw.CASES | views.SLUGS | views.ANNUAL_SLUGS
-        with TemporaryDirectory() as tmp, patch.object(study, "ANNUAL_ROOT", Path(tmp)), \
-                patch.object(study, "plan", return_value=([], "a"*64)), patch.object(study, "call") as launch, \
-                patch.object(study, "inspect", side_effect=[records, EvidenceError(), records, records]):
-            with self.assertRaises(EvidenceError):
-                study.run("dkan","cedar-round-1","gemma",records)
-            with self.assertRaises(RuntimeError):
-                study.run("dkan","cedar-round-1","gemma",records)
-            self.assertEqual(launch.call_count,1)
-        with TemporaryDirectory() as tmp, patch.object(study,"plan",return_value=([], "b"*64)), \
-                patch.object(study,"verify_run",side_effect=EvidenceError()) as verify:
-            root = Path(tmp)
-            (root/"dkan-maple-round-3-oss.json").write_text("{}")
-            with self.assertRaises(EvidenceError):
-                study.preflight("dkan",records,root)
-            verify.assert_called_once()
-            (root/"dkan").mkdir()
-            (root/"dkan"/("a"*16+".json")).write_text(json.dumps(dict(nonce="b"*32)))
-            with self.assertRaises(RuntimeError):
-                study.check_batch("dkan","cedar-round-1","gemma","b"*64,root)
-
-            (root/"dkan-cedar-round-1.json").write_text(json.dumps(dict(source="s")))
-            (root/"dkan"/("a"*16+".json")).write_text(json.dumps(dict(
-                kind="agent", nonce="c"*32, settings=dict(source="s", model=study.MODELS["gemma"]))))
-            with self.assertRaises(RuntimeError):
-                study.check_batch("dkan","cedar-round-1","gemma","b"*64,root)
 
     def test_journeys(self):
         key = "q1"

@@ -65,7 +65,7 @@ Use a fresh copy of the observation sheet outside the checkout.
 
 ## Operator cross-check
 
-Run `portalscope workspace guide` or read the [same instructions in the checkout](../src/opendata_agent_check/workspace/guide.md#try-a-publisher-change-offline)
+Run `portalscope workspace guide` or read the [same instructions in the checkout](https://github.com/dcgoodwin2112/portalscope/blob/aa0da11a60f5dba8ae223f03d2a2c2936f1223f3/src/opendata_agent_check/workspace/guide.md#try-a-publisher-change-offline)
 and export the CLI report to a different filename. Compare the files
 byte for byte. If the workspace already contains runs, the example is
 available under **Runs → Getting started**. No model approval, portal

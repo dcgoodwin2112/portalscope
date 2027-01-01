@@ -1,7 +1,7 @@
 """Optional next-page instructions derived from the current returned page only."""
 from dataclasses import replace
 
-from ..tasks import mcp_visibility, mcptool, runner, solver
+from ..tasks import mcp_visibility, runner, solver
 from ..tasks.model import Call
 
 FIXED = ("fixed", "fixed-retain")
@@ -58,33 +58,10 @@ class CountTools(solver.Tools):
         return self.tools.run(name, arguments, until)
 
 
-class MinimalCountTools(CountTools):
-    """Narrow the schema after writing the original descriptions, and enforce it locally."""
-    def definitions(self):
-        menu = super().definitions()
-        for tool in menu:
-            if tool["name"] == "query_rows":
-                shape = tool["schema"]
-                fields = {k: v for k, v in shape["properties"].items() if k != "columns"}
-                tool["schema"] = dict(shape, properties=fields)
-        return menu
-
-    def run(self, name, arguments, until):
-        if name == "query_rows" and "columns" in arguments:
-            return solver.Result(refusal=mcptool.BAD)
-        return super().run(name, arguments, until)
-
-
 class CountRun(runner.TaskRun):
-    wrapper = CountTools
-
     def _trial_tools(self, question, condition):
         base = super()._trial_tools(question, condition)
-        return self.wrapper(base) if condition == "mcp" and question.template == "row-count" else base
-
-
-class MinimalCountRun(CountRun):
-    wrapper = MinimalCountTools
+        return CountTools(base) if condition == "mcp" and question.template == "row-count" else base
 
 
 def next_page(name, facts):
@@ -111,11 +88,7 @@ def next_page(name, facts):
     return "next", start + rows
 
 
-def instruction(name, offset, retain=False):
-    if retain:
-        action = "query_rows" if name == "query_rows" else "fetch"
-        return (f" PortalScope pagination: Keep the running minimum or maximum across all pages."
-                f" Next: {action} the same table with offset={offset}.")
+def instruction(name, offset):
     action = (f"Call query_rows again with the same resource and columns and offset={offset}."
               if name == "query_rows" else
               f"Fetch the same table again with offset={offset} in the URL. Replace any previous offset.")
@@ -123,8 +96,8 @@ def instruction(name, offset, retain=False):
 
 
 class PageTools(solver.Tools):
-    def __init__(self, tools, journey, retain=False):
-        self.tools, self.journey, self.retain = tools, journey, retain
+    def __init__(self, tools, journey):
+        self.tools, self.journey = tools, journey
 
     def definitions(self):
         return self.tools.definitions()
@@ -151,7 +124,7 @@ class PageTools(solver.Tools):
                 facts = mcp_visibility.observe(j.tracker, entry, call, result, requests, redactor, j.clean_session)
             reason, offset = next_page(name, facts)
             if offset is not None:
-                note = result.note + instruction(name, offset, self.retain)
+                note = result.note + instruction(name, offset)
                 if (redactor.secrets(str(offset)) != str(offset) or redactor.secrets(note) != note
                         or j.clean_session(note) != note or j.clean_session(str(offset)) != str(offset)):
                     reason, offset = "masked", None
@@ -165,14 +138,8 @@ class PageTools(solver.Tools):
 
 
 class PageRun(runner.TaskRun):
-    retain = False
-
     def _trial_tools(self, question, condition):
-        return PageTools(super()._trial_tools(question, condition), self.trace, self.retain)
-
-
-class RetainRun(PageRun):
-    retain = True
+        return PageTools(super()._trial_tools(question, condition), self.trace)
 
 
 def summary(record):

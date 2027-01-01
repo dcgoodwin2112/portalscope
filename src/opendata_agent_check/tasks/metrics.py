@@ -71,14 +71,14 @@ def valid_categories(names, column, redactor):
 
 def candidates(base, whole, columns, redactor):
     # Keep the same measure for all four operations and sample at most
-    # one grouping per table. Prefer the grant fields when present.
+    # one grouping per table. Preserve field order.
     eligible = [c for c in columns if not IDENTIFIER.search(c)]
-    for column in sorted(eligible, key=lambda c: c != "amount_usd"):
+    for column in eligible:
         if all(number(row.get(column)) is not None for row in whole.rows):
             for template in NUMERIC:
                 yield template, dict(base, column=column)
             break
-    for column in sorted(eligible, key=lambda c: c != "award_type"):
+    for column in eligible:
         if not CATEGORY.search(column):
             continue
         values = [row.get(column) for row in whole.rows]

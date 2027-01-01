@@ -131,7 +131,7 @@ CA could not be resolved relative to the archive. Running with the
 archived module path from the checkout root reproduced the digest
 exactly. No new inference was needed to test publisher diagnostics.
 
-The [operator guide](../src/opendata_agent_check/workspace/guide.md#diagnose-discovery-before-changing-a-title)
+The [operator guide](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/src/opendata_agent_check/workspace/guide.md#diagnose-discovery-before-changing-a-title)
 covers dashboard, CLI and report use. The implementation attributes
 each finished observation to one stage. The title effect on a single
 trial remains untested. Existing decisions and saved report snapshots

@@ -1,8 +1,10 @@
 """Exercise an installed PortalScope from an empty directory with no model or browser."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import signal
 import subprocess
 import sys
@@ -10,14 +12,14 @@ import tempfile
 import time
 
 
-def exercise(binary, platform):
+def exercise(binary, platform, *, upgrade=None):
     fixture = Path(__file__).with_name("fixture_portal.py").resolve()
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory)
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
         command = [binary, "workspace", "--workspace", str(folder/"store")]
 
-        def call(*args):
+        def call(*args, command=command):
             result = subprocess.run([*command, *args], cwd=folder, env=env, capture_output=True,
                                     text=True, check=True, timeout=90)
             *progress, data = map(json.loads, result.stdout.splitlines())
@@ -26,48 +28,22 @@ def exercise(binary, platform):
             return data["data"]
 
         assert "workspace capabilities" in call("guide")["content"]
-        before = call("starter", "--stage", "before")
-        starter = call("starter")
-        assert starter["synthetic"] and starter["before"] == before["before"]
-        assert starter["before"]["status"] == "fail" and starter["after"]["status"] == "pass"
-        assert starter["before"]["count"] == starter["after"]["count"] == 3
-        example = folder / "synthetic.html"
-        assert call("starter", "--format", "html", "--out", str(example))["written"]
-        assert "No AI model ran" in example.read_text(encoding="utf-8")
-        assert not (folder / "store").exists()
-        payments = call("payments", "--site", platform, "--ledger", "alder", "--model", "oss")
-        assert payments["planned"] == 4 and len(payments["trials"]) == 16
-        origin = {"dkan":"https://oac-dkan.ddev.site", "ckan":"https://localhost:8443"}[platform]
-        pay = call("procurement", "--dry-run", "--site", platform, "--model", "gemma",
-                   "--agent-model", "google/gemma-4-e2b", "--local", origin+"=127.0.0.1")
-        assert pay["bounds"][0]["trials"] == 32
-        fresh = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","late",
-                     "--timing","continue","--agent-model","google/gemma-4-e2b","--local",origin+"=127.0.0.1","--dry-run")
-        assert fresh["bounds"][0]["trials"] == 8
-        assert fresh["bounds"][0]["protocol"] == "payment-discovery/9"
-        for mode,ledger in (("descriptive","2024"),("beside","ash"),("optimized","elm"),("named","ash")):
-            arm = call("procurement","--site",platform,"--model","gemma","--ledger",ledger,"--timing","combined",
-                       "--catalogue",mode,"--agent-model","google/gemma-4-e2b",
-                       "--local",origin+"=127.0.0.1","--dry-run")
-            assert arm["bounds"][0]["trials"] == 1
-        profile = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","combined",
-                       "--catalogue","coverage","--agent-model","google/gemma-4-e2b",
-                       "--local",origin+"=127.0.0.1","--dry-run")
-        assert profile["bounds"][0]["trials"] == 1 and profile["approval"] != fresh["approval"]
-        recovery = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","late",
-                        "--timing","recover","--agent-model","google/gemma-4-e2b","--local",origin+"=127.0.0.1","--dry-run")
-        assert recovery["bounds"] == fresh["bounds"] and recovery["approval"] != fresh["approval"]
-        combined = call("procurement","--site",platform,"--model","gemma","--ledger","elm","--timing","continue",
-                        "--timing","combined","--agent-model","google/gemma-4-e2b","--local",origin+"=127.0.0.1","--dry-run")
-        assert combined["bounds"] == fresh["bounds"] and combined["approval"] not in (fresh["approval"],recovery["approval"])
-        subprocess.run([str(Path(binary).with_name("python")), "-c",
-                        "from opendata_agent_check.workspace.payment_reader import tables; assert len(tables()) == len(tables(True)) == 20 and 'elm' in tables(True)"],
+        example = call("example")["plan"]
+        assert example["format"] == "portalscope/study/1"
+        assert [s["op"] for s in example["steps"]] == ["scan", "questions", "trials"]
+        assert call("example", "--kind", "import")["format"] == "portalscope/questions/1"
+        assert call("example", "--kind", "grade")["format"] == "portalscope/grading/1"
+        # Existing workspace recordings still depend on the packaged fixture tables.
+        subprocess.run([str(Path(binary).with_name("python")), "-I", "-c",
+                        "from opendata_agent_check.workspace.payment_reader import tables; "
+                        "assert len(tables()) == len(tables(True)) == 20 and 'elm' in tables(True)"],
                        cwd=folder, env=env, check=True)
         call("skill", "--out", "SKILL.md")
         assert "workspace guide" in (folder/"SKILL.md").read_text()
         call("example", "--out", "study.json")
         path = folder/"study.json"
         plan = json.loads(path.read_text())
+        assert plan == example and not (folder/"store").exists()
         for step in plan["steps"]:
             step["interval"] = 0  # Only on these disposable loopback fixtures.
         path.write_text(json.dumps(plan))
@@ -128,7 +104,9 @@ def exercise(binary, platform):
             fit = call("suitability", first, "--format", "csv", "--access", "api", "--save")
             assert fit["checked"] and fit["report_id"] and sum(fit["counts"].values()) == fit["checked"]
             assert "Dataset suitability" in call("saved-report", fit["report_id"])["content"]
-            assert "claims" in call("capabilities")["specialists"]["evidence"]
+            capabilities = call("capabilities")
+            assert "scripted" in capabilities["models"]
+            assert "review" in capabilities["specialists"]["evidence"]
             call("retire-evaluation", named, "--confirm", named)
             assert "Maximum losses 0" in call("saved-report", decision["report_id"])["content"]
             assert not call("evaluations")["evaluations"]
@@ -139,7 +117,7 @@ def exercise(binary, platform):
             assert "0 gained · 0 lost" in snapshot["content"]
             assert any(r["id"] == snapshot["report_id"] and r["title"] == "Agent test comparison"
                        for r in call("list", "--compact")["reports"])
-            assert "Publisher optimization" in call("report",first)["content"]
+            assert "access.api-link" in call("report", first)["content"]
             assert compact["platform"] == platform and compact["requests"] and url not in str(compact)
             worker = subprocess.Popen([*command, "worker", "--local", url], cwd=directory, env=env,
                                       text=True, stdout=subprocess.PIPE)
@@ -169,16 +147,9 @@ def exercise(binary, platform):
                 assert again["run"]["method"] == "structured" and again["run"]["score"]["supported"]
                 assert not call("compare",trial["id"],sid,"--attach","--compact")["delta"]["comparable"]
                 assert "Structured catalogue" in call("report",sid,"--attach","--format","html")["content"]
-                assert call("optimize",sid,"--attach")["publisher"]["stage"] == "control"
-                group = {arm: [[""]*4 for _ in range(2)] for arm in ("edit", "control")}
-                (folder/"impact.json").write_text(json.dumps(dict(
-                    format="portalscope/impact/1", titles=[["Original", "Edited"]], groups=[group])))
-                assert call("impact", "impact.json", "--attach")["assessment"]["decision"] == "incomparable"
-                assert call("optimize",first,"--attach")["publisher"]["kind"] == "scan"
+                assert call("show", first, "--compact", "--attach")["run"]["publisher"] == compact["publisher"]
                 attached = call("suitability", first, "--format", "csv", "--access", "api", "--attach")
                 assert attached["resources"] == fit["resources"]
-                assert call("payments", "--site", platform, "--ledger", "alder", "--model", "oss",
-                            "--attach") == payments
                 other = call("scan", url, "--baseline", first, "--reuse", "--interval", "0", "--attach", "--detach")
                 assert call("watch", other["id"], "--attach", "--jsonl")["state"] == "finished"
                 assert call("compare", first, other["id"], "--attach")["delta"]["paired"]
@@ -188,7 +159,7 @@ def exercise(binary, platform):
                 time.sleep(1.05)
                 base = call("trials", questions["id"], "--first", "1", "--condition", "fetch-guided",
                             "--interval", "0", "--attach")
-                named = call("save-evaluation", base["id"], "Sample performance", "--attach")
+                named = call("save-evaluation", base["id"], "Targeted sample", "--attach")
                 time.sleep(1.05)
                 repeat_pool = call("scan", url, "--baseline", pool["id"], "--reuse", "--interval", "0", "--attach")
                 retest = call("suitability", repeat_pool["id"], "--baseline", pool["id"], "--format", "csv",
@@ -202,11 +173,12 @@ def exercise(binary, platform):
                 preview = call("evaluate", named["id"], "--dry-run", "--attach")
                 measured = call("evaluate", named["id"], "--request-id", preview["request_id"],
                                 "--approve", preview["approval"], "--attach")
-                performance = call("performance", measured["id"], "--scan", repeat_pool["id"],
-                              "--profile", preset["id"], "--save", "--attach")
-                assert performance["complete"] and performance["tested"] == 1 and performance["fit"]["checked"] == 2
-                assert performance["methods"][0]["matched"] == 1
-                assert "Guided" in call("saved-report",performance["report_id"],"--attach")["content"]
+                paired = call("compare", base["id"], measured["id"], "--compact", "--attach")["delta"]
+                assert paired["comparable"] and paired["outside"] == [0, 0]
+                condition, = paired["conditions"]
+                assert condition["condition"] == "fetch-guided" and condition["pairs"] == 1
+                report = call("report", measured["id"], "--baseline", base["id"], "--save", "--attach")
+                assert "Guided" in call("saved-report", report["report_id"], "--attach")["content"]
                 call("delete-profile", preset["id"], "--confirm", preset["id"], "--attach")
                 assert not call("profiles","--attach")["profiles"]
                 assert "Suitability comparison" in call("saved-report", retest["report_id"], "--attach")["content"]
@@ -223,9 +195,59 @@ def exercise(binary, platform):
             reopened = call("saved-report", saved["report_id"], "--format", fmt)
             assert reopened["content"] == (folder/fmt).read_text()
             assert url not in reopened["content"]
+        if upgrade:
+            # First exercise the old installed writer. Reopen only a disposable
+            # copy with the candidate, after the fixture and worker have stopped.
+            old = folder / "store"
+            copy = folder / "upgrade"
+
+            def inventory(root):
+                return {f.relative_to(root): hashlib.sha256(f.read_bytes()).digest()
+                        for f in root.rglob("*") if f.is_file()}
+
+            queries = [("show", first), ("show", result["steps"][1]["id"]), ("show", baseline),
+                       ("compare", baseline, repeated), ("evaluations",),
+                       ("saved-report", difference["report_id"], "--format", "html"),
+                       ("saved-report", saved["report_id"], "--format", "markdown")]
+            expected = [call(*query) for query in queries]
+            frozen = inventory(old)
+            shutil.copytree(old, copy)
+            assert frozen and portal.poll() is not None and worker.poll() is not None
+            upgraded = [upgrade, "workspace", "--workspace", str(copy)]
+            for query, prior in zip(queries, expected):
+                current = call(*query, command=upgraded)
+                if query == ("show", result["steps"][1]["id"]):
+                    # Only the question set offered these launch controls. The
+                    # ordinary fixture never qualified for either experiment.
+                    assert prior["run"]["kind"] == current["run"]["kind"] == "questions"
+                    for field in ("aggregateIds", "evidenceIds"):
+                        assert prior["run"].pop(field) == [] and field not in current["run"]
+                assert current == prior, (platform, query[0], "0.13.0 evidence changed")
+            assert inventory(copy) == frozen == inventory(old), "offline read changed saved file contents"
+            print(platform, "offline upgrade preserved evidence and files", flush=True)
         print(platform, "study, retry, detached repeat and both report formats passed", flush=True)
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        sys.exit("Run without optimization so verification assertions are active.")
+    if len(sys.argv) not in (2, 3):
+        sys.exit("usage: wheel_workspace_check.py CANDIDATE_BIN [BASELINE_013_BIN]")
+    candidate = Path(sys.argv[1]).resolve() / "portalscope"
+    previous = Path(sys.argv[2]).resolve() / "portalscope" if len(sys.argv) == 3 else None
+    if previous:
+        assert subprocess.check_output([previous, "--version"], text=True).strip() == "PortalScope 0.13.0"
+        assert previous != candidate
+        # A development wheel may have the same version as the released build.
+        # Check the installed Python sources against the candidate checkout.
+        locate = "import opendata_agent_check as p; print(p.__file__)"
+        package = Path(subprocess.check_output(
+            [candidate.with_name("python"), "-I", "-c", locate], text=True).strip()).parent
+        assert "site-packages" in package.parts
+        source = Path(__file__).resolve().parents[1] / "src" / package.name
+        def sources(root):
+            return {p.relative_to(root): hashlib.sha256(p.read_bytes()).digest() for p in root.rglob("*.py")}
+        expected = sources(source)
+        assert expected and sources(package) == expected, "candidate wheel differs from checkout"
     for name in ("dkan", "ckan"):
-        exercise(Path(sys.argv[1]).resolve()/"portalscope", name)
+        exercise(previous or candidate, name, upgrade=candidate if previous else None)

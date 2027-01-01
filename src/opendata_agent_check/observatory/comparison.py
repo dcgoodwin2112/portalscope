@@ -41,8 +41,8 @@ def load_run(directory, portal, trace, path):
 
 def build(args):
     error = tracepage.TraceError
-    if not args.change or args.grant_source is not None:
-        raise error("a comparison needs one --change and cannot include --grant-source")
+    if not args.change:
+        raise error("a comparison needs one --change")
     before, after, repeat = args.tasks or [], args.after_tasks or [], args.repeat_tasks or []
     if (any(not d for d in (args.checks, args.after_checks, args.repeat_checks) if d is not None)
             or len(before) != len(after) or len(before) > 4 or (repeat and len(repeat) != len(before))

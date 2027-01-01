@@ -1,5 +1,7 @@
 # Verified procurement operations · paired guided trials
 
+> Historical procedure. The launch commands below require the [0.13.0 checkout](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/verified-procurement.md). See the [retained readers](../docs/cleanup-dependencies.md#retained-boundaries).
+
 18 December 2026 · Driver: Codex · Local fixtures
 
 ## Question

@@ -18,14 +18,12 @@ downloads a model. Keep local paths and CLI errors private.
 export PYTHONPATH=src:.
 .venv/bin/python -m tools.catalogue_qualification
 .venv/bin/python -m tools.catalogue_functions
-.venv/bin/python -m tools.catalogue_calibration
 ```
 
 | Module | Inputs | Maximum trials / model requests |
 |---|---|---|
 | `catalogue_qualification` | Text, one catalogue function, assisted upfront delivery | 96 / 256 |
 | `catalogue_functions` | One catalogue function, then one numbered read function | 32 / 96 |
-| `catalogue_calibration` | The two-function method on invented contracts and requests | 32 / 96 |
 
 The frozen Mac lab uses LM Studio 0.4.26+4, the selected MLX 1.16.0
 NAX runtime and the original local MLX file sets for Gemma 4 E2B
@@ -59,7 +57,24 @@ Read `entry` to separate independent catalogue requests from assisted
 delivery, `exposed` for a response after supplying cards, `read` for
 a valid table action, `source` for a correct selection and `supported`
 for a correct, evidenced, formatted answer. Use the final `qualified`
-list for either access study. In calibration, inspect `byCase` and
-`advance`. A ceiling result means there is little room for title
-improvements. Never treat support on these fixtures as unrestricted
-API discovery or a production performance estimate.
+list for either access study. These fixtures cannot establish unrestricted
+API discovery or production performance.
+
+## Archived calibration
+
+The separate [calibration](../phases/catalogue-qualification.md)
+reached 32/32 supported answers on invented contracts and service requests.
+Every group exceeded the intended 3–6 selections out of eight, leaving too
+little room to test title improvements. The study stopped before sending
+the withheld cases. It used 96 requests and 36,950 reported tokens.
+
+The checkout-only launcher is retired. The public 0.13.0 tree preserves
+the [source](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tools/catalogue_calibration.py)
+and [offline tests](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tests/test_catalogue_calibration.py).
+Its source matches the original `8e39211` study. The private JSONL output
+used `catalogue-calibration/1`. The launcher had no saved-log reader.
+The original `catalogue_cases.freeze()` digest is
+`fe851f65cbbf1d0aa016fe2081f81ba73d41d87539da1a9d34a73b5eba16553d`.
+For offline reproduction, use an isolated copy of that Git tree and run
+`PYTHONPATH=src:. python -m unittest tests.test_catalogue_calibration`.
+These rehearsals use a scripted model and grant no permission for a new run.

@@ -47,6 +47,22 @@ jobs:
           cd /tmp && /tmp/bare/bin/portalscope --version
           test "$(/tmp/bare/bin/portalscope --version)" = "$(/tmp/bare/bin/opendata-agent-check --version)"
           /tmp/bare/bin/python -c "from opendata_agent_check import dcatus; assert len(dcatus._files('1.1')) == 5 and len(dcatus._files('3.0')) == 26"
+      - name: Check installed operator resources offline
+        run: |
+          cd "$(mktemp -d)"
+          /tmp/bare/bin/portalscope workspace --workspace store guide --out guide.md
+          /tmp/bare/bin/portalscope workspace --workspace store skill --out SKILL.md
+          /tmp/bare/bin/portalscope workspace --workspace store example --out study.json
+          grep -q 'workspace capabilities' guide.md
+          grep -q 'workspace guide' SKILL.md
+          /tmp/bare/bin/python - <<'PY'
+          import json
+          with open("study.json") as f:
+              plan = json.load(f)
+          assert plan["format"] == "portalscope/study/1"
+          assert [s["op"] for s in plan["steps"]] == ["scan", "questions", "trials"]
+          PY
+          test ! -e store
       - name: Full check of each fixture portal with the installed wheel
         run: |
           for platform in dkan ckan; do

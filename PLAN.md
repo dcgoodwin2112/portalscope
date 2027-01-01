@@ -4,31 +4,28 @@
 
 ## Current checkpoint
 
-**Direction agreed. Execution remains paused.** Use the [roadmap](ROADMAP.md) and [cleanup inventory](docs/cleanup.md) for the next assignment. The previous 1A candidate is a reference. The earlier 1B benchmark brief and launcher are superseded. No automatic start, merge, release, site access, model trials or publisher sessions.
+**1F accepted. [2A verification and replay](phases/verify-replay.md) in progress.** Use the [verified core record](phases/verified-core.md#scope-review), [breaking changes](docs/reference.md#changes-to-supported-commands) and [experiment findings](docs/experiment-findings.md). Keep the draft and earlier 1A work separate. No publication, live studies or human sessions are scheduled.
 
 ## Active goal
 
 Verify a known-table task, understand an attempt and retest one controlled change. An operator must be able to work from the CLI alone. The optional Observatory provides interactive investigation. A short finding and structured output must agree on what the evidence supports.
 
-### First assignments when authorized
+### Cleanup status
 
-- **Astra** pins 1A and records the cleanup start and review date in the phase record. Bring proposed retained fixes and exclusions to the owner. Keep the draft on hold.
-- **Fable** leads a read-only 1B inventory against those revisions. Return the consumer and dependency map, findings to preserve, immediate cuts, published retirements and blockers. Astra verifies the map. Opus checks the safety and compatibility assumptions.
-- **Astra** may explore the [three interface concepts](ROADMAP.md#explore-the-experience-during-cleanup) from existing sanitized records alongside the inventory. Use sketches to guide cuts. No product changes or participant recruitment in this exercise.
+- **1A–1C** · The baseline, caller audit and safeguards for these cuts are in place. Recheck each affected reader, writer and authorization path before further removal.
+- **1D** · Trimmed the public base. Kept the CKAN wording fix and selected fields consistently across portals.
+- **1E** · Removed five root commands, eleven workspace operations and twenty options on retained commands. The CLI and Observatory use the same trial rules. Runs, Journey and Compare are the main destinations.
+- **1F** · Owner accepted the [remaining readers and controls](docs/cleanup-dependencies.md#retained-boundaries) at `c826ed4`. Proceed with [2A](ROADMAP.md#2a-acceptance-example).
 
-### Evaluation checks
+### Readiness checkpoint
 
-In 1C, Fable protects existing semantics before shared code or writers are removed. Use small synthetic controls, blind judgments and explicit unknowns. Opus reviews methods. Astra independently reproduces the checks. No new benchmark or instrumentation project. Preserve a safe export path throughout cleanup. The new one-page layout belongs to 2A.
-
-### Rotation checkpoint
-
-Review [1F readiness](docs/cleanup.md#exit-checks) after two weeks or sooner if ready. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. A notice-period command is still maintained work. Recheck the same protections at each removal. Production development waits for an accepted 1F checkpoint.
+Review [1F readiness](docs/cleanup.md#exit-checks) when the evidence is ready or a material blocker requires a decision. Record work actually removed, pending compatibility obligations, operational risks, handoff effort and the owner's decision. Proceed, narrow or stop. Recheck the same protections at each removal. The owner accepted 1F on 31 December 2026. Human usability remains unmeasured.
 
 ## Shipped in 0.13.0 · A trustworthy publisher workflow
 
 The [phase record](phases/comparison-planning.md) covers the development
-build and automated checks. The [published starter](docs/first-use.md)
-is ready for independent observations. The [0.13.0 exercise](docs/publisher-development.md)
+build and automated checks. The [original starter](docs/first-use.md)
+requires its historical build. The [0.13.0 exercise](docs/publisher-development.md)
 covers planning and upgrades separately.
 
 | Increment | Acceptance |
@@ -93,7 +90,7 @@ the [operator guide](src/opendata_agent_check/workspace/guide.md),
 
 ## Prior work
 
-- [0.11.0 checkpoint and earlier phase index](phases/release-011-history.md)
+- [0.11.0 checkpoint and earlier phase index](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/release-011-history.md)
 - [Publication review](phases/publication.md) and [checklist](docs/publication.md)
-- [Previous presenter handoff](phases/demo-handoff.md) and [presenter card](docs/demo-presenter.md) for the separate recorded demonstration
-- [Design decisions](DECISIONS.md) and [earlier revisions](phases/plan-history.md)
+- [Previous presenter handoff](phases/demo-handoff.md) and [presenter card](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/demo-presenter.md) for the separate recorded demonstration
+- [Design decisions](DECISIONS.md) and [earlier revisions](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/phases/plan-history.md)

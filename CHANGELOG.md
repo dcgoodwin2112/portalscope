@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+* **Breaking change.** Removed [five file commands and eleven workspace
+  operations](docs/reference.md#changes-to-supported-commands), including the
+  synthetic starter and specialized discovery studies. Both command names
+  use the smaller interface. Discovery-only repeat options are gone.
+* Check `workspace capabilities` before reusing automation. The workspace
+  and study envelopes remain at version 1. Their operation lists changed.
+  Plans with retired steps fail before launch. Saved discovery and procurement
+  results remain available for inspection, comparison and reporting.
+* Use `workspace example` for an offline installation check. It prints a
+  study template. It makes no requests and does not simulate an evaluation.
+
+* **Breaking change.** Retired [eight trial options and seven offline viewer
+  options](docs/reference.md#changes-to-supported-commands). Historical trials
+  remain available for inspection and comparison. Start new tests independently.
+* In the Observatory, open **Journey** for a recorded attempt. Open a run or
+  comparison to generate a report, or **Runs → Saved reports** to read one.
+* Generated calculations use the first eligible fields in table order on every
+  site. This can change the default grouping on former study tables. Saved
+  questions retain the fields they used.
+* CKAN checks now distinguish an unverified API description from a missing
+  document. Existing grades, recorded checks and requests are unchanged.
+
 ## 0.13.0 · Pre-release preview
 
 * Planned comparisons now lead with progress and explain missing steps.

@@ -3,7 +3,6 @@
 import unittest
 import unittest.mock
 
-from opendata_agent_check import suggest
 from opendata_agent_check.checks import access
 
 from .support import SECOND_IP, Portal, Wiring, page, redirect
@@ -145,6 +144,16 @@ class Grading(Case):
             self.assertEqual((status.split(" ")[0] in ("fail", "not-tested"), SHIPPED in summary), (True, False), why)
         self.assertEqual(self.judged("User-agent: *\nDisallow: /api/3/action/status_show\n", "access.robots-api")[0], "fail")
 
+    def test_named_client_denial_is_distinct_from_the_wildcard_group(self):
+        portal = self.portal("ckan")
+        rules = group("opendata-agent-check", rule="Disallow: /api/") + group("*", rule="Allow: /")
+        portal.routes["/robots.txt"] = page(rules.encode(), content_type="text/plain")
+        document, _ = self.run_on(portal, target="/", sample_size=2)
+        finding = self.by_id(document)["access.robots-api"]
+        self.assertEqual(document["origins"]["https://portal.test"]["robots_group"], "specific")
+        self.assertEqual(label(finding), "fail")
+        self.assertGreater(finding["evidence"]["disallowed_to_this_client_at_portal"], 0)
+
     def test_the_rule_is_not_named_for_a_denial_on_another_origin(self):
         # The portal is under /data, so the root's rule for /api/ stops none of its requests. One of them is sent on to
         # another origin, whose own file stops it there, at a path under /api/: not this portal's rule, and not said of it.
@@ -156,12 +165,9 @@ class Grading(Case):
         document, _ = self.run_on(portal, wiring=wiring, allow_origins=["https://files.test"], sample_size=2)
         finding = self.by_id(document)["access.robots-api"]
         self.assertEqual((label(finding), finding["evidence"]["disallowed_to_this_client"], SHIPPED in finding["summary"]), ("fail", 1, False))
-        # The count of those on the portal's own origin is kept apart: its file is not what stopped this one, and suggest drafts no line for it.
+        # The redirected request was denied by the other origin.
         self.assertEqual((finding["evidence"]["disallowed_to_this_client_at_portal"], document["origins"]["https://portal.test"]["robots_group"]),
                          (0, "star"))
-        files, notes = suggest.drafts(document)
-        self.assertEqual((suggest.ROBOTS_DRAFT in files, notes[0][:71]),
-                         (False, "No robots-draft.txt: the portal's robots.txt did not stop this tool at "))
         # Nor for a portal under a path that another rule of the same file closes: /api/ is not where its API is.
         portal = self.portal("ckan", "/data")
         portal.routes["/robots.txt"] = page(b"User-agent: *\nDisallow: /api/\nDisallow: /data/api/\n", content_type="text/plain")

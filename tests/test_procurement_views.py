@@ -1,8 +1,6 @@
 """Offline acceptance for the local procurement view comparison."""
 import csv
 import io
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -12,7 +10,7 @@ from tools import procurement as raw
 from tools import procurement_views as views
 from tools import procurement_results as reports
 from tools import procurement_view_results as results
-from tools import run_procurement as study
+from tools import procurement_study as study
 from tools import seed_procurement as seed
 
 
@@ -90,14 +88,6 @@ class Views(unittest.TestCase):
             for slug in views.SLUGS.values():
                 self.assertIn(slug, payload)
             self.assertNotIn("package_update", payload)
-        with TemporaryDirectory() as tmp, patch.object(study, "VIEW_ROOT", Path(tmp)), \
-                patch.object(study, "inspect", return_value=raw.CASES | views.SLUGS):
-            incomplete = dict(state="finished", platform="dkan", settings=dict(url=study.ORIGINS["dkan"]+"/"),
-                              view=dict(questions=[]))
-            with patch.object(study, "call", side_effect=[dict(id="sample"), dict(run=incomplete)]):
-                with self.assertRaisesRegex(RuntimeError, "Missing benchmark tables"):
-                    study.prepare("dkan", paired=True)
-            self.assertFalse((Path(tmp)/"q-dkan.json").exists())
 
     def test_design(self):
         ids = raw.CASES | views.SLUGS
@@ -119,12 +109,6 @@ class Views(unittest.TestCase):
                 self.assertEqual(q["question"], raw.QUESTIONS[key])
                 kind = "payments" if key in ("payments", "paid") else "contracts"
                 self.assertEqual(q["table"], ids[ledger+"-"+kind])
-        with patch.object(study, "prepare", return_value=ids), patch.object(study, "run") as run, \
-                patch.object(study, "plan") as plan, patch.object(study, "VIEW_ROOT"), patch("os.umask"), \
-                patch("sys.stdout", io.StringIO()), patch("sys.argv", ["study", "--compare-views"]):
-            study.main()
-            self.assertEqual(plan.call_count, 16)
-            run.assert_not_called()
 
     def test_pairs(self):
         rows = [dict(site=s, ledger=l, method=m, model=name, question=k, outcome="correct",

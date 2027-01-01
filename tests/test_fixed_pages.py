@@ -1,73 +1,72 @@
-"""Reduced count signatures and fixed delivery for local agent tests."""
+"""Saved paging studies remain inspectable without granting permission to rerun them."""
 from copy import deepcopy
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
 
-from opendata_agent_check.tasks import mcptool
-from opendata_agent_check.workspace import pagination as p
+from opendata_agent_check import compare
+from opendata_agent_check.workspace import experiments, pagination, reports, studies
 
 
 class Fixed(unittest.TestCase):
-    def test_minimal(self):
-        base = Mock()
-        fields = {"resource": {}, "columns": {}, "limit": {}, "offset": {}}
-        menu = [dict(name="query_rows", description="rows", schema=dict(properties=fields, required=["resource"])),
-                dict(name="sample_rows", description="sample", schema={})]
-        before = deepcopy(menu)
-        base.definitions.return_value = menu
-        reference = p.CountTools(base).definitions()
-        minimal = p.MinimalCountTools(base)
-        reduced = minimal.definitions()
-        self.assertEqual(menu, before)
-        self.assertEqual(reduced[1], reference[1])
-        self.assertEqual(reduced[0]["description"], reference[0]["description"])
-        self.assertEqual(set(reduced[0]["schema"]["properties"]), {"resource", "limit", "offset"})
-        self.assertEqual(reduced[0]["schema"]["required"], ["resource"])
-        for value in ([], None, ["anything"], "*"):
-            self.assertEqual(minimal.run("query_rows", dict(resource="table", columns=value), 5).refusal, mcptool.BAD)
-        base.run.assert_not_called()
-        args = dict(resource="table", limit=1)
-        self.assertIs(minimal.run("query_rows", args, 5), base.run.return_value)
-        base.run.assert_called_once_with("query_rows", args, 5)
-        self.assertIsNone(p.count_version(False))
-        self.assertEqual(p.count_version("minimal"), "mcp-count-minimal-v1")
-        with self.assertRaises(ValueError):
-            p.count_version("bad")
-
     def test_scope(self):
-        from opendata_agent_check import compare
-        from opendata_agent_check.workspace import experiments as e
+        workspace = SimpleNamespace(models=["scripted"])
         for method, mode in [(["alone"], False), (["fetch"], "fixed"), (["alone"], True),
                              (["mcp"], "fixed-retain"), (None, "fixed")]:
-            with self.assertRaises(e.Problem):
-                e.validate_options(None, ["x"], conditions=method, page_guidance=mode)
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
+                experiments.validate_options(workspace, ["x"], conditions=method, page_guidance=mode)
         for mode in ("fixed-pages-v1", "fixed-pages-retain-v1"):
             for methods in (["fetch"], ["alone", "mcp"], []):
                 with self.assertRaisesRegex(compare.CompareError, "pagination guidance"):
                     compare._protocols(dict(conditions=dict.fromkeys(methods), questions=[], page_guidance=mode))
         with self.assertRaisesRegex(compare.CompareError, "pagination guidance"):
-            compare._protocols(dict(conditions={"alone": {}}, questions=[], page_guidance=p.VERSION))
+            compare._protocols(dict(conditions={"alone": {}}, questions=[], page_guidance=pagination.VERSION))
 
-    def test_frames(self):
-        from opendata_agent_check.redact import Redactor
-        from opendata_agent_check.workspace import fixed_pages as f
-        q = SimpleNamespace(template="minimum", inputs=dict(column="n"))
-        def frames(n, value="0.25", redactor=None):
-            return f.prepare(q, [dict(n="1.00") for _ in range(n-1)]+[dict(n=value)], redactor or Redactor(), True)
-        self.assertEqual([x[0] for x in frames(101)], [100, 101])
-        self.assertEqual([x[0] for x in frames(300)], [100, 200, 300])
-        for size, value in [(301, 0), (100, 1), (101, None), (101, "1\ntext"), (101, True)]:
-            with self.assertRaises(f.Problem):
-                frames(size, value)
-        for key in ("0.25", "["):
-            redact = Redactor()
-            redact.secrets = lambda v: "*" if v == key or v.startswith(key) and key == "[" else v
-            with self.assertRaises(f.Problem):
-                frames(101, redactor=redact)
-        row = {}
-        tools = f.Checkpoints(frames(102), row)
-        for turn, stop, calls in [(1, "length", []), (2, "end", [1]), (2, "other", []), (2, "end", [])]:
-            tools.checkpoint(turn, SimpleNamespace(stop=stop, calls=calls, text="ANSWER: 0.2500001"))
-        self.assertEqual([x["outcome"] for x in row["fixedPages"]], ["limit", "limit", "no-answer", "wrong"])
-        self.assertNotIn("0.25", str(row))
+    def test_checkpoints(self):
+        # A correct start followed by a miss and recovery, then a second attempt cut after its first reply.
+        first = dict(calls=[], fixedSizes=[100, 200, 202], fixedDigests=["PRIVATE"] * 3,
+                     fixedPages=[dict(rows=100, outcome="correct"), dict(rows=200, outcome="wrong"),
+                                 dict(rows=202, outcome="correct")])
+        second = dict(first, fixedPages=first["fixedPages"][:1])
+        for mode, version in (("fixed", "fixed-pages-v1"), ("fixed-retain", "fixed-pages-retain-v1")):
+            self.assertEqual(pagination.version(mode), version)
+            settings = dict(model="scripted", selected=["q"], attempts=2, conditions=["alone"],
+                            page_guidance=mode, budget=120, seconds=600, tokens=100000)
+            tasks = dict(conditions={"alone": {}}, page_guidance=version, questions=[dict(template="maximum")],
+                         trials=[dict(question="q", outcome=outcome) for outcome in ("correct", "limit")],
+                         prompt_version="1")
+            compare._protocols(tasks)
+            row = dict(id="saved", state="finished", settings=settings, requestsSent=dict(portal=3),
+                       view=dict(tasks=tasks, journeys=[first, second]))
+            original = deepcopy(row)
+            text = "\n".join(reports.agent_summary(row))
+            self.assertIn("Final replies scored for 1/2", text)
+            self.assertIn("Of 2 correct starts, 1 ended correct and 1 were interrupted", text)
+            self.assertIn("200 rows · 0/2 correct · 1 replies", text)
+            self.assertIn("202 rows · 1/2 correct · 1 replies", text)
+            self.assertEqual("Running minimum or maximum reminder" in text, mode == "fixed-retain")
+            self.assertNotIn("PRIVATE", text)
+            self.assertNotIn("Fetch only", text)
+            self.assertIsNone(pagination.summary(row))
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
+                studies.check_operations(studies.recipe(dict(op="trials", **settings)))
+            self.assertEqual(row, original)
+
+    def test_saved_guidance(self):
+        for key, mode, method, template, version, label in (
+                ("page_guidance", "retain", "fetch", "minimum", "running-extreme-v1", "Running extreme v1"),
+                ("count_guidance", "minimal", "mcp", "row-count", "mcp-count-minimal-v1", "Minimal MCP count v1")):
+            settings = dict(model="scripted", selected=["q"], attempts=1, conditions=[method],
+                            budget=120, seconds=600, tokens=100000)
+            settings[key] = mode
+            tasks = dict(conditions={method: {}}, questions=[dict(template=template)], trials=[], prompt_version="1")
+            tasks[key] = version
+            compare._protocols(tasks)
+            row = dict(id="saved", state="finished", settings=settings, requestsSent=dict(portal=3, mcp=0),
+                       view=dict(tasks=tasks, journeys=[]))
+            self.assertIn(label, "\n".join(reports.agent_summary(row)))
+            if method == "fetch":
+                self.assertEqual(pagination.summary(row)["version"], version)
+            else:
+                self.assertEqual(pagination.count_version(mode), version)
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
+                studies.check_operations(studies.recipe(dict(op="trials", **settings)))

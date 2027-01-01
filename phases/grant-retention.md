@@ -78,7 +78,7 @@ The original pre-observation file has SHA-256
 `d1436d43cd978ee735fa972c1d18057dbbc35910e95ff2e426d7f4d571060b40`.
 The follow-up above was specified separately before its fresh trials.
 See [study results](../docs/grant-retention.md) and the launch order
-in `tools/grant_retention.py`.
+in the [0.13.0 schedule](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/tools/grant_retention.py).
 
 Codex implemented both workspace and CLI options, ran and checked
 the trials and wrote the analysis on base 5dabe62. Separate Claude

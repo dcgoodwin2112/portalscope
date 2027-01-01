@@ -359,30 +359,3 @@ class Runs(unittest.TestCase):
                       dict(text="secret"),dict(ledger="alder")))):
             with self.assertRaises(Problem):
                 live.restore(r)
-
-    def test_lifecycle(self):
-        with tempfile.TemporaryDirectory() as root:
-            w = Workspace(root,allowed_sites([reader.ORIGINS["dkan"]+"=127.0.0.1"],0),models=[reader.MODELS["gemma"]])
-            self.addCleanup(w.close)
-            opts = dict(models=["gemma"],sites=["dkan"])
-            for kw in ({},{"consent":1},{"consent":True,"sites":["ckan"]},{"consent":True,"models":["oss"]}):
-                with self.assertRaises(Problem):
-                    live.start(w,"b"*32,**(opts|kw))
-            entered,release = Event(),Event()
-            def pause(*args):
-                entered.set()
-                release.wait(5)
-            with patch.object(reader,"admit",side_effect=pause),patch.object(reader,"trial") as run:
-                key = live.start(w,"c"*32,consent=True,**opts)["id"]
-                self.assertTrue(entered.wait(3))
-                w.stop(key)
-                release.set()
-                w.worker.join(5)
-                self.assertEqual(w.lookup(key)["state"],"stopped")
-                run.assert_not_called()
-            with patch.object(reader,"admit",side_effect=ValueError("private")),patch.object(reader,"trial") as run:
-                key = live.start(w,"d"*32,consent=True,**opts)["id"]
-                w.worker.join(5)
-                self.assertEqual(w.lookup(key)["state"],"failed")
-                self.assertNotIn("private",str(w.lookup(key)))
-                run.assert_not_called()

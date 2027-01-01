@@ -14,6 +14,9 @@ async function smoke(){
     pinned:true,started:"2026-02-01",failedChecks:1,label:"<sample>"};
   index={sites:[],models:["scripted","example"],mcp:[],reports:[],evaluations:[],runs:[scan,
     {...scan,started:"2026-03-01",id:"b1234567",failedChecks:0,state:"stopped",pinned:false}]};
+  check([...document.querySelectorAll("nav a")].map(a=>a.hash).join(" ")==="#runs #journey #compare","Workspace navigation");
+  await journeyPage("",null,epoch);
+  check($('a[href="#agent"]')&&!$("#journey-run"),"No attempts on an empty workspace");
   historyPage();
   check($("#latest-check").textContent.includes("Readiness unknown"),"Latest stopped scan");
   check(!$("#runs")&&$("#run-history"),"History table must not capture the Runs route");
@@ -42,6 +45,7 @@ async function smoke(){
     sentence:"Find row "+i,template:"row-count"}));
   put(page,html`<div id="schedule"></div>`);
   setupTrials({settings:{url,interval:1},view:{questions,datasets:[],skipped:[]}});
+  check($("#page-guidance")&&$("#count-guidance")&&!$("#aggregates,#scope-guide,#proof-mode,#fixed-pages,#retain-extrema,#minimal-count"),"General trial guidance only");
   const input=(selector,value)=>{
     const el=$(selector);
     el.value=value;
@@ -93,6 +97,41 @@ async function smoke(){
   const subset=[questions[1],questions[8]];
   const source={...set,view:{questions}};
   try{
+    welcomePage();
+    check($('.welcome a[href="#new"]')&&$('.welcome-options a[href="#agent"]'),"Start a check or agent test");
+    check(document.documentElement.scrollWidth<=innerWidth,"Welcome layout overflow");
+    index={...savedIndex,runs:[{...scan,targeted:true},{...base,manualCount:1}]};
+    historyPage();
+    for(const href of ["questions","evaluations","reports","journey/base","journey/base/review","find-source/"+scan.id]){
+      check($('a[href="#'+href+'"]'),"Runs shortcut "+href);
+    }
+    $("#study-import").click();
+    await Promise.resolve();
+    check(modal.open&&$("#plan-preview"),"Study plan preview");
+    modal.close();
+    check(document.documentElement.scrollWidth<=innerWidth,"Runs layout overflow");
+    reports();
+    check($("[data-report]")&&!$("#report-form"),"Open saved copies without a second report builder");
+    compareForm();
+    check($('a[href="#evaluations"]'),"Repeat evaluations from Compare");
+    for(const kind of ["discovery","procurement"]){
+      const run={...scan,kind,id:"imported",settings:{sites:["ckan"]},imported:true};
+      const before={...run,id:"previous"};
+      index.runs=[run,before];
+      historyPage();
+      check($("#run-history a").hash==="#run/imported/"&&!$('#run-history a[href^="#new/"]'),"Inspect archived "+kind);
+      let reads=0;
+      api=async(action,{id,baseline})=>{
+        check(action==="preview"&&id===run.id&&baseline===before.id,"Offline comparison");
+        reads++;
+        return {markdown:"# Saved summary\n- <sample>\n## Next test"};
+      };
+      await archivedDetail(run,before.id,epoch);
+      check(reads===1&&$("#archive-base").value===before.id&&$("#archive-result").textContent.includes("<sample>")&&
+        !$("#archive-result sample")&&!$("#archive-edit")&&!$("#jump-next"),"Read-only escaped "+kind+" comparison");
+      check(document.documentElement.scrollWidth<=innerWidth,"Archive layout overflow");
+    }
+
     let reads=0;
     api=async(action,{id})=>{
       check(action==="read","Read only");
@@ -123,6 +162,58 @@ async function smoke(){
     source.view.questions=questions;
     check(!await sourcePositions(set.id),"Reject different revision");
     source.id=set.id;
+    await journeyPage(agent.id,null,epoch);
+    check(!$(".journey-steps")&&$("#recording").textContent.includes("No recorded attempts"),"Do not invent a journey from a schedule");
+    const path={number:2,trial:7,attempt:1,condition:"fetch",turns:2,sent:true,calls:[
+      {call:1,turn:1,tool:"fetch",state:"refused",requests:[],shown:false},
+      {call:3,turn:2,tool:"fetch",state:"returned",requests:[12],shown:true,coverage:{state:"measured",rows:10,rows_kept:7,total:137}}]};
+    agent.view.journeys=[path,{...path,number:1,trial:8,calls:[]}];
+    agent.requests=[{seq:12,method:"GET",status:200,url:"<private>"}];
+    agent.view.tasks={conditions:{},admission:[],skipped:[],trials:[{question:questions[8].id,
+      attempt:1,condition:"fetch",outcome:"wrong"}]};
+    await journeyPage(agent.id,"7",epoch);
+    check($("#journey-count").textContent.includes("2 of 2 planned attempts recorded")&&
+      $("#journey-count a").hash==="#run/base","Recorded attempts use the full schedule");
+    const steps=[...page.querySelectorAll(".journey-steps button")];
+    check(steps.map(b=>b.textContent).join("/")=="Question/Call 1/Call 3/Result"&&
+      $("#journey-attempt").selectedOptions[0].textContent.includes("Source Q9")&&
+      $("#recording").textContent.includes("No AI model"),"Recorded order, source and actor");
+    const step=async i=>{
+      steps[i].focus();steps[i].click();await Promise.resolve();
+      check(document.activeElement===steps[i]&&steps[i].getAttribute("aria-pressed")==="true","Retain step focus");
+      check(document.documentElement.scrollWidth<=innerWidth,"Journey layout overflow");
+      return $("#journey-detail").textContent;
+    };
+    check((await step(1)).includes("Refused")&&!$("#journey-detail code"),"Refusal without a request");
+    const call=await step(2);
+    check(call.includes("10 rows returned")&&call.includes("7 complete rows")&&call.includes("137 reported total")&&
+      call.includes("No later reply recorded")&&call.includes("<private>")&&!$("#journey-detail private"),"Returned, retained, total and reply");
+    check((await step(3)).includes("Wrong")&&!$("#journey-detail .step"),"Separate recorded result");
+    await journeyPage(agent.id,"8",epoch);
+    check($(".journey-steps").childElementCount===1&&$("#recording").textContent.includes("No result recorded"),"Incomplete attempt");
+    await journeyPage(agent.id,"9",epoch);
+    check(!$(".journey-steps")&&$("#journey-attempt").selectedIndex===-1,"Unavailable attempt cannot silently change identity");
+    agent.settings.attempts=2;
+    agent.view.journeys.push({...path,number:99,trial:9});
+    await journeyPage(agent.id,"review",epoch);
+    check($("#journey-count").textContent.includes("3 of 4 planned attempts recorded")&&
+      $("#journey-count").textContent.includes("1 unavailable")&&
+      $("#recording").textContent.includes("No manual review"),"Skipped, missing and incomplete attempts remain distinct");
+    agent.view.journeys.pop();
+    agent.settings.attempts=1;
+    agent.view.tasks.trials[0].reason="manual-review";
+    await journeyPage(agent.id,"review",epoch);
+    check($(".reveal-review")&&$(".reply").hidden,"Manual review stays private until requested");
+    delete agent.view.tasks;
+    agent.view.journeys=[];
+    agent.readOnlyStudy=true;
+    index.evaluations[0].readOnlyStudy=true;
+    historyPage();
+    check(!$('a[href="#new/base"]'),"No rerun for retired settings");
+    await agentDetail(agent,"",epoch);
+    check($("#report")&&!$("#save-config,.study-open")&&!$('a[href="#new/base"]'),"Archived record keeps reporting only");
+    await evaluationPage(e.id,epoch,"new-restored");
+    check(!$("#run-eval,#plan-form,#baseline-form")&&$("#eval-preview").textContent.includes("Archived settings"),"No relaunch via retired evaluation");
     let started=false;
     api=async(action,{id})=>{
       if(id===set.id){

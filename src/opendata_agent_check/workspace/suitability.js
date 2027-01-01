@@ -274,15 +274,11 @@ async function suitabilityPage(id, my, base) {
         <h3>Verify a publisher change</h3>
         <p>Update the portal, then reuse this sample. Review settings before sending requests. This tab keeps your requirements for one repeat until you reload.</p>
         <a class="btn" id="fit-retest" href="#new/${id}/retest">Review retest settings →</a>
-        ${pair&&run.settings.reuse&&run.settings.baseline===pair.baseline?relatedPerformance(pair.baseline,id):""}
         ${index.models?html`<p class="note">Check answer accuracy separately. <a id="fit-agent" href="#agent/${id}">Prepare agent questions →</a> Only the scan context carries over.</p>`:""}
       </section>
       <div class="fit-list">${resources.map(receipt)}</div>
       <a class="btn space" href="#new/${id}/select">Choose datasets for a new scan →</a>`);
     $("#fit-retest").onclick=()=>{fitDraft={id,profile,requirements:profile?null:requirements,key:sel.items.find(x=>x.handle===dataset)?.key}};
-    for(const link of result.querySelectorAll("[data-fit-eval]")){
-      link.onclick=()=>{performanceDraft={id:link.dataset.fitEval,scan:id,profile}};
-    }
     const save=$("#fit-save");
     if(save)on(save,async()=>{
       save.disabled=true;

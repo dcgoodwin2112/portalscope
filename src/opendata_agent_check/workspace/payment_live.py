@@ -1,14 +1,11 @@
-"""Configurable local half-year payment trials, shared by Discovery and the CLI."""
-from concurrent.futures import ThreadPoolExecutor, as_completed
+"""Restore, validate and compare saved ledger studies."""
 from itertools import product
 from collections import Counter
-import time
 
-from .. import netpolicy
 from ..aggregates import require
 from . import inspections, payment_recovery, payment_sequence, payment_readiness as readiness
 from . import discovery, payments, payment_path, payment_reader as reader, payment_diagnostics as diagnostics
-from .engine import IDENTIFIER, Problem, Stopped
+from .engine import IDENTIFIER, Problem
 
 CATALOGUES = {"links":"Links", "titles":"Titles", "concise":"Concise", "summaries":"Full summaries"}
 ALL_CATALOGUES = CATALOGUES | reader.EXPERIMENTS
@@ -40,15 +37,6 @@ TRACKING = {"steps","offered","selected"}
 DEFAULTS = dict(models=[],sites=[],ledgers=list(payments.LEDGERS),catalogues=list(CATALOGUES),
                 timings=["original","late"],rounds=1,workers=1,baseline="")
 EXTRA = {"requests","calls","grouped","exposed"}
-
-
-def capabilities(w):
-    cfg = discovery.capabilities(w)
-    return dict(models={m:payments.MODELS[m] for m in payments.MODELS if reader.MODELS[m] in cfg["models"]},
-                sites=cfg["sites"],ledgers=list(payments.LEDGERS),freshLedgers=list(reader.FRESH),catalogues=CATALOGUES,profiles=reader.EXPERIMENTS,timings=TIMINGS,
-                inspectionYears=list(inspections.KEYS),inspectionProfiles=inspections.PROFILES,
-                inspectionQuestion=inspections.QUESTION.format("[year]"),placements=reader.PLACEMENTS,
-                question=reader.QUESTION.format("[ledger]"),version=VERSION)
 
 
 def settings(models,sites,ledgers,catalogues,timings,rounds,workers,baseline="",*,options=None):
@@ -360,32 +348,6 @@ def results(s,rows,model="",site="",ledger="",matched=False,*,pending=()):
                 conditions={a:total([r for r in trials if r["condition"]==a]) for a in arms},trials=trials)
 
 
-def study(w,id=None,**filters):
-    if id is None:
-        return payments.saved(**filters)
-    with w.lock:
-        row = w.lookup(id)
-        if row.get("kind")!="procurement":
-            raise Problem("Select a live procurement run.")
-        view = row.get("view") or {}
-        return results(row["settings"],view.get("rows",[]),pending=view.get("running",[]),**filters)
-
-
-def start(w,nonce,consent=False,**options):
-    if consent is not True or set(options)-DEFAULTS.keys():
-        raise Problem("Confirm sending the selected synthetic procurement data to local models.")
-    with w.lock:
-        s = settings(**(DEFAULTS|options),options=capabilities(w))
-        existing = w._existing(nonce,s)
-        if existing:
-            return existing
-        if s["baseline"]:
-            before = w.lookup(s["baseline"])
-            if before.get("kind")!="procurement" or before["state"]!="finished":
-                raise Problem("Choose a finished procurement comparison.")
-        return w._enqueue(nonce,s,work,(w,s),kind="procurement")
-
-
 def snapshot(s,rows,pending):
     return dict(rows=list(rows),running=list(pending),complete=len(rows)==len(planned(s)),
                 digest=discovery.fingerprint(s,[rows,pending] if s["version"] in ASSIGNED else rows))
@@ -451,79 +413,6 @@ def restore(record):
             require(all(r["final"]["reason"] not in (*FATAL,"portal") for r in rows))
     except Exception:
         raise Problem("The saved procurement study failed verification.") from None
-
-
-def work(key,w,s):
-    started = time.monotonic()
-    rows, pending, error = [], [], ""
-    def dial(address,port,seconds):
-        if w.cancel.is_set():
-            raise Stopped
-        return (w.wiring.dial if w.wiring else netpolicy.dial)(address,port,seconds)
-    def publish(state):
-        with w.lock:
-            if state=="running" and w.cancel.is_set():
-                state="stopping"
-            w._publish(dict(w.records[key],state=state,view=snapshot(s,rows,pending),
-                            elapsed=int(time.monotonic()-started),error=ERRORS.get(error,"")))
-    try:
-        publish("running")
-        published = {}
-        mode = s["catalogues"][0]
-        for site in s["sites"]:
-            if mode in reader.EXPERIMENTS:
-                published[site] = (reader.admit(site,dial,w.ca_file,True,mode),)
-            else:
-                reader.admit(site,dial,w.ca_file,s["ledgers"][0] in reader.FRESH)
-        with ThreadPoolExecutor(max_workers=s["workers"]) as pool:
-            for batch in batches(s):
-                if w.cancel.is_set() or error:
-                    break
-                pending = list(batch)
-                try:
-                    publish("running")
-                except Exception:
-                    pending = []
-                    error = "storage"
-                    break
-                futures = {}
-                for j in batch:
-                    try:
-                        future = pool.submit(reader.trial,j,dial,w.ca_file,*published.get(j["site"],()))
-                    except RuntimeError:
-                        error = "worker"
-                        break
-                    futures[future] = j
-                for f in as_completed(futures):
-                    j = futures[f]
-                    try:
-                        r = f.result()
-                        validate(r,j)
-                        rows.append(r)
-                        pending.remove(j)
-                        if r["final"]["reason"] in FATAL:
-                            error = "provider"
-                        elif r["final"]["reason"]=="portal":
-                            error = "portal"
-                    except Stopped:
-                        error = "stopped"
-                    except Exception:
-                        error = "portal"
-                    publish("running")
-    except Stopped:
-        error = "stopped"
-    except Exception:
-        error = "portal" if not pending else "storage"
-    finally:
-        with w.lock:
-            if w.cancel.is_set():
-                error = "stopped"
-            try:
-                publish("stopped" if error=="stopped" else "failed" if error else "finished")
-            except Exception:
-                w.records[key] = dict(w.records[key],state="failed",error=discovery.ERRORS["storage"],
-                                      seq=w.records[key]["seq"]+1,view=snapshot(s,rows,pending))
-            w.active = None
 
 
 def paired(before,after):

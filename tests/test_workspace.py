@@ -251,8 +251,10 @@ class Live(unittest.TestCase):
         self.assertEqual(post("starter")[0], 401)
         self.assertEqual(post("starter", token, origin="http://localhost")[0], 403)
         self.assertEqual(post("starter", token, url=self.url)[0], 400)
-        self.assertEqual(post("starter", token, stage="unknown")[0], 400)
-        self.assertEqual(post("starter", token, stage="after")[1]["after"]["status"], "pass")
+        for retired in ("starter", "sourceImpact", "discover", "procurement", "paymentStudy",
+                        "performance", "checkClaims", "guidanceReview", "grantCase", "repeatComparison"):
+            with self.subTest(retired=retired):
+                self.assertEqual(post(retired, token)[0], 400)
         self.assertFalse(self.portal.hits)
         server.sessions["Bearer "+token] = 0
         self.assertEqual(post(token=token)[0], 401)

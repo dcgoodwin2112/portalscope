@@ -4,12 +4,8 @@ const bundle = JSON.parse($("run").textContent);
 const comparison = bundle.comparison;
 let {checks, tasks} = bundle;
 let state = {portal: !tasks, present: false, guided: !!tasks?.tracking, stage: 1, reveal: 0, question: 0, attempt: 1, trial: null, finding: null};
-state.twin = !!tasks?.twin;
-state.visibility = !!tasks?.dataVisibility && !state.twin;
+state.visibility = !!tasks?.dataVisibility;
 if (state.visibility) state.guided = false;
-state.sourceStep = 1;
-state.pair = 0;
-if (state.twin && !tasks.twin.reason) state.question = tasks.questions.findIndex(q => q.template === "distinct-values");
 const labels = {alone:"No tools", fetch:"Direct fetch", "fetch-guided":"Guided fetch", mcp:"MCP"};
 let scripted = tasks?.model.provider === "scripted";
 const plural = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
@@ -452,17 +448,16 @@ function guidanceTable() {
 }
 
 function journey(trials, row, q) {
-    if (state.proof || state.twin || state.visibility) select("Condition", "condition", trials.map((t,i) => [i, labels[t.condition]]),
-        trials.indexOf(row), i => state.guided && !state.twin ? openStage(trials[i], state.stage) : choose(trials[i]));
+    if (state.proof || state.visibility) select("Condition", "condition", trials.map((t,i) => [i, labels[t.condition]]),
+        trials.indexOf(row), i => state.guided ? openStage(trials[i], state.stage) : choose(trials[i]));
     const tabs = add($("filters"), "div", null, "tabs");
-    action(tabs, "Journey", "journey", !state.proof && !state.twin, () => {
-        state.twin = false;
+    action(tabs, "Journey", "journey", !state.proof, () => {
         state.proof = false;
         if (state.visibility && !row.replay?.calls.some(c => c.number === state.frame))
             choose(row, state.frame === null ? row.replay?.calls.at(-1)?.number : firstDataCall(row));
         if (state.present) state.reveal = Math.max(state.reveal, state.stage);
     });
-    if (!state.proof && !state.twin) {
+    if (!state.proof) {
         const mode = add($("filters"), "div", null, "seg");
         action(mode, "Calls", "calls", !state.guided && !state.visibility, () => {
             state.guided = state.visibility = false;
@@ -474,15 +469,9 @@ function journey(trials, row, q) {
             choose(row, state.frame || firstDataCall(row));
         });
     }
-    action(tabs, "Evidence", "evidence", !!state.proof && !state.twin, () => {
-        state.twin = false;
+    action(tabs, "Evidence", "evidence", !!state.proof, () => {
         if (state.guided && !state.proof) openStage(row, state.stage);
         else state.proof = true;
-    });
-    if (tasks.twin) action(tabs, "Digital Twin", "twin", state.twin, () => {
-        state.visibility = false;
-        state.twin = true;
-        state.proof = false;
     });
     if (q.sentence) {
         // Expand only exact field references in the recorded template, once. Keep the original below.
@@ -503,7 +492,6 @@ function journey(trials, row, q) {
             add(field, "b", value);
         }
     }
-    if (state.twin) return digitalTwin(row, q);
     const calls = row.replay?.calls || [];
     const max = Math.max(...trials.map(t => t.replay?.calls.length || 0));
     if (state.visibility && !state.proof) return dataJourney(row, calls);
@@ -598,7 +586,8 @@ function showTasks() {
         .sort((a,b) => order.indexOf(a.condition) - order.indexOf(b.condition));
     if (!trials.includes(state.trial)) {
         choose(trials.find(t => t.condition === state.trial?.condition) ||
-            (state.visibility && trials.find(t => t.replay?.calls.some(c => c.visibility))) || trials.find(t => t.condition === (state.twin ? "fetch-guided" : "fetch")) || trials[0]);
+            (state.visibility && trials.find(t => t.replay?.calls.some(c => c.visibility))) ||
+            trials.find(t => t.condition === "fetch") || trials[0]);
         state.pin = null;
         state.stage = state.present ? 0 : 1;
         state.reveal = 0;
@@ -671,8 +660,6 @@ function render() {
     press($("present"), state.present);
     $("present-label").textContent = state.present ? "Exit Present" : "Present";
     document.body.classList.remove("showing-data");
-    if (bundle.qualityDemo) return renderQualityDemo();
-    if (bundle.operations) return renderOperations();
     if (comparison && comparisonHeader()) return;
     press($("check"), state.portal);
     press($("trial"), !state.portal);
@@ -697,15 +684,8 @@ $("trial").onclick = () => { pause(); state.portal = false; render(); };
 $("present").onclick = () => {
     pause();
     state.present = !state.present;
-    if (bundle.qualityDemo) {
-        state.quality.step = state.present ? 0 : 3;
-    } else if (bundle.operations) {
-        state.operation.step = state.present ? 0 : 3;
-        state.operation.evidence = false;
-    } else if (state.present && !state.portal && state.visibility && !state.proof) {
+    if (state.present && !state.portal && state.visibility && !state.proof) {
         state.dataStep = 0;
-    } else if (state.present && !state.portal && state.twin) {
-        state.sourceStep = state.pair = 0;
     } else if (state.present && !state.portal && tasks.trace && !state.proof && state.guided) {
         state.pin = null;
         state.reveal = state.stage = 0;
@@ -713,7 +693,5 @@ $("present").onclick = () => {
     render();
 };
 const selection = {group:0, pair:0, method:"fetch-guided", run:null, trial:0};
-if (bundle.qualityDemo) setupQualityDemo();
-if (bundle.operations) setupOperations();
 if (comparison) setupComparison();
 render();

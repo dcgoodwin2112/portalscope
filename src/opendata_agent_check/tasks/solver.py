@@ -121,20 +121,13 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
     model.trial(question.ask_id, condition, attempt)
     text, shown_chars = shown.question(question.asked(), redactor, guidance)
     system = shown.MANUAL_SYSTEM if key.kind == "manual" else shown.system(question.answer_format)
-    fixed = key.kind == "manual" and hasattr(tools, "manual_context")
     if key.kind == "manual":
         system = getattr(tools, "manual_system", system)
-        if fixed or getattr(tools, "metadata_context", None):
-            context, count = (tools.manual_context(redactor) if fixed else
-                              shown.field("published portal metadata", tools.metadata_context, redactor))
+        if getattr(tools, "metadata_context", None):
+            context, count = shown.field("published portal metadata", tools.metadata_context, redactor)
             text += "\n\n" + context
             shown_chars += count
     history = [{"role": "user", "text": text}]
-    prefixes = getattr(tools, "prefixes", None) if condition == "alone" else None
-    if prefixes:
-        # Each checkpoint reuses the original question. No reply or grade goes into the next request.
-        shown_chars += sum(map(len, prefixes))
-        history = [{"role": "user", "text": text + "\n\n" + prefixes[0]}]
     definitions = tools.definitions()
     names = {definition["name"] for definition in definitions}
     issued, pending = 0, []  # pending: the trace's entries for results the model has not yet been sent
@@ -173,15 +166,8 @@ def solve(model, question, key, condition, tools, budget, limits, redactor, atte
             trace.shown(pending)  # the request that carried them was written
             trace.reply(trial.turns, reply)
         pending = []
-        if prefixes:
-            tools.checkpoint(trial.turns, reply)
-            if trial.turns < len(prefixes):
-                history = [{"role": "user", "text": text + "\n\n" + prefixes[trial.turns]}]
-                continue
         if reply.stop == "length":
             return end("limit", "output-tokens")  # cut short: "ANSWER: 7" may have been on its way to "70"
-        if (fixed or prefixes) and reply.calls:
-            return end("limit", "tool-calls")  # No follow-up or tool execution in a fixed correction trial.
         if not reply.calls:
             if (key.kind == "manual" and reply.stop == "end" and trial.turns < limits.turns
                     and trial.tool_calls < limits.tool_calls and hasattr(tools, "correction")):

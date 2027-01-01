@@ -1,18 +1,16 @@
 """Verified local calculations over pinned, public synthetic procurement tables."""
-from dataclasses import dataclass
 import hashlib
 import json
 import re
 
 from ..aggregates import EvidenceError, ORIGINS, require, unique
-from ..tasks import fetchtool, runner, shown, solver
+from ..tasks import fetchtool
 from .engine import Problem
 from .procurement_sources import SOURCES, TABLES
 
 VERSION = "procurement-v1"
 PROOF = "procurement-proof.json"
 NAME = "procurement_aggregate"
-FAILURE = "Could not verify the complete procurement table. Check the local fixture and request limits."
 SCOPES = {
     "raw": ("physical_rows", "awards_2025", "active_year_end", "amendments_2025", "payments_2025"),
     "contracts": ("awards_2025", "active_year_end", "amendments_2025"),
@@ -202,98 +200,3 @@ def calculate(kind, rows, scope, operation):
     selected = select(kind, rows, scope)
     value = len(selected) if operation == "count" else sum(selected.values())
     return dict(scope=scope, operation=operation, selected=sorted(selected), result=value)
-
-
-@dataclass(frozen=True)
-class Verified(solver.Result):
-    receipt: dict = None
-
-
-class Tools(solver.Tools):
-    def __init__(self, adapter, fetch, fields, until, *, execute=True, scope_guide=False):
-        self.execute, self.scope_guide = execute, scope_guide
-        if scope_guide == "brief" and execute:
-            raise Problem("The brief procurement guide requires fetch only.")
-        self.adapter, self.fetch = adapter, fetch
-        self.rid = fields["table_id"]
-        name, self.dataset = TABLES[adapter.platform][self.rid]
-        self.kind = name.partition("-")[2] or "raw"
-        if adapter.platform == "ckan":
-            # Both sites publish the same slugs. DKAN prefixes these with "dataset-".
-            slug = next(key.removeprefix("dataset-") for k, key in TABLES["dkan"].values() if k == name)
-            fetch.refused.know(self.dataset, slug)
-        if (adapter.base != ORIGINS[adapter.platform] or not adapter.fetcher.allow_private
-                or fields["dataset_id"] != self.dataset or self.blocked()):
-            raise Problem(FAILURE)
-        try:
-            read(adapter, self.rid, until, "procurement-source")
-        except EvidenceError:
-            raise Problem(FAILURE) from None
-
-    def blocked(self):
-        return (self.adapter.fetcher.portal_api_disallowed or self.fetch.refused.holds(self.rid)
-                or self.fetch.refused.holds(self.dataset))
-
-    def definitions(self):
-        if not self.execute:
-            definition, = self.fetch.definitions()
-            rules = brief_glossary(self.kind) if self.scope_guide == "brief" else glossary(self.kind)
-            return [dict(definition, description=definition["description"] + " " + rules)]
-        help_text = ("PortalScope computes a verified count or signed sum on this question's table. "
-                     "Scopes use USD, calendar 2025, one record per transaction even with copies. "
-                     "Awards and active contracts count contracts. Active means at Dec 31 including earlier "
-                     "awards and all amendments to date, excluding cancelled contracts. Annual events include "
-                     "changes and payments before cancellation. Equal payments stay separate. ")
-        if self.kind == "raw":
-            help_text += "physical_rows counts all rows including copies, all currencies and dates. Count only."
-        if self.kind == "contracts":
-            help_text += "amendments_2025 sums net annual changes per contract. Sum only for that scope."
-        if self.scope_guide:
-            help_text = "PortalScope computes a verified count or signed sum on this question's table. " + glossary(self.kind)
-        props = dict(scope=dict(type="string", enum=list(SCOPES[self.kind])),
-                     operation=dict(type="string", enum=["count", "sum"]))
-        return self.fetch.definitions() + [dict(name=NAME, description=help_text, schema=dict(
-            type="object", properties=props, required=list(props), additionalProperties=False))]
-
-    def run(self, name, supplied, until):
-        if self.blocked():
-            return solver.Result(stop=("refused", "portal"))
-        if name == "fetch":
-            return self.fetch.run(name, supplied, until)
-        if (not self.execute or name != NAME or not isinstance(supplied, dict) or set(supplied) != {"scope", "operation"}
-                or not allowed(self.kind, **supplied)):
-            return solver.Result(refusal="Use the listed scope and a supported operation for this table.")
-        try:
-            rows = read(self.adapter, self.rid, until, "task-fetch")
-            receipt = calculate(self.kind, rows, **supplied)
-            data = json.dumps(receipt, sort_keys=True)
-            require(shown.preview(data, self.adapter.fetcher.redactor) == (data, len(data)))
-        except EvidenceError as exc:
-            if exc.reason in ("auth-required", "robots-disallowed"):
-                self.fetch.refused.everything = True
-                return solver.Result(stop=("refused", "portal"))
-            if exc.reason in fetchtool.STOPS:
-                return solver.Result(stop=fetchtool.STOPS[exc.reason])
-            return solver.Result(error=True, note=FAILURE)
-        return Verified(note="PortalScope calculated this result on verified portal rows.", data=data, receipt=receipt)
-
-
-class ProcurementRun(runner.TaskRun):
-    def __init__(self, *args, execute, scope_guide, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.execute, self.scope_guide = execute, scope_guide
-
-    def _setup(self):
-        super()._setup()
-        self.menus = {}
-        for question in self.questions:
-            fields = dict(question.fields)
-            rid = fields["table_id"]
-            if rid not in self.menus:
-                self.menus[rid] = Tools(self.adapter, self._tools["fetch"], fields, self.until,
-                                       execute=self.execute, scope_guide=self.scope_guide)
-
-    def _trial_tools(self, question, condition):
-        if condition in ("fetch", "fetch-guided"):
-            return self.menus[dict(question.fields)["table_id"]]
-        return super()._trial_tools(question, condition)

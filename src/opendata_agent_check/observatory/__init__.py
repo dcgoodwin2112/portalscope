@@ -12,7 +12,7 @@ from .. import compare, tracepage
 from ..redact import Redactor
 from ..requestlog import CONDITIONS
 from ..tasks import record
-from . import data_visibility, guidance, twin
+from . import data_visibility, guidance
 from ..tasks.trace import marked
 
 MAX_ROWS = 10000
@@ -145,9 +145,7 @@ def tasks(document):
                 guidance=clean(section.get("guidance")))
 
 
-def project(check_dir=None, task_dir=None, include_trace=False, grant_source=None):
-    if grant_source is not None and not include_trace:
-        raise tracepage.TraceError("--grant-source requires --include-trace and --tasks")
+def project(check_dir=None, task_dir=None, include_trace=False):
     if include_trace and not task_dir:
         raise tracepage.TraceError("--include-trace requires --tasks")
     if not (check_dir or task_dir):
@@ -161,8 +159,6 @@ def project(check_dir=None, task_dir=None, include_trace=False, grant_source=Non
         document = trace["results"]
         result["tasks"] = tasks(document)
         attach(result["tasks"], trace)
-        if grant_source is not None:
-            twin.attach(result["tasks"], trace, grant_source)
     elif task_dir:
         document = compare.load(task_dir, "agent tests")
         result["tasks"] = tasks(document)
@@ -190,14 +186,11 @@ def render(data):
     package = files(__package__)
     html, css, script = [package.joinpath(name).read_text(encoding="utf-8")
                          for name in ("page.html", "style.css", "app.js")]
-    if "twin" in data.get("tasks", {}):
-        css += "\n" + package.joinpath("twin.css").read_text(encoding="utf-8")
-        script += "\n" + package.joinpath("twin.js").read_text(encoding="utf-8")
     if "comparison" in data:
         css += "\n" + package.joinpath("comparison.css").read_text(encoding="utf-8")
         script += "\n" + package.joinpath("comparison.js").read_text(encoding="utf-8")
     static = guidance.static(data.get("tasks"))
-    if data.get("replays") or data.get("tasks", {}).get("trace") or any(
+    if data.get("tasks", {}).get("trace") or any(
             run.get("trace") for g in data.get("comparison", {}).get("groups", []) for run in g["runs"]):
         css += "\n" + package.joinpath("visibility.css").read_text(encoding="utf-8")
         script += "\n" + package.joinpath("visibility.js").read_text(encoding="utf-8")
@@ -205,56 +198,6 @@ def render(data):
     if "comparison" in data:
         from .comparison import lines
         static = "".join("<p>" + escape(line) + "</p>" for line in lines(data["comparison"]))
-    if "twin" in data.get("tasks", {}):
-        static += "<h2>Digital Twin · synthetic grant source</h2><p>" + escape(twin.summary(data["tasks"]["twin"])) + "</p>"
-    if "operations" in data:
-        from ..tasks import paths
-        css += "\n" + package.joinpath("operations.css").read_text(encoding="utf-8")
-        script += "\n" + package.joinpath("operations.js").read_text(encoding="utf-8")
-        static = "<h2>Aggregate operations</h2><pre>" + escape(paths.render(data["operations"])) + "</pre>"
-    if "operations" in data or "qualityDemo" in data:
-        css += "\n" + package.joinpath("quality.css").read_text(encoding="utf-8")
-        script += "\n" + package.joinpath("quality.js").read_text(encoding="utf-8")
-    if "qualityDemo" in data:
-        from ..tasks import quality
-        static = "<h2>Answer quality</h2><pre>" + escape("\n".join(quality.demo_lines(data["qualityDemo"]))) + "</pre>"
-    return _assemble(html, css, script, data, static)
-
-
-def minimum_demo():
-    """Fixed DKAN case with reconstructed character positions."""
-    from .minimum import AWARDS
-    return _grant_story("minimum", {"awards": AWARDS, "limit": 20000, "size": 35213})
-
-
-def maximum_demo():
-    """CKAN used the same ordered grants. Only amounts and paging facts apply."""
-    from .minimum import AWARDS
-    return _grant_story("maximum", {"amounts": [amount for amount, _ in AWARDS], "pageSize": 10, "calls": 8})
-
-
-def zero_demo():
-    """Reconstruct Gemma's eight DKAN JSON attempts without importing a recording."""
-    from .zero import snapshot
-    return _grant_story("zero", snapshot())
-
-
-def _grant_story(case, data):
-    """Fixed bundled cases only. No run directory, source file or provider is consulted."""
-    package = files(__package__)
-
-    def asset(name):
-        return package.joinpath(name).read_text(encoding="utf-8")
-
-    css = asset("style.css") + "\n" + asset("story.css")
-    if case in ("maximum", "zero"):
-        css += "\n" + asset(case + ".css")
-    script = asset("story.js") + "\n" + asset(case + ".js")
-    return _assemble(asset(case + ".html"), css, script, data, "")
-
-
-def _assemble(html, css, script, data, static):
-    """Bind the policy to the bundled assets and insert inert JSON last."""
     policy = ("default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; "
               f"style-src 'sha256-{_hash(css)}'; script-src 'sha256-{_hash(script)}'")
     payload = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":"))

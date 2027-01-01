@@ -163,7 +163,7 @@ contained or why GPT-OSS did not request the catalogue.
 
 ### Implementation and independent review
 
-Use [the installed guide](../src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
+Use [the installed guide](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/src/opendata_agent_check/workspace/guide.md#compare-repeated-title-edits)
 for rotation tests and the offline impact report. The dashboard can
 build or open a private manifest through Compare or Reports → Publisher
 decision. Keep literal title pairs in the private manifest. Export

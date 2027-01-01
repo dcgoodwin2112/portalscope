@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from opendata_agent_check.aggregates import EvidenceError
 from opendata_agent_check.workspace import grading
-from tools import procurement as p, run_procurement as study
+from tools import procurement as p, procurement_study as study
 
 
 class Procurement(unittest.TestCase):
@@ -91,14 +91,30 @@ class Procurement(unittest.TestCase):
                 with self.assertRaises((EvidenceError, ValueError)):
                     fn(**bad)
 
-    def test_plan_only(self):
-        with patch.object(study, "prepare", return_value=dict(p.CASES)), patch.object(study, "run") as run, \
-                patch.object(study, "plan") as plan, patch("sys.argv", ["run_procurement"]), \
-                patch.object(study, "ROOT"), patch("os.umask"), patch("sys.stdout", io.StringIO()):
-            study.main()
-            self.assertEqual(plan.call_count, 8)
-            run.assert_not_called()
-
+    def test_report_approval_only_previews_fetch(self):
+        site, case = "ckan", "cedar"
+        table = study.views.tables()[case]
+        ids = list(p.QUESTIONS)
+        selection = dict(ids=ids, table="t", source="s")
+        prompts = [dict(id=k, sentence=q["question"], grading=dict(mode="supplied", rule="number", source=q["source"]),
+                        fields=dict(table_id="t", table=table.title, dataset=table.title))
+                   for k, q in zip(ids, study.entries(case, "t")["questions"], strict=True)]
+        saved = dict(run=dict(view=dict(questions=prompts)))
+        step = dict(conditions=study.methods(case), aggregates=False, evidence="off")
+        preview = dict(approval="a"*64, targets={study.ORIGINS[site]+"/": "127.0.0.1"},
+                       recipients=[study.MODELS["oss"]], endpoint="http://127.0.0.1:1234/v1",
+                       steps=[step], bounds=[dict(trace=False, trials=14, reply_tokens=4096)])
+        with patch.object(study, "call", side_effect=[saved, preview]) as call, \
+                patch.object(study, "verify_keys") as keys, patch("pathlib.Path.read_text", return_value=json.dumps(selection)):
+            for root in (study.CONTROL_ROOT, study.VERIFIED_ROOT, *study.SCOPE_ROOTS.values(), *study.TRANSFER_STORES):
+                with self.assertRaises(EvidenceError):
+                    study.review_approval(site, case, "oss", "t", root=root)
+            call.assert_not_called()
+            self.assertEqual(study.review_approval(site, case, "oss", "t", root=study.ROOT), preview["approval"])
+            keys.assert_called_once_with(site, case, selection, root=study.ROOT)
+            self.assertEqual([c.args[1] for c in call.call_args_list], ["show", "trials"])
+            self.assertEqual(call.call_args.args[-1], "--dry-run")
+            self.assertNotIn("--consent", call.call_args.args)
 
     def test_local_admin(self):
         from tools import seed_procurement as seed

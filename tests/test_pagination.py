@@ -8,7 +8,7 @@ from opendata_agent_check.aggregates import EvidenceError
 from opendata_agent_check.tasks import solver, mcptool, coverage
 from opendata_agent_check.workspace import pagination as p, experiments
 from opendata_agent_check.workspace.journey import Journey
-from tools import grant_order, grant_pagination as study, grant_pagination_analysis as stats, seed_procurement
+from tools import grant_order, grant_pagination as study, seed_procurement
 
 PAGE = dict(total=202, rows=100, rows_kept=100, partial=False)
 NATIVE = dict(PAGE, state="measured", scope="page", total_status="reported", total_kept=True,
@@ -93,16 +93,18 @@ class Pages(unittest.TestCase):
         self.assertIsNone(p.summary(r))
 
     def test_options(self):
-        for opt in (dict(page_guidance=1), dict(trace=True), dict(scope_guide=True),
+        for opt in (dict(page_guidance=1), dict(page_guidance="retain"), dict(scope_guide=True),
                     dict(evidence="other"), dict(aggregates=True)):
-            with self.assertRaisesRegex(experiments.Problem, "page guidance"):
-                experiments.validate_options(None, [], **(dict(page_guidance=True) | opt))
+            with self.assertRaisesRegex(experiments.Problem, "Unsupported trial option"):
+                experiments.validate_options(NS(models=["scripted"]), ["q"], **(dict(page_guidance=True) | opt))
+        with self.assertRaisesRegex(experiments.Problem, "page guidance"):
+            experiments.validate_options(NS(models=["scripted"]), ["q"], page_guidance=True, trace=True)
         for sites, template, platform in (({}, "minimum", "dkan"), ({"x": 1}, "sum", "ckan"),
                                            ({"x": 1}, "maximum", "other")):
             with patch.object(experiments.netpolicy, "portal_url", return_value=("x", "")), self.assertRaisesRegex(
                     experiments.Problem, "Page guidance"):
                 experiments.validate_selection(NS(sites=sites), [NS(id="a", template=template)], dict(platform=platform),
-                                               "", ["a"], "scripted", False, "off", False, page_guidance=True)
+                                               "", ["a"], "scripted", False, page_guidance=True)
         base = dict(page_guidance=p.VERSION, questions=[dict(template="minimum")])
         for invalid in (dict(scope_guide=True), dict(manual_prompt="x"), dict(aggregate_tools=True),
                         dict(questions=[dict(template="sum")]), dict(page_guidance="v2")):
@@ -138,25 +140,3 @@ class Pages(unittest.TestCase):
         self.assertEqual((len(set(pages)), len(set(counts))), (16, 32))
         self.assertEqual(sum("-on-" in n for n in pages[::2]), 4)
         self.assertEqual(sum("-C-left" in n for n in counts[::2]), 2)
-        rows = []
-        for i, n in enumerate(pages):
-            m, s, b, a = n.split("-")
-            on = b == "on"
-            rows.append(dict(model=m, site=s, wave=b, arm=a, op="minimum", first=i%2 == 0,
-                             location=95 if a == "BA" else 105, attempt=1, method="mcp", other=False,
-                             outcome="correct" if on else "wrong", target="value" if on else "not-seen", positive=on))
-        rows[0].update(outcome="limit", target="unknown")
-        a = stats.compare(rows)
-        self.assertEqual([a[k]["gain"] for k in ("scheduled", "graded", "later", "value", "row")], [7, 7, 8, 7, 0])
-        self.assertEqual([a[k]["n"] for k in ("scheduled", "graded", "value")], [8, 7, 7])
-        for subset in [rows[1:], rows+[rows[0]], [dict(rows[0], location=12), *rows[1:]]]:
-            with self.assertRaises(EvidenceError):
-                stats.compare(subset)
-        rows = []
-        for i, n in enumerate(counts):
-            m, s, b, a = n.split("-")
-            rows.append(dict(model=m, site=s, wave=b, arm=a, first=i%2 == 0, op="row-count", attempt=1,
-                             method="mcp", outcome="correct" if a == "left" else "wrong", other=False, errors=0, total=True))
-        self.assertEqual(stats.controls(rows)["twins"]["C"]["copy"]["scheduled"]["loss"], 4)
-        with self.assertRaises(EvidenceError):
-            stats.controls(rows[:-1])

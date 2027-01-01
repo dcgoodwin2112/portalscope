@@ -131,6 +131,24 @@ class Cli(unittest.TestCase):
         self.assertIn("Nothing was requested: see the access.home line above for the reason.", out)
         self.assertEqual(code, 0)
 
+    def test_retired_commands_are_unknown_and_never_echo_arguments(self):
+        for name in ("recover-format", "recover-grants", "agent-paths", "aggregates", "suggest"):
+            with self.subTest(name=name):
+                self.assertEqual(run([name, "--help"]), (2, "", cli.USAGE_ERROR + "\n"))
+                self.assertEqual(run([name, "private-value", "--out", self.out]),
+                                 (2, "", cli.USAGE_ERROR + "\n"))
+                self.assertFalse(Path(self.out).exists())
+
+    def test_retired_observe_options_fail_before_reading_inputs(self):
+        code, help_text, _ = run(["observe", "--help"])
+        self.assertEqual(code, 0)
+        for options in (["--agent-paths", "native"], ["--after-paths", "guided"], ["--grant-source", SECRET],
+                        ["--zero-demo"], ["--minimum-demo"], ["--maximum-demo"], ["--quality-demo"]):
+            with self.subTest(flag=options[0]):
+                self.assertNotIn(options[0], help_text)
+                self.assertEqual(run(["observe", *options, "--out", self.out]), (2, "", cli.USAGE_ERROR + "\n"))
+                self.assertFalse(Path(self.out).exists())
+
     def test_usage_errors_do_not_echo_arguments(self):
         for argv in (
             [],

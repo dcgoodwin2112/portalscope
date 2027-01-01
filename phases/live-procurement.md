@@ -125,7 +125,7 @@ The run ID is `675fabeacb8e433a` and the saved report is
 sh tools/serve_discovery.sh --workspace private/observatory/live-procurement-v1/store --attach-cli
 ```
 
-The [command reference](../docs/reference.md#live-payment-discovery)
+The [command reference](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#live-payment-discovery)
 describes fresh launches. For an attached owner, use the same store path
 and `payments --id 675fabeacb8e433a`. The local export under
 `dist/live-procurement-2026-12-19` includes HTML, Markdown, a non-authorizing

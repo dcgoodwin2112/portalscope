@@ -100,7 +100,9 @@ unguided and withheld-ID controls below are scripted.
 
 ## Reproduce the scripted walkthrough
 
-From a checkout with PortalScope installed, choose a new output directory.
+This historical walkthrough requires the [0.13.0 checkout](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/README.md)
+and its matching installation. The current CLI omits the standalone path
+analysis command. In that earlier environment, choose a new output directory.
 The test driver starts a loopback fixture for each platform and records
 21 scheduled paths per platform. Its agent follows a fixed script.
 
@@ -116,7 +118,7 @@ done
 Compare the direct maximum with the second maximum that needs metadata
 first. Follow the wrong sum through a successful average retry. For the
 minimum, the provider fails after dispatch and receipt remains unknown.
-Add `--json` to inspect the [ordered calls and evidence](reference.md#aggregate-agent-paths).
+Add `--json` to inspect the [ordered calls and evidence](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#aggregate-agent-paths).
 
 ## Present the comparison
 

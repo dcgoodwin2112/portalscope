@@ -2,16 +2,14 @@
 import json
 import tempfile
 import unittest
-from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
 from opendata_agent_check import tracepage
-from opendata_agent_check.tasks import paths, quality
+from opendata_agent_check.tasks import quality
+from tools import grant_paths as paths
 
 from .aggregate_paths import record
-from .test_cli import run
-from .test_observatory import payload
 
 
 class AnswerQuality(unittest.TestCase):
@@ -20,16 +18,6 @@ class AnswerQuality(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.directory = record(Path(tmp.name) / "ckan", "ckan")["tools"]
-
-    def test_study_shapes(self):
-        demo = quality.demo()
-        self.assertEqual(demo["summary"], dict(protocol=quality.LINE, strict=16, scheduled=32,
-            facts=dict(passed=32, failed=0, unknown=0), format=dict(passed=16, failed=16, unknown=0),
-            delivery=dict(passed=32, failed=0, unknown=0)))
-        for rows, expected in ((demo["trials"], (15, 1)), (quality.replay(paths.GROUPS, 8, 1, 7), (8, 1))):
-            misses = [r["quality"] for r in rows if r["grade"] == "no-answer"]
-            self.assertEqual(Counter(r["shape"] for r in misses), dict(zip(("labeled", "vector"), expected)))
-            self.assertTrue(all(r["facts"] and r["format"] is False for r in misses))
 
     def test_grouped(self):
         cases = [
@@ -91,18 +79,21 @@ class AnswerQuality(unittest.TestCase):
         self.assertTrue(valid["facts"] and valid["format"])
         self.assertRaises(ValueError, quality.check, original, paths.GROUPS, "future")
 
-    def test_matched_protocols(self):
-        demo = quality.demo()
-        self.assertEqual(len(demo["cases"]), 7)
-        for case, answers in zip(demo["cases"], [(True, False, True, True), (False, True, False, True),
-                (True, False, True, True), (None, False, None, False), (None, False, None, False),
-                (None, False, None, False), (True, True, True, True)], strict=True):
-            self.assertEqual(tuple(case[k]["quality"][key] for k in ("line", "keyed")
-                                   for key in ("facts", "format")), answers)
-            self.assertRaises(ValueError, quality.totals, [case["line"], case["keyed"]])
-        self.assertEqual(demo["line"]["strict"], 1)
-        self.assertEqual(demo["keyed"]["strict"], 3)
-        self.assertEqual(demo["keyed"]["delivery"]["unknown"], 7)
+    def test_grades_and_delivery_are_counted_per_protocol(self):
+        expected = {"North": 4, "South": 9}
+        rows = [
+            dict(quality=quality.check("ANSWER: 4 9", expected), grade="correct", delivered=True),
+            dict(quality=quality.check("South 9 North 4", expected), grade="no-answer", delivered=None),
+            dict(quality=quality.check("ANSWER: 9 4", expected), grade="wrong", delivered=False),
+        ]
+        self.assertEqual(quality.totals(rows), dict(protocol=quality.LINE, strict=1, scheduled=3,
+            facts=dict(passed=2, failed=1, unknown=0), format=dict(passed=2, failed=1, unknown=0),
+            delivery=dict(passed=1, failed=1, unknown=1)))
+        swapped = quality.check('{"South": 4, "North": 9}', expected, quality.KEYED)
+        self.assertTrue(swapped["format"])
+        self.assertFalse(swapped["facts"])
+        with self.assertRaises(ValueError):
+            quality.totals([*rows, dict(quality=swapped, grade="wrong", delivered=False)])
 
     def test_unavailable_and_contradictory(self):
         def diagnose(edit, grade="correct", prompt="1"):
@@ -163,22 +154,3 @@ class AnswerQuality(unittest.TestCase):
         self.assertEqual([s["quality"]["scheduled"] for s in sides], [1, 1])
         self.assertEqual([s["quality"]["strict"] for s in sides], [0, 1])
         self.assertEqual([s["quality"]["facts"]["unknown"] for s in sides], [1, 0])
-
-    def test_offline_export(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "demo.html"
-            args = ["observe", "--quality-demo", "--out", str(out)]
-            for other in (["--minimum-demo"], ["--include-trace"], ["--tasks", "secret"]):
-                self.assertEqual(run(args+other)[0], 2)
-                self.assertFalse(out.exists())
-            code, text, err = run(args)
-            self.assertEqual((code, err), (0, ""))
-            page = out.read_text()
-            self.assertEqual(out.stat().st_mode & 0o777, 0o600)
-            self.assertEqual(payload(page), {"qualityDemo":quality.demo()})
-            for value in ("strict 16/32", "facts 32/32", "format 16/32", "category-counts/1"):
-                self.assertIn(value, text)
-                self.assertIn(value, page.split("</noscript>")[0])
-            for value in ("45 54 45 58", "12 27 34 19", "127.0.0.1", " src=", "innerHTML"):
-                self.assertNotIn(value, page)
-            self.assertEqual(run(args)[0], 2)

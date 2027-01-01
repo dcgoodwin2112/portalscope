@@ -133,7 +133,7 @@ tests, safety checks and limitations are recorded.
 
 ## Operation and safety
 
-The [reference](../docs/reference.md#independent-discovery-and-native-metadata)
+The [reference](https://github.com/dcgoodwin2112/portalscope/blob/9f66f2ce285558450974a6fe9510a6e9af73aaa4/docs/reference.md#independent-discovery-and-native-metadata)
 covers setup and recovery. The installed CLI and dashboard remain read-only
 on both portals. The separate, checkout-only helper limits publication
 to pinned local Docker projects, synthetic owners, known public IDs,

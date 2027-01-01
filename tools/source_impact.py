@@ -1,7 +1,7 @@
 """Offline matched source-test blocks. Never send a report or open a portal."""
 from copy import deepcopy
-from . import source_choice as source
-from .engine import IDENTIFIER, Problem
+from opendata_agent_check.workspace import source_choice as source
+from opendata_agent_check.workspace.engine import IDENTIFIER, Problem
 
 FORMAT = "portalscope/impact/1"
 BLOCKS = ("A1", "B1", "B2", "A2")

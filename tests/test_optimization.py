@@ -73,8 +73,8 @@ class Optimization(unittest.TestCase):
         a = p.recommendation(record(early=True))
         self.assertEqual(a["files"][0]["missed"],1)
         self.assertEqual(a["files"][0]["unsupported"],0)
-        self.assertEqual([x["profile"] for x in a["proposals"]],["specific","optimized","named"])
-        first,last,named = a["proposals"]
+        self.assertNotIn("proposals", a)
+        first, last, named = [dict(edits=p.edits("published", mode)) for mode in ("specific","optimized","named")]
         self.assertEqual(len(named["edits"]),4)
         for name in reader.FRESH:
             baseline = reader.profile_fields(name,"published")
@@ -88,9 +88,6 @@ class Optimization(unittest.TestCase):
         self.assertEqual(len(p.edits("specific","optimized")),8)
         self.assertEqual(len(p.edits("inspections","descriptive")),3)
         self.assertTrue(all(x["field"]=="title" for x in first["edits"]))
-        self.assertEqual(last["step"]["ledgers"],["ash"])
-        self.assertEqual(last["step"]["baseline"],"a"*16)
-        self.assertEqual(last["step"]["catalogues"],["optimized"])
         for k in reader.tables(True):
             old = reader.profile_fields(k,"published")
             now = reader.profile_fields(k,"optimized")
@@ -129,7 +126,7 @@ class Optimization(unittest.TestCase):
         r["settings"]["version"]=live.PLACEMENT_VERSION
         r["view"]=live.snapshot(r["settings"],r["view"]["rows"],[])
         live.restore(r)
-        self.assertFalse(p.recommendation(r)["proposals"])
+        self.assertNotIn("proposals", p.recommendation(r))
 
     def test_impact(self):
         before,after = record(early=True),record("optimized")
@@ -137,6 +134,11 @@ class Optimization(unittest.TestCase):
         def check():
             return p.impact(before,after,delta)
         x = check()
+        self.assertTrue(x["edits"])
+        published = p.lines(after, dict(publisher=x))
+        self.assertIn(p.edit_lines(x["edits"])[0], published)
+        overlap = live.summary(after, before, dict(delta, publisher={"matched": False}))
+        self.assertIn("Exploratory overlap only", " ".join(overlap))
         self.assertEqual((x["pairs"],x["direction"],x["supported"]["gained"],x["final"]["gained"]),(1,"Higher",1,0))
         self.assertEqual(x["cohorts"][0]["site"],"ckan")
         named = record("named")

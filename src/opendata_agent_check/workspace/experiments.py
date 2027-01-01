@@ -18,7 +18,7 @@ from ..tasks import metrics, providers, questions as q, record, runner, shown, s
 from ..tasks.trace import Trace
 from .engine import ACTIVE, LiveLog, Problem, Settings, Stopped, read_file, request_view, scan_diagnostic, target_url
 from .journey import Journey, Probe
-from . import calculation, fixed_pages, grading, local_mcp, operations, pagination, procurement, selection
+from . import calculation, grading, local_mcp, pagination, procurement, selection
 from ..tasks import commands
 
 BASE = "http://127.0.0.1:1234/v1"
@@ -169,33 +169,45 @@ def generate(w, nonce, url, sample=5, budget=120, interval=1, originRun="", find
         return w._existing(nonce, settings) or w._enqueue(nonce, settings, Job(w).work, (), kind="questions")
 
 
+def retired_trial(settings):
+    """Earlier plans serialized inactive defaults. Never turn an active study into a plain trial."""
+    methods = settings.get("conditions")
+    return (settings.get("aggregates", False) is not False
+            or settings.get("scope_guide", False) is not False
+            or settings.get("evidence", "off") != "off"
+            or type(settings.get("page_guidance", False)) is not bool
+            or type(settings.get("count_guidance", False)) is not bool
+            or methods == "alone" or isinstance(methods, (list, tuple)) and "alone" in methods)
+
+
+def require_current_trial(settings):
+    if retired_trial(settings):
+        raise Problem("This study is read-only. Inspect its saved results or start a new agent test.")
+
+
+def check_trial_options(settings):
+    if retired_trial(settings):
+        raise Problem("Unsupported trial option. Remove retired study settings and use true or false for page and count guidance.")
+
+
 def validate_options(w, selected, model="scripted", conditions=None, attempts=1, guidance="adapter",
           budget=120, interval=1, tokens=100000, seconds=600, trace=False, baseline="", consent=False, aggregates=False,
           evidence="off", scope_guide=False, page_guidance=False, count_guidance=False):
-    if (type(count_guidance) is not bool and count_guidance != "minimal" or count_guidance and (page_guidance or not isinstance(conditions, list) or "mcp" not in conditions
-            or trace or aggregates or scope_guide or evidence != "off")):
-        raise Problem("Use count guidance with MCP and no other interventions or traces.")
-    if type(page_guidance) is not bool and page_guidance not in ("retain", *pagination.FIXED) or page_guidance and (
-            trace or aggregates or scope_guide or evidence != "off"):
-        raise Problem("Use page guidance without traces, aggregate tools or evidence interventions.")
-    if procurement.guide_version(scope_guide) == procurement.BRIEF and aggregates:
-        raise Problem("The brief procurement guide requires fetch only.")
-    if (page_guidance in pagination.FIXED) != (conditions == ["alone"]):
-        raise Problem("Fixed pages require the tool-free method only.")
+    check_trial_options(dict(aggregates=aggregates, scope_guide=scope_guide, evidence=evidence,
+                             page_guidance=page_guidance, count_guidance=count_guidance, conditions=conditions))
+    if count_guidance and (page_guidance or not isinstance(conditions, list) or "mcp" not in conditions or trace):
+        raise Problem("Include MCP for count guidance. Disable page guidance and traces.")
+    if page_guidance and trace:
+        raise Problem("Use page guidance without traces.")
     if conditions is None:
         conditions = [DIRECT, GUIDED]
     if (not isinstance(selected, list) or not 1 <= len(selected) <= 15
             or not all(isinstance(x, str) for x in selected) or len(set(selected)) != len(selected)
-            or conditions not in (["alone"], [DIRECT], [GUIDED], [DIRECT, GUIDED], ["mcp"], [DIRECT, "mcp"],
+            or conditions not in ([DIRECT], [GUIDED], [DIRECT, GUIDED], ["mcp"], [DIRECT, "mcp"],
                                   [GUIDED, "mcp"], [DIRECT, GUIDED, "mcp"])
             or guidance not in ("adapter", "portal") or model not in w.models
-            or evidence not in ("off", *shown.GRANT_MODES)
-            or type(aggregates) is not bool or type(trace) is not bool or type(consent) is not bool or not isinstance(baseline, str)):
+            or type(trace) is not bool or type(consent) is not bool or not isinstance(baseline, str)):
         raise Problem("Review the question selection, model and access methods.")
-    if "mcp" in conditions and (aggregates or scope_guide or evidence != "off"):
-        raise Problem("Use ordinary generated trials without extra operations for MCP.")
-    if evidence in shown.GRANT_NATIVE and guidance != "adapter":
-        raise Problem("Use the PortalScope API guide to isolate native metadata delivery.")
     if model != "scripted" and not consent:
         raise Problem("Confirm sending this run to the selected local model.")
     for value, low, high in ((attempts, 1, 3), (tokens, 10000, 2000000), (seconds, 1, 3600),
@@ -226,12 +238,6 @@ def _start(w, evaluation, binding, origin, /, nonce, source, selected, model="sc
             settings["page_guidance"] = page_guidance
         if count_guidance:
             settings["count_guidance"] = count_guidance
-        if scope_guide:
-            settings["scope_guide"] = scope_guide
-        if aggregates:
-            settings["aggregates"] = True
-        if evidence != "off":
-            settings["evidence"] = evidence
         if "mcp" in conditions:
             settings["mcp"] = mcp_review
         existing = w._existing(nonce, settings)
@@ -247,8 +253,9 @@ def _start(w, evaluation, binding, origin, /, nonce, source, selected, model="sc
             old = w.lookup(baseline)
             if old.get("kind") != "agent" or old["state"] != "finished" or old["settings"]["url"] != url:
                 raise Problem("Choose a finished agent test on this target.")
+            require_current_trial(old["settings"])
         questions, portal = load_set(w, row)
-        chosen = validate_selection(w, questions, portal, url, selected, model, trace, evidence, aggregates, scope_guide, page_guidance, count_guidance)
+        chosen = validate_selection(w, questions, portal, url, selected, model, trace, page_guidance, count_guidance)
         if "mcp" in conditions:
             current = local_mcp.review(w, url, portal, chosen, attempts)
             if current != mcp_review:
@@ -262,7 +269,7 @@ def _start(w, evaluation, binding, origin, /, nonce, source, selected, model="sc
                           **({"comparisonSlot": binding} if binding else {}))
 
 
-def validate_selection(w, questions, portal, url, selected, model, trace, evidence, aggregates, scope_guide=False, page_guidance=False, count_guidance=False):
+def validate_selection(w, questions, portal, url, selected, model, trace, page_guidance=False, count_guidance=False):
     """Check the same disclosure and tool constraints at preview and launch."""
     chosen = [item for item in questions if item.id in selected]
     if count_guidance and (netpolicy.portal_url(url)[0] not in w.sites or portal["platform"] not in ("ckan", "dkan")
@@ -275,22 +282,6 @@ def validate_selection(w, questions, portal, url, selected, model, trace, eviden
         raise Problem("Disable raw traces for private grading and manual review.")
     if model != "scripted" and any(clean(value, 200) != value for item in chosen for _, value in item.fields):
         raise Problem("A selected prompt has masked fields. Choose fully visible questions for a local model.")
-    if evidence != "off":
-        manual = [p for p in prompts(chosen, portal["platform"]) if p.get("grading", {}).get("mode") == "manual"]
-        if (not manual or model == "scripted" or netpolicy.portal_url(url)[0] not in w.sites
-                or portal.get("base_path") or not all(operations.manual_eligible(url, portal["platform"], p)
-                                                      for p in manual)):
-            raise Problem("Evidence tools require a local model and manual questions on the registered grant table.")
-        if evidence in calculation.CHALLENGES and (len(chosen) != 1 or aggregates):
-            raise Problem("Choose one manual grant question only for a fixed correction exercise.")
-    previews = prompts(chosen, portal["platform"]) if aggregates or scope_guide else []
-    pinned = [p for p in previews if procurement.eligible(url, portal["platform"], p)]
-    if (scope_guide and not pinned) or pinned and (len(pinned) != len(chosen) or evidence != "off"):
-        raise Problem("Select only registered numeric procurement questions for procurement operations.")
-    if (aggregates or scope_guide) and (model == "scripted" or netpolicy.portal_url(url)[0] not in w.sites
-                       or portal.get("base_path") or not (pinned or any(
-                           operations.eligible(url, portal["platform"], p) for p in previews))):
-        raise Problem("Choose a local model and supported questions on a registered grant or procurement fixture.")
     if len(chosen) != len(selected):
         raise Problem("A selected question is unavailable.")
     return chosen
@@ -653,7 +644,7 @@ class Job:
         log.notify = self.notify
         model_limits, target = None, None
         if self.real:
-            turns = 3 if s.get("page_guidance") in pagination.FIXED else solver.Limits().turns
+            turns = solver.Limits().turns
             cap = model_cap or len(questions) * len(s["conditions"]) * s["attempts"] * turns * (1 + providers.RETRIES)
             model_limits = ModelLimits(max_requests=cap, max_connects=2*cap)
             target = providers.target("openai", base_url=BASE, local=True)
@@ -720,31 +711,16 @@ class Job:
             return
 
         questions = grading.configure(questions, adapter.platform)
-        aggregate_ids = [p["id"] for p in self.view["questions"]
-                         if s.get("aggregates") and operations.eligible(s["url"], adapter.platform, p)]
-        procurement_ids = [p["id"] for p in self.view["questions"]
-                           if (s.get("aggregates") or s.get("scope_guide")) and procurement.eligible(s["url"], adapter.platform, p)]
-        if (s.get("scope_guide") or procurement_ids) and (len(procurement_ids) != len(questions) or s.get("evidence")):
-            raise Problem("Procurement operations require a separate numeric selection.")
         formats = {item.id: item.answer_format for item in questions}
         model = (providers.OpenAICompatible(f.model_channel(), s["model"]) if self.real else
                  Probe(questions, adapter.platform, adapter.written_path))
         identity = (record.identity("openai", s["model"], BASE) if self.real else
                     record.identity("scripted", "scripted", script=Probe.signature))
         trace = Trace(redactor, log, prompt_version=shown.run_version(formats.values())) if s["trace"] else None
-        controlled = s.get("page_guidance") in pagination.FIXED
-        if controlled:
-            journey = fixed_pages.FixedJourney(f, adapter, self.publish, trace, retain=s["page_guidance"] == "fixed-retain")
-        else:
-            journey = Journey(f, adapter, self.publish, trace)
+        journey = Journey(f, adapter, self.publish, trace)
         journey.manual = {i for i, item in enumerate(questions, 1) if item.kind == "manual"}
-        evidence = s.get("evidence", "off")
-        if evidence != "off":
-            journey.reply_limit = 4000
-            journey.check_conclusion = True
-            journey.manual_version = shown.GRANT_MODES[evidence]
         self.view.update(journeys=journey.rows, trace="pending" if trace else "off")
-        opts = runner.Options(trial=solver.Limits(turns=3, tool_calls=0) if controlled else solver.Limits(),
+        opts = runner.Options(trial=solver.Limits(),
                               conditions=tuple(s["conditions"]), attempts=s["attempts"], guidance=s["guidance"],
                               max_tokens=s["tokens"], max_seconds=s["seconds"])
 
@@ -759,17 +735,11 @@ class Job:
                 if item.template == q.HAND and admission["status"] == "asked":
                     admission["fingerprint"] = item.fingerprint
             if journey.manual:
-                section["manual_prompt"] = shown.GRANT_MODES.get(evidence, shown.MANUAL_VERSION)
+                section["manual_prompt"] = shown.MANUAL_VERSION
             if s.get("page_guidance"):
                 section["page_guidance"] = pagination.version(s["page_guidance"])
             if s.get("count_guidance"):
                 section["count_guidance"] = pagination.count_version(s["count_guidance"])
-            if s.get("scope_guide"):
-                section["scope_guide"] = procurement.guide_version(s["scope_guide"])
-            if procurement_ids and s.get("aggregates"):
-                section.update(aggregate_tools=procurement.VERSION, aggregate_questions=procurement_ids)
-            elif aggregate_ids:
-                section.update(aggregate_tools=operations.VERSION, aggregate_questions=aggregate_ids)
             results.set_tasks(section)
             doc = results.document()
             self.view["tasks"] = project(doc, self.view["questions"])
@@ -778,22 +748,12 @@ class Job:
             if not final:
                 self.publish("Checking trial schedule" if not result.trials else "Trial graded or closed", doc=doc)
 
-        args = dict(until=f.run_until, trace=journey, progress=progress)
-        if procurement_ids:
-            self.task = procurement.ProcurementRun(run, model, questions, opts, execute=bool(s.get("aggregates")),
-                                                     scope_guide=s.get("scope_guide", False), **args)
-        elif aggregate_ids or evidence != "off":
-            self.task = operations.GrantRun(run, model, questions, opts, aggregate_ids=aggregate_ids,
-                                            evidence=evidence, **args)
-        else:
-            task_type = pagination.PageRun if s.get("page_guidance") else runner.TaskRun
-            if controlled:
-                task_type = fixed_pages.FixedRun
-            elif s.get("page_guidance") == "retain":
-                task_type = pagination.RetainRun
-            if s.get("count_guidance"):
-                task_type = pagination.MinimalCountRun if s["count_guidance"] == "minimal" else pagination.CountRun
-            self.task = task_type(run, model, questions, opts, **args)
+        task_type = runner.TaskRun
+        if s.get("page_guidance"):
+            task_type = pagination.PageRun
+        elif s.get("count_guidance"):
+            task_type = pagination.CountRun
+        self.task = task_type(run, model, questions, opts, until=f.run_until, trace=journey, progress=progress)
         try:
             result = self.task.go()
         finally:
@@ -801,11 +761,7 @@ class Job:
         self.check()
         commands.record_mcp(results, self.task, paired)
         progress(result, final=True)
-        if procurement_ids:
-            grading.write_private(self.folder, procurement.PROOF,
-                                  digest(json.dumps(journey.rows, sort_keys=True).encode()))
         grading.write_private(self.folder, grading.REPLIES, journey.replies)
-        grading.write_private(self.folder, grading.ASSESSMENTS, journey.assessments)
         written = results.write(self.folder, trace=trace)
         raw = read_file(self.folder, "results.json", compare.MAX_BYTES)
         doc = compare.parse(raw)

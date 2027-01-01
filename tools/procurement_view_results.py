@@ -7,7 +7,7 @@ import os
 from opendata_agent_check.aggregates import ORIGINS, require
 from tools import procurement_results as reports
 from tools.procurement import CASES, QUESTIONS
-from tools.run_procurement import MODELS
+from tools.procurement_study import MODELS
 
 METHODS = ("guided", "direct")
 BUSINESS = tuple(k for k in QUESTIONS if k != "rows")

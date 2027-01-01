@@ -43,15 +43,16 @@ Expected of the sample as loaded (each a seeded case, named in `manifest.json` b
 `tools/dkan_state.py` changes one thing at a time, so that two runs differ by a known change:
 
 ```bash
-python3 tools/dkan_state.py ../oac-dkan robots=closed-api llms=off api-link=off json-ld=off
+python3 tools/dkan_state.py ../oac-dkan robots=stock llms=off api-link=off json-ld=off
 portalscope check ... --out before
-portalscope suggest before --platform dkan --base-path / --out drafts
-python3 tools/dkan_state.py ../oac-dkan robots=closed-api robots=drafts/robots-draft.txt llms=drafts/llms-draft.txt api-link=on json-ld=on
-portalscope check ... --out after
+python3 tools/dkan_state.py ../oac-dkan api-link=on
+portalscope check ... --same-sample before/results.json --out after
 portalscope compare before after
 ```
 
-`robots=closed-api` adds the `Disallow: /api/` a stock CKAN ships, so the first run stops at the API and `suggest` has lines to draft. The script's own help lists every state.
+Here `...` stands for the site and request options above. Change only the
+homepage link and inspect `access.api-link`. Restore with `api-link=off`.
+For a separate refusal test, `robots=closed-api` adds `Disallow: /api/`.
 
 ## DCAT-US 3.0
 

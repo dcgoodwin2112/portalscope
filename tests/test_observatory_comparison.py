@@ -182,11 +182,17 @@ class Comparison(unittest.TestCase):
         self.assertEqual(first["trials"][0]["outcomes"], ["no-answer", "correct"])
         self.assertEqual(first["pairs"], 2)
 
+    def test_matching_runs_still_require_a_declared_change(self):
+        code, _, err = run(["observe", "--tasks", str(self.root/"before"), "--after-tasks", str(self.root/"after"),
+                            "--out", str(self.out)])
+        self.assertEqual(code, 2)
+        self.assertIn("needs one --change", err)
+        self.assertFalse(self.out.exists())
+
     def test_fail_closed(self):
         for args in (["--change", "other"], ["--tasks", "a", "--after-tasks", "b"],
                      ["--tasks", "a", "--after-tasks", "b", "--change", "other", "--change-path", "/?secret=s"],
-                     ["--checks", str(self.root/"before-checks"), "--after-checks", str(self.root/"after-checks"),
-                      "--change", "other", "--grant-source", ""]):
+                     ["--checks", str(self.root/"before-checks"), "--after-checks", str(self.root/"after-checks")]):
             code, _, err = run(["observe", *args, "--out", str(self.out)])
             self.assertEqual(code, 2)
             self.assertNotIn("secret", err)

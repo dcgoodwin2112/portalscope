@@ -8,7 +8,6 @@ import sys
 
 from . import __version__
 from . import compare as compare_runs
-from . import suggest as suggestions
 from . import dcatus, jsonio, tracepage
 from .checks.access import WAIVABLE
 from .fetcher import PACING_FLOOR, Fetcher, Limits
@@ -25,8 +24,8 @@ from .tasks import questions as task_questions
 
 MAX_RESULTS_BYTES = 20 * 1024 * 1024
 
-USAGE_ERROR = ("portalscope: invalid arguments. Usage: portalscope check URL [options], "
-               "portalscope questions URL [options], portalscope tasks URL --questions FILE --provider P --model M [options], portalscope aggregates PLATFORM, portalscope agent-paths [options], portalscope access RUN, portalscope compare RUN_A RUN_B, portalscope suggest RUN, portalscope trace RUN_DIR, or portalscope observe [--checks DIR] [--tasks DIR] --out FILE. Run portalscope check --help for the options.")
+USAGE_ERROR = ("portalscope: invalid arguments. Run portalscope --help for commands "
+               "or portalscope COMMAND --help for options.")
 
 
 class _Parser(argparse.ArgumentParser):
@@ -53,29 +52,6 @@ def build_parser():
     serve.add_argument("--import-check", action="append", default=[], metavar="DIR", help="register saved portal checks read-only")
     serve.add_argument("--port", type=int, default=0, help="loopback port (default automatic)")
     serve.add_argument("--ca-file", help="additional PEM authority for registered local sites only")
-    repair = commands.add_parser("recover-format", help="reformat a verified grouped reply in local LM Studio without portal access")
-    repair.add_argument("run", metavar="RUN", help="original single-question local grant recording with trace")
-    repair.add_argument("--platform", required=True, choices=("dkan", "ckan"))
-    repair.add_argument("--model", required=True, choices=("gemma", "gpt-oss"))
-    repair.add_argument("--attempt", required=True, type=int, help="one-based original attempt")
-    recover = commands.add_parser("recover-grants", help="retry one no-call grant attempt using local LM Studio")
-    recover.add_argument("run", metavar="RUN", help="original single-question local grant recording with trace")
-    recover.add_argument("--platform", required=True, choices=("dkan", "ckan"))
-    recover.add_argument("--model", required=True, choices=("gemma", "gpt-oss"))
-    recover.add_argument("--attempt", required=True, type=int, help="one-based original attempt")
-    recover.add_argument("--ca-file", help="PEM authority for the local fixture")
-    paths = commands.add_parser("agent-paths", help="measure aggregate choices in saved local grant trials")
-    for setup, description in (("native", "fetch alone"), ("guided", "guided fetch"),
-                               ("tools", "guided fetch plus named aggregate operations")):
-        paths.add_argument("--" + setup, metavar="RUN", help="recording made with " + description)
-    paths.add_argument("--require-evidence", action="store_true",
-                       help="Return 1 if any scheduled grouped grant answer is held for review. Requires grouped questions.")
-    paths.add_argument("--json", action="store_true", help="include the ordered calls and measurement details")
-    paths.add_argument("--out", metavar="FILE", help="write a private Journey and Compare page without trace excerpts")
-    inventory = commands.add_parser("aggregates", help="verify six native operations on a local FY 2025 grant fixture")
-    inventory.add_argument("platform", choices=("dkan", "ckan"), help="local fixture, loopback only")
-    inventory.add_argument("--ca-file", help="PEM authority for the local fixture")
-    inventory.add_argument("--json", action="store_true", help="print the machine-readable inventory")
     check = commands.add_parser("check", help="run the checks against one portal")
     check.add_argument("url", help="the portal's home page URL")
     check.add_argument("--out", default="oac-results", help="directory for results.json, requests.jsonl and report.md")
@@ -200,13 +176,6 @@ def build_parser():
     compare.add_argument("--common-with", action="append", default=[], metavar="RUN",
                          help="for task runs: count only the question-and-attempt pairs this run completed too (may be repeated, "
                               f"up to {compare_runs.MAX_ALSO} times). It must be comparable with the first run")
-    suggest = commands.add_parser("suggest", help="draft robots.txt lines and an llms.txt from a check run, for its operator to edit")
-    suggest.add_argument("run", help="a check run: its results.json, or the directory holding it")
-    suggest.add_argument("--out", default="oac-suggest", help=f"directory for {suggestions.ROBOTS_DRAFT} and {suggestions.LLMS_DRAFT}")
-    suggest.add_argument("--platform", choices=sorted(suggestions.ROUTES),
-                         help="the portal's platform, for a run that could not detect it (with --base-path)")
-    suggest.add_argument("--base-path", metavar="PATH",
-                         help="the path the platform is installed under, / for the root of the host (with --platform)")
     observe = commands.add_parser("observe", allow_abbrev=False, help="present saved checks or agent tests offline")
     observe.add_argument("--checks", metavar="DIR", help="portal check results")
     observe.add_argument("--tasks", metavar="DIR", action="append", help="task results, or a baseline for each model")
@@ -218,16 +187,6 @@ def build_parser():
                          help="one intended portal change for a comparison")
     observe.add_argument("--change-path", metavar="/PATH", help="count exact task fetches in included traces")
     observe.add_argument("--include-trace", action="store_true", help="include private task trace text and replay")
-    observe.add_argument("--agent-paths", choices=("native", "guided", "tools"), help="grant setup for --tasks")
-    observe.add_argument("--after-paths", choices=("native", "guided", "tools"), help="grant setup for --after-tasks")
-    observe.add_argument("--grant-source", metavar="FILE", help="match the scripted grant demo to its synthetic snapshot")
-    observe.add_argument("--quality-demo", action="store_true", help="synthetic answer quality and keyed counts pilot")
-    observe.add_argument("--zero-demo", action="store_true",
-                         help="standalone DKAN Digital Twin for Gemma’s zero grant counts")
-    observe.add_argument("--minimum-demo", action="store_true",
-                         help="standalone DKAN minimum Digital Twin with built-in synthetic data")
-    observe.add_argument("--maximum-demo", action="store_true",
-                         help="standalone CKAN maximum Digital Twin with built-in synthetic data")
     observe.add_argument("--out", metavar="FILE", required=True, help="new private HTML page")
     trace = commands.add_parser("trace", help="make one HTML page of a task run's trace (tasks --trace)")
     trace.add_argument("run", help="the directory of a task run made with --trace")
@@ -317,58 +276,6 @@ def main(argv=None) -> int:
     if args.command == "serve":
         from .workspace.server import serve
         return serve(args)
-    if args.command == "recover-format":
-        import json
-        from .tasks import format_recovery
-        try:
-            report = format_recovery.run(args.run, args.platform, args.model, args.attempt)
-        except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):
-            say("portalscope: expected a matching local grant attempt with confirmed correct counts and invalid format", sys.stderr)
-            return 2
-        print(json.dumps(report, indent=2))
-        return 0 if report["recovered"] else 1
-    if args.command == "recover-grants":
-        import json
-        from . import aggregates
-        from .tasks import recovery
-        try:
-            report = recovery.run(args.run, args.platform, args.model, args.attempt, args.ca_file)
-        except aggregates.EvidenceError:
-            say("portalscope: the local grant source could not be verified", sys.stderr)
-            return 2
-        except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):
-            say("portalscope: check the original no-call grant attempt, model, fixture and certificate", sys.stderr)
-            return 2
-        print(json.dumps(report, indent=2))
-        return 0 if report["recovered"] else 1
-    if args.command == "agent-paths":
-        from .tasks import paths
-        try:
-            report = paths.analyze({key: getattr(args, key) for key in paths.SETUPS if getattr(args, key) is not None})
-            decisions = [r["decision"] for r in report["trials"] if "decision" in r]
-            if args.require_evidence and not decisions:
-                say("portalscope: --require-evidence needs grouped grant attempts", sys.stderr)
-                return 2
-            if args.out:
-                from . import observatory
-                tracepage.write(args.out, observatory.render({"operations": report}))
-            print(paths.render(report, args.json))
-        except FileExistsError:
-            say("portalscope: choose a new --out file", sys.stderr)
-            return 2
-        except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):
-            say("portalscope: give matching local grant recordings with --native, --guided or --tools", sys.stderr)
-            return 2
-        return 1 if args.require_evidence and any(not d["accepted"] for d in decisions) else 0
-    if args.command == "aggregates":
-        from . import aggregates
-        try:
-            report = aggregates.run(args.platform, args.ca_file)
-        except (OSError, ValueError):
-            say("portalscope: could not configure the local fixture or its certificate", sys.stderr)
-            return 2
-        print(aggregates.render(report, args.json))
-        return 0 if all(row["status"] == "verified" for row in report["operations"]) else 1
     if args.command == "access":
         import json
         from . import access, observatory
@@ -404,75 +311,17 @@ def main(argv=None) -> int:
         for line in compare_runs.render(result, clean=lambda value: redactor.text(value, limit=140)):
             print(line.encode("utf-8", "replace").decode("utf-8"))
         return 0
-    if args.command == "suggest":
-        try:
-            files, notes = suggestions.drafts(suggestions.read(args.run), args.platform, args.base_path)
-            if files:
-                suggestions.write(args.out, files)
-        except suggestions.SuggestError as exc:
-            say(f"portalscope: {exc}", sys.stderr)
-            return 2
-        except FileExistsError as exc:
-            say(f"portalscope: {exc}", sys.stderr)
-            return 2
-        except OSError:
-            say("portalscope: the drafts could not be written", sys.stderr)
-            return 2
-        for note in notes:  # fixed sentences of this tool
-            say(note)
-        say(f"Wrote {' and '.join(files)} to {args.out}. They are drafts: read and edit them before anything is published."
-            if files else "Nothing was drafted.")
-        return 0
     if args.command == "observe":
         from . import observatory
         try:
-            if args.quality_demo:
-                from .tasks import quality
-                if any(v is not None and v is not False for k, v in vars(args).items()
-                       if k not in {"command", "out", "quality_demo"}):
-                    raise tracepage.TraceError("--quality-demo only accepts --out")
-                demo = quality.demo()
-                tracepage.write(args.out, observatory.render({"qualityDemo": demo}))
-                for line in quality.demo_lines(demo):
-                    say(line)
-                say(f"Wrote {args.out}. Synthetic answer quality demo.")
-                return 0
-            demo = next((k for k in ("minimum_demo", "maximum_demo", "zero_demo") if getattr(args, k)), None)
-            if demo:
-                if any(value is not None and value is not False for key, value in vars(args).items()
-                       if key not in {"command", "out", demo}):
-                    raise tracepage.TraceError(f"--{demo.replace('_', '-')} only accepts --out")
-                if args.zero_demo:
-                    page, label = observatory.zero_demo(), "DKAN zero awards"
-                elif args.minimum_demo:
-                    page, label = observatory.minimum_demo(), "DKAN minimum"
-                else:
-                    page, label = observatory.maximum_demo(), "CKAN maximum"
-                tracepage.write(args.out, page)
-                say(f"Wrote {args.out}. Built-in synthetic {label} demo.")
-                return 0
             if args.include_trace:
                 say("Private export. The trace can contain sensitive portal data and model answers.", sys.stderr)
-            if args.agent_paths or args.after_paths:
-                from .tasks import paths
-                if (not args.include_trace or not args.agent_paths or len(args.tasks or []) != 1
-                        or len(args.after_tasks or []) != int(bool(args.after_paths))
-                        or args.after_paths == args.agent_paths
-                        or any(v is not None for v in (args.change, args.change_path, args.grant_source, args.checks,
-                                                       args.after_checks, args.repeat_checks, args.repeat_tasks))):
-                    raise tracepage.TraceError("give --include-trace, --tasks and --agent-paths with an optional "
-                                               "--after-tasks and different --after-paths setup")
-                runs = {args.agent_paths: args.tasks[0]}
-                if args.after_paths:
-                    runs[args.after_paths] = args.after_tasks[0]
-                replays = {}
-                data = dict(operations=paths.analyze(runs, replays=replays), replays=replays)
-            elif (args.change or args.after_tasks or args.repeat_tasks or args.after_checks or args.repeat_checks
+            if (args.change or args.after_tasks or args.repeat_tasks or args.after_checks or args.repeat_checks
                     or args.change_path is not None or len(args.tasks or []) > 1):
                 from .observatory import comparison
                 data = comparison.build(args)
             else:
-                data = observatory.project(args.checks, args.tasks and args.tasks[0], args.include_trace, args.grant_source)
+                data = observatory.project(args.checks, args.tasks and args.tasks[0], args.include_trace)
             tracepage.write(args.out, observatory.render(data))
         except (compare_runs.CompareError, tracepage.TraceError) as exc:
             say(f"portalscope: {exc}", sys.stderr)
@@ -486,14 +335,9 @@ def main(argv=None) -> int:
         except Exception:  # never echo input data or an exception from an imported file
             say("portalscope: invalid or incompatible Observatory inputs", sys.stderr)
             return 2
-        if "operations" in data:
-            for line in paths.render(data["operations"]).splitlines():
-                say(line)
         if "comparison" in data:
             for line in comparison.lines(data["comparison"]):
                 say(line)
-        if args.grant_source is not None:
-            say(observatory.twin.summary(data["tasks"]["twin"]))
         for total in data.get("tasks", {}).get("totals", []):
             say(observatory.guidance.summary(total))
         for line in observatory.data_visibility.lines(data.get("tasks")):
