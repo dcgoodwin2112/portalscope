@@ -67,6 +67,7 @@ to stream progress. For a plain file, supply a fresh `--out` path.
 | Investigate | `compare`, `review` |
 | Check requirements | `suitability`, `profiles`, `save-profile`, `delete-profile` |
 | Manage named tests | `save-evaluation`, `evaluations`, `evaluate`, `rebaseline`, `retire-evaluation` |
+| Export a planned comparison finding | `planned-decision EVALUATION --finding json` or `--finding html --out finding.html`. See [scope and limitations](../src/opendata_agent_check/workspace/guide.md#forward-a-comparison-finding). |
 | Plan and interpret a change | `plan-comparison`, `planned-decision`, `variation`, `intervention`, `decision`, `regression` |
 | Manage the store | `configure`, `edit`, `remove`, `report`, `saved-report`, `delete-report` |
 | Keep jobs running for attached clients | `worker` |

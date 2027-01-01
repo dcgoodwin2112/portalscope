@@ -629,3 +629,11 @@ tr:hover td{background:#1b324b}
   #journey-detail{padding:12px}
   .journey-steps button{padding:10px;font-size:13px}
 }
+
+.finding{padding:clamp(14px,2vw,28px);border:1px solid #315160;border-top:3px solid var(--a);border-radius:10px;background:linear-gradient(135deg,#102936,var(--p) 58%);margin:20px 0;overflow-wrap:anywhere}
+.finding h2{font:clamp(24px,3vw,34px)/1.2 Georgia,serif;margin:14px 0 8px}
+.finding .row{flex-wrap:wrap}.finding .cap{color:var(--a);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.finding-slots{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin:18px 0}
+.finding-slots>div{display:grid;align-content:start;gap:5px;padding:14px;border:1px solid var(--e);border-radius:8px;background:var(--base);color:var(--mut);font-size:12px}
+.finding-slots strong{font-size:19px;color:var(--text)}.finding-slots a{font-size:14px;margin-top:6px}
+.finding .finding-next{padding:14px 0;margin:14px 0;border-top:1px solid var(--e);color:var(--text)}

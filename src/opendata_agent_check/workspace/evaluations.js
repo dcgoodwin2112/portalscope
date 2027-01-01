@@ -232,6 +232,50 @@ function comparisonPanel(item,base){
   </section>`;
 }
 
+function comparisonFinding(data){
+  const f=data.finding,keys=[data.baseline,...data.repeats],val=x=>x??"—";
+  let next=0;
+  return html`<section class="finding" aria-labelledby="finding-title">
+    <div class="row"><b class="cap">Comparison finding</b><span class="tag">${f.platform} · ${f.runner}</span></div>
+    <h2 id="finding-title" tabindex="-1">${f.headline}</h2>
+    <p>${f.explanation} ${f.limitations}</p>
+    <p class="note">${f.change} · ${f.scope} · ${f.manual} manual questions excluded</p>
+    <h3>All trials by slot</h3>
+    <div class="finding-slots">${f.runs.map(row=>{
+      const id=row.state==="finished"?keys[next++]:null;
+      return html`<div><b>${({baseline:"Baseline",control:"Unchanged",edited:f.noEdit?"Repeat":"Edit slot",restored:f.noEdit?"Unchanged":"Restored"})[row.role]}</b>
+        ${id?html`<strong>${row.correct} / ${row.graded} correct</strong>
+          <span>${row.graded} graded · ${countLabel(row.trials,"trial")}</span>
+          <span>Source · ${row.source}${row.pages?" · Page "+row.withPage+" / "+row.pages:""}</span>
+          <span>Request charges · ${val(row.portalRequests)} portal · ${val(row.mcpRequests)} MCP</span>
+          ${"modelWrites" in row?html`<span>${val(row.modelWrites)} model writes · ${val(row.tokens)} tokens</span>`:""}
+          <a href="#journey/${id}">Inspect journey →</a>`:html`<strong>${label(row.state)}</strong>`}
+      </div>`;
+    })}</div>
+    <p class="note">Outside this plan · ${f.prior} prior repeats · ${f.extras} extra repeats.</p>
+    <p class="note">${f.evidence} ${f.model}</p>
+    ${f.methods.map(m=>html`<p><b>${m.method}</b> · ${m.matched} / ${m.planned} paired · ${m.shared} shared · ${m.gained} gained · ${m.lost} lost</p>`)}
+    <p><b>Regression check · ${f.gateLabel}</b> · Baseline and paired repeat only · Minimum coverage ${f.minCoverage}% · At most ${f.maxLosses} losses per method</p>
+    <p class="finding-next"><b>Next action</b> · ${f.next}</p>
+    <p class="note">${f.reproduce}</p>
+    <div class="row"><button class="primary" id="finding-html">Download one-page HTML</button>
+      <button id="finding-json">Download JSON</button></div>
+    <p class="note">Both downloads omit names, links and question text. Review the counts before sharing.</p>
+  </section>`;
+}
+
+function bindFinding(el,data){
+  function download(content,type,ext){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([content],{type}));
+    a.download="portalscope-finding."+ext;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  on($("#finding-html",el),()=>download(data.findingHtml,"text/html","html"));
+  on($("#finding-json",el),()=>download(JSON.stringify(data.finding,null,2)+"\n","application/json","json"));
+}
+
 function bindComparison(item,my){
   $("#comparison-panel").dataset.snapshot=JSON.stringify([item.comparison,item.comparisonUnavailable]);
   const editor=$("#plan-form");
@@ -247,8 +291,9 @@ function bindComparison(item,my){
     const el=$("#planned-result");
     const data=await api("plannedDecision",{id:item.id});
     if(my!==epoch||!el.isConnected)return;
-    put(el,variationResults(data));
-    $("#variation-title",el).focus();
+    put(el,html`${data.finding?comparisonFinding(data):html`<p>Finding unavailable. Review the detailed decision below.</p>`}${variationResults(data)}`);
+    if(data.finding)bindFinding(el,data);
+    $(data.finding?"#finding-title":"#variation-title",el).focus();
     const save=$("#variation-save",el);
     on(save,async()=>{
       save.disabled=true;

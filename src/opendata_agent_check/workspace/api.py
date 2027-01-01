@@ -323,11 +323,29 @@ class Actions:
 
     def _web_planned(self, id, persist=False, expected=None):
         with self.w.lock:
-            return self._web_decision(*planning.planned(self.w, id), persist=persist, expected=expected)
+            result = self._web_decision(*planning.planned(self.w, id), persist=persist, expected=expected)
+            if not persist:
+                from . import finding
+                try:
+                    record = finding.build(self.w, id, result)
+                    result.update(finding=record, findingHtml=finding.render(record))
+                except (Problem, KeyError, ValueError, TypeError, IndexError):
+                    result["finding"] = None  # A missing shareable view must not hide the detailed decision.
+            return result
 
-    def planned(self, id, persist=False):
+    def planned(self, id, persist=False, export=None):
+        if export is not None and (persist or export not in ("json", "html")):
+            raise Problem("Choose a finding format without saving the detailed report.")
         with self.w.lock:
-            return self.decision(*planning.planned(self.w, id), persist=persist)
+            result = self.decision(*planning.planned(self.w, id), persist=persist)
+            if export is None:
+                return result
+            from . import finding
+            try:
+                record = finding.build(self.w, id, result)
+            except (KeyError, ValueError, TypeError, IndexError) as exc:
+                raise Problem("Finding unavailable. Review the detailed decision.") from exc
+            return {"content": finding.render(record)} if export == "html" else record
 
     def _web_decision(self, edited, controls, restored, change, min_coverage, max_losses, persist=False, expected=None):
         if expected is None and persist:

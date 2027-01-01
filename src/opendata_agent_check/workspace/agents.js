@@ -613,7 +613,8 @@ function recordedCall(r,j,call){
     ${call.calculation?html`<p class="note wrap"><b>Verified by PortalScope</b> · ${call.calculation.operation} · ${call.calculation.scope}<br>
       Selected ${call.calculation.selected.length} · ${call.calculation.selected.join(", ")}<br>
       Result ${call.calculation.result} · ${call.answerAgrees==null?"Answer comparison unavailable":call.answerAgrees?"Final answer matches":"Final answer differs"}</p>`:
-      call.verified?html`<p class="note">Verified whole-table result</p>`:facts?.state==="measured"?html`<p class="note">${facts.rows} rows returned · ${facts.rows_kept} complete rows in the prepared message${facts.total!=null?" · "+facts.total+" reported total":""}</p>`:
+      call.verified?html`<p class="note">Verified whole-table result</p>`:facts?.state==="measured"?html`<p class="note">${facts.rows} rows returned · ${facts.rows_kept} complete rows in the prepared message${facts.values_kept!=null?" · "+facts.values_kept+" complete field values":""}
+        ${facts.total_status==="inconsistent"?" · Inconsistent total":facts.total!=null?" · "+facts.total+(facts.total_status==="estimated"?" estimated":" reported")+" total"+(facts.total_kept===true?" in the message":facts.total_kept===false?" outside the message":""):" · Total unknown"}</p>`:
       page?mcpPage(page):call.data?html`<p class="note">${call.chars??"Unknown"} characters prepared${call.clipped?" · clipped":""} · Row coverage unknown</p>`:""}
     ${call.requests.map(seq=>{
       const req=r.requests.find(x=>x.seq===seq);
@@ -644,7 +645,7 @@ function attemptPanel(r,q,c,n,showCalls=true){
     ${why&&why!=="manual-review"?html`<p>${label(why)}</p>`:""}
     ${quality?html`<p class="note">Grouped counts · Facts ${verdict(quality.facts)} · Format ${verdict(quality.format)}</p>`:""}
     ${j?html`<p class="note">Replies ${j.turns} · Tool calls ${trial?.tool_calls??j.calls.length}${j.elapsed!=null?" · "+j.elapsed+" s":""}</p>
-      ${j.guidance?html`<p class="note">${j.guidance==="adapter"?"PortalScope guide":"Portal description"} · ${j.sent?"sent with prompt":"delivery unconfirmed"}</p>`:""}
+      ${j.guidance?html`<p class="note">${j.guidance==="adapter"?"PortalScope guide":"Portal description"} · ${r.settings?.model==="scripted"?"scripted probe":j.sent?"sent with prompt":"delivery unconfirmed"}</p>`:""}
       ${showCalls?j.calls.map(call=>recordedCall(r,j,call)):""}
       ${showCalls&&!j.calls.length&&!j.fixedEvidence?html`<p class="note">No tool call recorded.</p>`:""}`:html`<p class="note">No recorded journey for this attempt.</p>`}</section>`;
 }

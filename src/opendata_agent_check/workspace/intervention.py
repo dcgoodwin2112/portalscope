@@ -7,7 +7,8 @@ from .engine import Problem
 
 CHANGES = {"api-link": "API discovery link", "title": "Dataset title",
            "description": "Dataset description", "fields": "Field metadata",
-           "guidance": "Published guidance", "other": "Other portal change"}
+           "guidance": "Published guidance", "other": "Other portal change",
+           "row-order": "Row order", "unchanged": "No edit (unchanged control)"}
 NOTICE = ("The operator chose the runs and declared the change and any restoration. PortalScope cannot verify "
           "portal states or whether scores influenced selection. Net changes use the fixed baseline. "
           "This comparison cannot establish cause and does not change the regression gate.")
